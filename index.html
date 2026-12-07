@@ -1146,4 +1146,9 @@ document.addEventListener("pointerdown",function(e){var b=e.target.closest&&e.ta
  s.className="rpl";s.style.cssText="width:"+d+"px;height:"+d+"px;left:"+(e.clientX-r.left-d/2)+"px;top:"+(e.clientY-r.top-d/2)+"px";
  b.appendChild(s);setTimeout(function(){s.remove()},700)},{passive:true})})();
 </script>
+<script>
+if ("serviceWorker" in navigator) {
+navigator.serviceWorker.register("./sw.js");
+}
+</script>
 </body></html>
