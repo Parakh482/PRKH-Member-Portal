@@ -49,7 +49,7 @@ label{display:block;font-size:13px;color:var(--mu);margin:10px 0 3px}
 .sub{display:flex;gap:6px;margin:8px 0}.sub button{flex:1}
 .hint{font-size:12.5px;background:var(--pr-t);padding:10px;border-radius:8px;margin-top:12px}
 .wk{display:flex;align-items:flex-end;gap:6px;height:110px}.wk div{flex:1;text-align:center;font-size:11px}.wk i{display:block;border-radius:4px 4px 0 0;margin-bottom:3px}
-a:focus,button:focus,input:focus,select:focus{outline:2px solid var(--rd);outline-offset:1px}
+input:focus,select:focus{outline:2px solid var(--rd);outline-offset:1px}a:focus,button:focus{outline:none}a:focus-visible,button:focus-visible{outline:2px solid var(--pr);outline-offset:1px}
 td input{padding:5px 6px;min-width:90px;margin-bottom:2px}.btn.g{margin-top:8px}.ok2{color:var(--ok)}
 textarea{font:inherit;padding:9px 10px;border:1px solid var(--bd);border-radius:8px;background:var(--sf);color:var(--tx);width:100%}.chk{display:flex;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--bd);color:var(--tx);font-size:15px;margin:0}.chk input{width:auto}
 .chip{display:inline-block;padding:1px 9px;border-radius:10px;font-size:12px;font-weight:700;border:1.5px solid currentColor}.upd{border-left:5px solid var(--pr);padding-left:12px}.dots{display:flex;flex-wrap:wrap;gap:5px}.dots i{width:16px;height:16px;border-radius:4px}.badge{background:var(--rd);color:#fff;border-radius:10px;padding:0 7px;font-size:12px;margin-left:5px}
@@ -65,7 +65,7 @@ header .brand{display:flex;align-items:center;gap:12px}header b{font-size:22px;f
 nav{background:var(--sf);border-bottom:1px solid var(--bd);padding:8px 10px;gap:6px;box-shadow:0 2px 10px rgba(16,32,80,.05)}
 nav button{border:0;border-radius:999px;padding:8px 15px;background:transparent;font-weight:600;transition:background .15s,color .15s}nav button:hover{background:var(--pr-t)}nav button.on{background:var(--pr-t);color:var(--pr)}
 .card{border-radius:16px;box-shadow:var(--sh);border:1px solid var(--bd)}
-.btn{background:linear-gradient(135deg,var(--pr),var(--pr2));color:#fff;border-radius:12px;box-shadow:0 6px 16px rgba(28,78,159,.28);transition:transform .15s,box-shadow .15s}.btn:hover{transform:translateY(-1px)}.btn.g{background:var(--pr-t);color:var(--pr);box-shadow:none}
+.btn{background:linear-gradient(135deg,var(--pr),var(--pr2));color:#fff;border-radius:12px;box-shadow:0 6px 16px rgba(28,78,159,.28);transition:transform .15s,scale .15s,box-shadow .15s}.btn:hover{transform:translateY(-1px)}.btn.g{background:var(--pr-t);color:var(--pr);box-shadow:none}
 select,input,textarea{border-radius:12px;background:var(--bg);transition:border-color .15s,box-shadow .15s}select:focus,input:focus,textarea:focus{outline:0;border-color:var(--pr2);box-shadow:0 0 0 3px rgba(47,111,214,.22)}
 th{font-size:11.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--mu);font-weight:700}tr:hover td{background:rgba(47,111,214,.05)}
 .tag{background:var(--pr-t);color:var(--pr)}.hint{border-radius:12px}.wk i{border-radius:6px 6px 0 0}.bar{height:10px}
@@ -80,7 +80,7 @@ th{font-size:11.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--mu
 .gctl{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:8px 0}.gctl>.mu{min-width:60px}.gctl select{width:auto;min-width:170px}.seg{display:inline-flex;background:var(--pr-t);border-radius:12px;padding:3px}.seg button{border:0;background:transparent;color:var(--mu);font-weight:600;font-size:13px;font-family:inherit;padding:7px 13px;border-radius:9px;cursor:pointer}.seg button.on{background:var(--sf);color:var(--pr);box-shadow:var(--sh)}.legend{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:6px 16px;margin:12px 0}.legend div{display:flex;align-items:center;gap:8px;font-size:13.5px}.legend i{width:14px;height:14px;border-radius:4px;flex:none}.legend b{margin-left:auto}
 #printarea{display:none}@media print{body{background:#fff!important;display:block!important}body>*:not(#printarea){display:none!important}#printarea{display:block;color:#000;background:#fff;padding:24px;font-family:Georgia,serif}#printarea table{width:100%;min-width:0;font-size:14px}#printarea td{padding:6px 4px}}
 /* ---- motion: shine sweep + glow + springy press on buttons, ripple on touch, gentle fade-up when the page opens (all off for "reduce motion") ---- */
-button{position:relative;overflow:hidden;-webkit-tap-highlight-color:transparent;transition:transform .45s cubic-bezier(.34,1.56,.64,1),box-shadow .3s,background-color .2s,color .2s,filter .2s}
+button{position:relative;overflow:hidden;-webkit-tap-highlight-color:transparent;touch-action:manipulation;transition:transform .45s cubic-bezier(.34,1.56,.64,1),scale .45s cubic-bezier(.34,1.56,.64,1),box-shadow .3s,background-color .2s,color .2s,filter .2s}
 button.btn::after{content:"";position:absolute;top:0;bottom:0;left:0;width:60%;pointer-events:none;background:linear-gradient(105deg,transparent 0,rgba(255,255,255,.5) 50%,transparent 100%);transform:translateX(-130%) skewX(-18deg);transition:transform .75s cubic-bezier(.2,.7,.2,1)}
 @media (hover:hover){
  button.btn:not(:disabled):hover{transform:translateY(-3px) scale(1.03);filter:brightness(1.05);box-shadow:0 10px 22px -6px rgba(28,78,159,.55);box-shadow:0 10px 24px -6px color-mix(in srgb,var(--pr) 60%,transparent)}
@@ -88,11 +88,11 @@ button.btn::after{content:"";position:absolute;top:0;bottom:0;left:0;width:60%;p
  button.btn:not(:disabled):hover::after{transform:translateX(330%) skewX(-18deg)}
  button:not(.btn):not(:disabled):hover{transform:translateY(-2px) scale(1.04)}
 }
-button:not(:disabled):active{transform:scale(.92)!important;box-shadow:none!important;transition-duration:.1s}
+button:not(:disabled):active{scale:.97;box-shadow:none!important;transition-duration:.1s}
 button.btn:not(:disabled):active::after{transform:translateX(330%) skewX(-18deg)}
 button:disabled{cursor:not-allowed;opacity:.6}
-.tile{transition:transform .45s cubic-bezier(.34,1.56,.64,1),box-shadow .3s}
-.tile:active{transform:scale(.96)}
+.tile{touch-action:manipulation;transition:transform .45s cubic-bezier(.34,1.56,.64,1),box-shadow .3s}
+.tile:active{transform:scale(.98)}
 .rpl{position:absolute;border-radius:50%;background:currentColor;opacity:.3;pointer-events:none;transform:scale(0);animation:rplA .65s ease-out forwards}
 @keyframes rplA{to{transform:scale(1);opacity:0}}
 @keyframes upA{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
@@ -100,7 +100,7 @@ body.boot h2,body.boot h3,body.boot .card,body.boot .tile,body.boot .hint{animat
 body.boot .card:nth-of-type(2),body.boot .tile:nth-child(2){animation-delay:.07s}
 body.boot .card:nth-of-type(3),body.boot .tile:nth-child(3){animation-delay:.14s}
 body.boot .card:nth-of-type(n+4),body.boot .tile:nth-child(n+4){animation-delay:.21s}
-@media (prefers-reduced-motion:reduce){button,button:not(:disabled):active,.tile:active{transition:none!important;transform:none!important}.rpl,button.btn::after{display:none}body.boot *{animation:none!important}}
+@media (prefers-reduced-motion:reduce){button,button:not(:disabled):active,.tile:active{transition:none!important;transform:none!important;scale:none!important}.rpl,button.btn::after{display:none}body.boot *{animation:none!important}}
 /* ---- one clean page-open: nav + content hidden (spinner) until first data is in, then shown once; CSS safety net shows the page after 4s even if scripts fail ---- */
 html.gate #app,html.gate #nav{opacity:0;animation:gSafe 0s 4s forwards}
 html.gate body::after{content:"";position:fixed;left:50%;top:50%;width:30px;height:30px;margin:-15px 0 0 -15px;border:3px solid var(--bd);border-top-color:var(--pr);border-radius:50%;pointer-events:none;animation:gSpin .8s linear infinite,gSafeHide 0s 4s forwards}
@@ -208,7 +208,7 @@ async function myLevel(){
  LEVEL_ERR=true;drawPill();return 0}
 const user={async canEdit(){return(await myLevel())>=2},async can(){return(await myLevel())>=1},async me(){return{id:S?S.email:""}}};
 const downloads={async save({filename,data}){const a=document.createElement("a");a.href=URL.createObjectURL(data);a.download=filename;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}};
-const svc={db:{doc,collection:c=>col(c)},user,downloads};
+const svc={db:{doc,collection:c=>col(c),rpc:(fn,a)=>rest("POST","",a||{},null,fn)},user,downloads};
 /* ---- staff login (button at bottom right) ---- */
 async function signIn(email,pw){adopt(await authCall("token?grant_type=password",{email:String(email).trim(),password:pw}))}
 async function signOut(){const t=S&&S.access_token;try{if(t)await authCall("logout",{},t)}catch(e){}S=null;LV=null;saveS();location.reload()}
@@ -1086,23 +1086,23 @@ async function seatIn(){
  SEAT.busy=true;
  const full=n=>"The library is full ("+n+" seats taken). No new entry can be recorded until someone exits.";
  try{
-  const sdd=await stMade(r);if(!sdd)return seatSay("No student with that ID. Only students created by the administrator can be added.");
-  const ex=await DBH.doc("seatlog/"+r).get();
-  if(ex.exists&&ex.data().date===today())return seatSay(sdd.name+" is already inside since "+ft(ex.data().inn)+". Mark the exit first, or check the ID.");
-  if(ex.exists)return seatSay(sd.data().name+" has an unfinished visit from "+ex.data().date+". Close it in the list \"Not marked out on an earlier day\" first, so those hours are not lost.");
-  const cf=await DBH.doc("seatcfg/main").get(),T=cf.exists?Math.max(0,parseInt(cf.data().total)||0):0;
-  await seatSync();
-  if(T&&SEAT.occ>=T)return seatSay(full(SEAT.occ));
-  const e={roll:r,name:sdd.name||"",course:sdd.course||"",date:today(),inn:seatNow(),ts:Date.now(),by:wnm()};
-  await DBH.doc("seatlog/"+r).set(e);
-  if(T){
-   /* two desks can pass the check above at the same moment: wait briefly, recount, and the earliest entries keep the seats */
-   await new Promise(z=>setTimeout(z,400));await seatSync();
-   const k=[...SEAT.ent].sort((x,y)=>x.ts-y.ts||(x.roll<y.roll?-1:1)).findIndex(x=>x.roll===r);
-   if(k<0||k>=T){try{await DBH.doc("seatlog/"+r).delete()}catch(x){}await seatSync();return seatSay(full(T)+" Another desk took the last seat at the same moment.")}}
-  const av=Math.max(0,T-SEAT.occ);
-  seatSay("Entry recorded: "+e.name+" at "+ft(e.inn)+"."+(T?(av?" Seats available now: "+av+".":" The library is now full."):""),true)
- }catch(x){seatSay(/LIBRARY_FULL/i.test(String(x&&x.message))?full(SEAT.total||""):"Could not record the entry. You may not have permission.")}
+  /* ONE atomic database call. seat_enter (see library-seat-rpc.sql) checks the student, a duplicate entry and the seat limit and saves the entry inside a single locked
+     transaction, so two desks pressing Enter at the same moment can never take the same last seat. There is no wait-and-recount any more. */
+  const x=await DBH.rpc("seat_enter",{p_roll:r,p_by:wnm()});
+  if(!x||x.ok!==true){
+   try{await seatSync()}catch(_){}
+   const c=x&&x.code,nm=(x&&x.name)||r;
+   if(c==="NO_STUDENT")return seatSay("No student with that ID. Only students created by the administrator can be added.");
+   if(c==="ALREADY_INSIDE")return seatSay(nm+" is already inside"+(x.inn!=null?" since "+ft(x.inn):"")+". Mark the exit first, or check the ID.");
+   if(c==="OLD_VISIT")return seatSay(nm+" has an unfinished visit from "+x.date+". Close it in the list \"Not marked out on an earlier day\" first, so those hours are not lost.");
+   if(c==="FULL")return seatSay(full(x.occ));
+   return seatSay("Could not record the entry.")}
+  try{await seatSync()}catch(_){}
+  const e=x.entry||{},T=parseInt(x.total)||0,av=Math.max(0,T-(parseInt(x.occ)||0));
+  seatSay("Entry recorded: "+(e.name||r)+" at "+ft(e.inn)+"."+(T?(av?" Seats available now: "+av+".":" The library is now full."):""),true)
+ }catch(x){
+  const m=String(x&&x.message||"");
+  seatSay(/LIBRARY_FULL/i.test(m)?full(SEAT.total||""):/seat_enter/i.test(m)&&/could not find|does not exist|schema cache/i.test(m)?"The seat system is not installed in the database yet. Ask the administrator to run library-seat-rpc.sql in Supabase.":"Could not record the entry. You may not have permission.")}
  finally{SEAT.busy=false}}
 /* one student leaves: save the visit to library hours first, then remove them from the inside list.
    If the visit cannot be saved the student stays inside, so no hours are ever lost. */
@@ -1185,6 +1185,22 @@ document.addEventListener("pointerdown",function(e){var b=e.target.closest&&e.ta
  var r=b.getBoundingClientRect(),d=Math.max(r.width,r.height)*2,s=document.createElement("span");
  s.className="rpl";s.style.cssText="width:"+d+"px;height:"+d+"px;left:"+(e.clientX-r.left-d/2)+"px;top:"+(e.clientY-r.top-d/2)+"px";
  b.appendChild(s);setTimeout(function(){s.remove()},700)},{passive:true})})();
+</script>
+<script>
+/* taps never get lost to a background redraw: while a button/tile is held down, page redraws wait until release (never longer than 1.5 s) */
+(function(){try{
+var orig=window.render,down=0,pend=0,soft=1,tm=0;
+if(typeof orig!=="function")return;
+function holding(){return down&&Date.now()-down<1500}
+function flush(){tm=0;if(!pend||holding())return;pend=0;window.RND_SOFT=soft?1:0;soft=1;window.render()}
+window.render=function(){
+ if(holding()){soft=pend?(soft&&!!window.RND_SOFT):!!window.RND_SOFT;pend=1;window.RND_SOFT=0;clearTimeout(tm);tm=setTimeout(function(){down=0;flush()},1600);return}
+ return orig.apply(this,arguments)};
+function up(){if(!down)return;down=0;if(pend){clearTimeout(tm);tm=setTimeout(flush,80)}}
+document.addEventListener("pointerdown",function(e){var t=e.target;if(t&&t.closest&&t.closest("button,.tile,[onclick]"))down=Date.now()},true);
+["pointerup","pointercancel","touchend","touchcancel","mouseup","dragend"].forEach(function(n){document.addEventListener(n,up,true)});
+window.addEventListener("blur",up);
+}catch(e){}})();
 </script>
 <script>
 if ("serviceWorker" in navigator) {
