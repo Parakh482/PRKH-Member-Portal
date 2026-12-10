@@ -94,3 +94,26 @@ revoke all on function private.tspdc_cleanup_monitor_data() from public,anon,aut
 
 -- Cron schedule: 02:30 IST = 21:00 UTC; cleanup at 02:45 IST.
 -- Use cron.schedule() only once per job name; don't edit cron.job directly.
+
+
+select cron.schedule(
+ 'tspdc-daily-portal-backup',
+ '0 21 * * *',
+ $job$
+  select net.http_post(
+   url := 'https://edwrvyxrejhgafpylegu.supabase.co/functions/v1/portal-backup',
+   headers := jsonb_build_object(
+    'Content-Type','application/json',
+    'x-library-cron-token',
+    (select decrypted_secret from vault.decrypted_secrets where name='library_close_cron_secret')
+   ),
+   body := '{"action":"run"}'::jsonb,
+   timeout_milliseconds := 60000
+  );
+ $job$
+);
+select cron.schedule(
+ 'tspdc-monitor-retention',
+ '15 21 * * *',
+ 'select private.tspdc_cleanup_monitor_data();'
+);
