@@ -1416,9 +1416,12 @@ async function rebuildTrainingVault(roll,pub){
 }
 async function trainingSaveEnrollments(){
  if(!isAdmin||!trainingCourse())return trainingSay("Select a course first.");
- const course=trainingCourse(),verified=await trainingVerifiedStudents(),valid=new Map(verified.map(function(s){return [s.roll,s]})),unique=Array.from(new Set(TRN.selected));
- if(unique.some(function(r){return !valid.has(r)}))return trainingSay("A selected student is not present in the verified Admin student list. Refresh before saving.");
+ const course=trainingCourse(),unique=Array.from(new Set(TRN.selected));
  try{
+  const verified=await trainingVerifiedStudents(),valid=new Map(verified.map(function(s){return [s.roll,s]}));
+  if(unique.some(function(r){return !valid.has(r)}))return trainingSay("A selected student is not present in the verified Admin student list. Refresh before saving.");
+  const currentCount=TRN.enrollments.filter(function(e){return e.courseId===course.id&&e.active!==false}).length;
+  if(!unique.length&&currentCount&&!confirm("This will withdraw every currently assigned student from this course. Continue?"))return;
   let added=0,removed=0;
   for(const roll of unique){
    const s=valid.get(roll),id="enrol_"+course.id+"_"+roll,old=TRN.enrollments.find(function(e){return e.id===id});
