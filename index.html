@@ -508,6 +508,7 @@ async function enableBackgroundPush(){
  }catch(e){PUSH_MSG=e&&e.message?e.message:"Could not enable background notifications."}
  render()
 }
+if("serviceWorker" in navigator)navigator.serviceWorker.addEventListener("message",e=>{if(e.data&&e.data.type==="pushchange"&&window.Notification&&Notification.permission==="granted"&&(cur||staff||isAdmin))enableBackgroundPush()});
 async function enableAlerts(){try{await Notification.requestPermission()}catch(e){}render()}
 /* admin: post and review updates, auto change log on timetable save */
 const uid=()=>"u"+Date.now()+hex(3);
