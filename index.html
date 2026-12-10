@@ -330,7 +330,7 @@ function lib(){const tot=data.vis.reduce((a,v)=>a+v.mins,0);
  return `<h3>Time in library</h3><div class="card"><div class="big">${Math.floor(tot/60)}h ${tot%60}m</div><div class="mu">across ${data.vis.length} visits</div></div><div class="card scroll"><table><tr><th>Date</th><th>Entry</th><th>Exit</th><th>Duration</th></tr>${data.vis.map(v=>`<tr><td>${fd(v.d)}</td><td>${ft(v.inn)}</td><td>${ft(v.out!=null?v.out:v.inn+v.mins)}</td><td>${esc(v.mins)} min</td></tr>`).join("")}</table></div>
  <h3>Books taken</h3><div class="card scroll"><table><tr><th>Book</th><th>Issued</th><th>Due</th><th>Status</th></tr>${data.books.map(b=>`<tr><td>${esc(b.t)}</td><td>${fd(b.d)}</td><td>${fd(b.due)}</td><td class="${b.ret?"ok":"wn"}">${b.ret?"Returned":"With you"}</td></tr>`).join("")}</table></div>`}
 
-let SEAT={total:null,closingTime:"",occ:0,day:"",ts:0,ent:null,ld:false,msg:null,busy:false,sub:false},ADMS=null,CFG=null,DBH=null,isAdmin=false,draft=null,ac=null,msg="",backendStatus="Checking portal connection…";
+let SEAT={total:null,closingTime:"",closingPeriod:"PM",occ:0,day:"",ts:0,ent:null,ld:false,msg:null,busy:false,sub:false},ADMS=null,CFG=null,DBH=null,isAdmin=false,draft=null,ac=null,msg="",backendStatus="Checking portal connection…";
 const esc=s=>String(s==null?"":s).replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/'/g,"&#39;").replace(/</g,"&lt;").replace(/>/g,"&gt;"),jq=s=>esc(JSON.stringify(String(s==null?"":s)));
 function applyCfg(c){CFG=c;SLOTS=c.slots;PRAC=c.prac;COURSES={};Object.keys(c.courses).forEach(k=>COURSES[k]=c.courses[k].subs)}
 applyCfg(defCfg());
@@ -1073,6 +1073,8 @@ function staffAccess(){const R=ROLE,id=TSPDC.email(),st=!id?`<div class="card ba
    seatcfg/main  : total seats, set by the administrator */
 const seatOK=()=>!!DBH&&can("lib")&&(isAdmin||DESK_OK);
 const seatNow=()=>{const d=new Date();return d.getHours()*60+d.getMinutes()};
+const seatCloseMin=()=>{if(!SEAT.closingTime)return null;const [h,m]=SEAT.closingTime.split(":").map(Number);let hh=h%12;if(SEAT.closingPeriod==="PM")hh+=12;return hh*60+m};
+const seatCloseLabel=()=>SEAT.closingTime?SEAT.closingTime+" "+(SEAT.closingPeriod||"PM"):"";
 const seatClock=ts=>{const d=new Date(ts);return ft(d.getHours()*60+d.getMinutes())};
 const seatOcc=()=>SEAT.day===today()?SEAT.occ:0;
 const seatCol=p=>p>=30?"var(--ok)":p>=10?"var(--wn)":"var(--rd)";
@@ -1091,7 +1093,7 @@ function seatHtml(){
 function seatPaint(){document.querySelectorAll(".seatbox").forEach(e=>{e.outerHTML=seatHtml()})}
 function subSeats(){
  if(!DBH||SEAT.sub||!seatAuth())return;SEAT.sub=true;
- SEAT.un=[DBH.doc("seatcfg/main").onSnapshot(s=>{SEAT.total=s.exists?Math.max(0,parseInt(s.data().total)||0):0;SEAT.closingTime=s.exists?String(s.data().closingTime||""):"";seatPaint()},()=>{}),
+ SEAT.un=[DBH.doc("seatcfg/main").onSnapshot(s=>{SEAT.total=s.exists?Math.max(0,parseInt(s.data().total)||0):0;SEAT.closingTime=s.exists?String(s.data().closingTime||""):"";SEAT.closingPeriod=s.exists?String(s.data().closingPeriod||"PM"):"PM";seatPaint()},()=>{}),
  DBH.doc("seats/live").onSnapshot(s=>{const d=s.exists?s.data():{};SEAT.occ=Math.max(0,parseInt(d.occ)||0);SEAT.day=d.day||"";SEAT.ts=d.ts||0;seatPaint()},()=>{})];
  if(!SEAT.iv){SEAT.iv=1;setInterval(seatPaint,60000);setInterval(seatDeskTick,30000)}}
 const seatSay=(t,ok)=>{SEAT.msg={t,ok:!!ok};render();setTimeout(()=>{const i=document.getElementById("seat_id");if(i)i.focus()},0)};
@@ -1117,7 +1119,7 @@ async function seatVisit(e,mins,vid){
 async function seatIn(){
  if(!seatOK()||SEAT.busy)return;
  const r=$v("seat_id").trim().toUpperCase();if(!r)return seatSay("Enter the student ID.");
- if(SEAT.closingTime&&seatNow()>=hm(SEAT.closingTime))return seatSay("The library is closed. New entries are disabled after "+SEAT.closingTime+".");
+ if(SEAT.closingTime&&seatNow()>=seatCloseMin())return seatSay("The library is closed. New entries are disabled after "+seatCloseLabel()+".");
  SEAT.busy=true;
  const full=n=>"The library is full ("+n+" seats taken). No new entry can be recorded until someone exits.";
  try{
@@ -1131,10 +1133,10 @@ async function seatIn(){
     const sdd=await DBH.doc("students/"+r).get();
     if(!sdd.exists||!sdd.data().pub)throw new Error("Previous-day visit cannot be closed: student record is missing.");
     const old={...oldSnap.data(),roll:r,name:oldSnap.data().name||sdd.data().name||r};
-    const out=hm(SEAT.closingTime),mins=Math.max(0,out-Number(old.inn||0));
+    const out=seatCloseMin(),mins=Math.max(0,out-Number(old.inn||0));
     await seatVisit(old,mins,"s"+(old.ts||0)+"_"+r);
     await DBH.doc("seatlog/"+r).delete();
-    await audit("previous-day library visit auto-closed",old.name+" "+old.date+" at "+SEAT.closingTime,"","","library");
+    await audit("previous-day library visit auto-closed",old.name+" "+old.date+" at "+seatCloseLabel(),"","","library");
     x=await DBH.rpc("seat_enter",{p_roll:r,p_by:wnm()});
    }
   }
@@ -1216,15 +1218,15 @@ async function seatDrop(r){
  catch(x){seatSay("Could not discard it.")}
  finally{SEAT.busy=false}}
 async function seatCap(){
- if(!isAdmin)return;const n=parseInt($v("seat_cap"),10),close=$v("seat_close");
+ if(!isAdmin)return;const n=parseInt($v("seat_cap"),10),close=$v("seat_close"),period=$v("seat_period");
  if(!(n>=0&&n<=5000))return seatSay("Enter the total number of seats (0 to 5000).");
- if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(close))return seatSay("Set a valid library closing time.");
- try{const old=SEAT.total,oldClose=SEAT.closingTime;await DBH.doc("seatcfg/main").set({total:n,closingTime:close});SEAT.total=n;SEAT.closingTime=close;await audit("library settings saved",n+" seats; closes at "+close,String(old==null?"":old)+" seats; "+(oldClose||"no closing time"),String(n)+" seats; "+close,"library");seatSay("Saved: "+n+" seats. Automatic checkout is scheduled for "+close+" (India time).",true)}
+ if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(close)||!["AM","PM"].includes(period))return seatSay("Set a valid library closing time and AM/PM.");
+ try{const old=SEAT.total,oldClose=seatCloseLabel();await DBH.doc("seatcfg/main").set({total:n,closingTime:close,closingPeriod:period});SEAT.total=n;SEAT.closingTime=close;SEAT.closingPeriod=period;await audit("library settings saved",n+" seats; closes at "+close+" "+period,String(old==null?"":old)+" seats; "+(oldClose||"no closing time"),String(n)+" seats; "+close+" "+period,"library");seatSay("Saved: "+n+" seats. New entries stop after "+close+" "+period+" (India time).",true)}
  catch(x){seatSay("Could not save the library settings.")}}
 function deskSeats(){
  if(SEAT.ent===null){SEAT.ent=[];SEAT.ld=true;seatLoad()}
  const E=SEAT.ent||[],m=SEAT.msg;
- return `<h3>Library seats</h3>${seatHtml()}${m?`<div class="hint ${m.ok?"ok":"bad"}" role="alert">${esc(m.t)}</div>`:""}<div class="card"><label for="seat_id">Student ID</label><input id="seat_id" autocomplete="off" onkeydown="if(event.key=='Enter')seatIn()"><button class="btn" onclick="seatIn()">Mark entry (time in = now)</button></div><div class="card scroll"><b>Inside now (${E.length})</b><table><tr><th>Student</th><th>ID</th><th>In</th><th></th></tr>${E.map(e=>`<tr><td>${esc(e.name)}</td><td>${esc(e.roll)}</td><td>${ft(e.inn)}</td><td><button class="btn g" style="margin:0" onclick="seatOut(${jq(e.roll)})">Mark exit</button></td></tr>`).join("")||`<tr><td colspan=4>${SEAT.ld?"Loading…":"Nobody is marked inside."}</td></tr>`}</table>${E.length?`<button class="btn g" onclick="seatClear()">Clear all (closing time)</button>`:""}</div>${seatStaleHtml()}${isAdmin?`<div class="card"><label for="seat_cap">Total seats in the library (admin only)</label><input id="seat_cap" type="number" min="0" max="5000" value="${SEAT.total||""}"><label for="seat_close">Library closing time (India time)</label><input id="seat_close" type="time" value="${esc(SEAT.closingTime||"")}"><div class="mu">At this time, the server automatically marks every remaining student out and adds the visit to their library hours. Previous-day unfinished entries are also reconciled at this closing time.</div><button class="btn" onclick="seatCap()">Save library settings</button></div>`:""}`}
+ return `<h3>Library seats</h3>${seatHtml()}${m?`<div class="hint ${m.ok?"ok":"bad"}" role="alert">${esc(m.t)}</div>`:""}<div class="card"><label for="seat_id">Student ID</label><input id="seat_id" autocomplete="off" onkeydown="if(event.key=='Enter')seatIn()"><button class="btn" onclick="seatIn()">Mark entry (time in = now)</button></div><div class="card scroll"><b>Inside now (${E.length})</b><table><tr><th>Student</th><th>ID</th><th>In</th><th></th></tr>${E.map(e=>`<tr><td>${esc(e.name)}</td><td>${esc(e.roll)}</td><td>${ft(e.inn)}</td><td><button class="btn g" style="margin:0" onclick="seatOut(${jq(e.roll)})">Mark exit</button></td></tr>`).join("")||`<tr><td colspan=4>${SEAT.ld?"Loading…":"Nobody is marked inside."}</td></tr>`}</table>${E.length?`<button class="btn g" onclick="seatClear()">Clear all (closing time)</button>`:""}</div>${seatStaleHtml()}${isAdmin?`<div class="card"><label for="seat_cap">Total seats in the library (admin only)</label><input id="seat_cap" type="number" min="0" max="5000" value="${SEAT.total||""}"><label for="seat_close">Library closing time (India time)</label><div class="row" style="align-items:center;gap:8px"><input id="seat_close" type="time" value="${esc(SEAT.closingTime||"05:00")}" style="flex:1"><select id="seat_period" style="width:110px"><option value="AM" ${(SEAT.closingPeriod||"PM")==="AM"?"selected":""}>AM</option><option value="PM" ${(SEAT.closingPeriod||"PM")==="PM"?"selected":""}>PM</option></select></div><div class="mu">At this time, the server automatically marks every remaining student out and adds the visit to their library hours. Previous-day unfinished entries are also reconciled at this closing time.</div><button class="btn" onclick="seatCap()">Save library settings</button></div>`:""}`}
 
 render();
 </script><script>
