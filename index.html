@@ -208,7 +208,15 @@ async function myLevel(){
  LEVEL_ERR=true;drawPill();return 0}
 const user={async canEdit(){return(await myLevel())>=2},async can(){return(await myLevel())>=1},async me(){return{id:S?S.email:""}}};
 const downloads={async save({filename,data}){const a=document.createElement("a");a.href=URL.createObjectURL(data);a.download=filename;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}};
-const svc={db:{doc,collection:c=>col(c),rpc:(fn,a)=>rest("POST","",a||{},null,fn)},user,downloads};
+async function pushCall(action,body={},withAuth=false){
+ const h={apikey:KEY,"Content-Type":"application/json"};
+ if(withAuth){const t=await token();if(t)h.Authorization="Bearer "+t}
+ const r=await fetch(API+"/functions/v1/push",{method:"POST",headers:h,body:JSON.stringify({action,...body})});
+ const j=await r.json().catch(()=>({}));
+ if(!r.ok)throw new Error(j.error||("Push request failed ("+r.status+")"));
+ return j
+}
+const svc={db:{doc,collection:c=>col(c),rpc:(fn,a)=>rest("POST","",a||{},null,fn)},user,downloads,push:{call:pushCall}};
 /* ---- staff login (button at bottom right) ---- */
 async function signIn(email,pw){adopt(await authCall("token?grant_type=password",{email:String(email).trim(),password:pw}))}
 async function signOut(){const t=S&&S.access_token;try{if(t)await authCall("logout",{},t)}catch(e){}S=null;LV=null;saveS();location.reload()}
@@ -478,12 +486,38 @@ function updatesBase(){const seen=seenTs(),f=window.uf||"all",L=UPD.filter(u=>f=
  const alerts=window.Notification&&Notification.permission!="granted"&&Notification.permission!="denied";
  return `<h2>Updates</h2><div class="mu">Every change to timetables, extra lectures and notices, newest first.</div>
  <div class="sub"><button class="btn ${f=="all"?"":"g"}" style="margin:8px 0" onclick="uf='all';render()">All</button>${cur?`<button class="btn ${f=="mine"?"":"g"}" style="margin:8px 0" onclick="uf='mine';render()">My course</button>`:""}</div>
- ${alerts?`<div class="hint">Get a pop-up on this device when something changes while the page is open. <button class="btn g" style="margin:6px 0 0" onclick="enableAlerts()">Turn on alerts</button></div>`:""}
+ ${alerts?`<div class="hint">Enable page-open alerts on this device. <button class="btn g" style="margin:6px 0 0" onclick="enableAlerts()">Turn on page alerts</button></div>`:""}<div class="hint">Receive notices even when the portal is closed. <button class="btn g" style="margin:6px 0 0" onclick="enableBackgroundPush()">Enable background notifications</button>${PUSH_MSG?`<div role="status" style="margin-top:6px">${esc(PUSH_MSG)}</div>`:""}</div>
  ${L.map(u=>{const t=TYPES[u.type]||TYPES.notice;return `<div class="card upd" style="border-left-color:${t[1]};margin-top:10px"><span class="chip" style="color:${t[1]}">${t[0]}</span> <span class="tag">${esc(u.course)}</span>${u.ts>seen?` <span class="badge" style="margin:0">New</span>`:""}<div style="margin-top:6px"><b>${esc(u.title)}</b></div>${u.detail?`<div class="mu">${esc(u.detail)}</div>`:""}<div class="mu">${new Date(u.ts).toLocaleString("en-IN",{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"})}</div></div>`}).join("")||`<div class="card">No updates yet.</div>`}`}
+let PUSH_MSG="";
+function pushKeyBytes(s){const p="=".repeat((4-s.length%4)%4),b=atob((s+"").replace(/-/g,"+").replace(/_/g,"/")+p);return Uint8Array.from(b,x=>x.charCodeAt(0))}
+async function enableBackgroundPush(){
+ try{
+  if(!("serviceWorker" in navigator)||!("PushManager" in window)||!("Notification" in window))throw new Error("This browser does not support background push notifications.");
+  if(!cur&&!staff&&!isAdmin)throw new Error("Sign in before enabling notifications.");
+  const permission=await Notification.requestPermission();
+  if(permission!=="granted")throw new Error("Allow notifications in your browser settings, then try again.");
+  const push=await TSPDC.use("push"),cfg=await push.call("config");
+  if(!cfg.key)throw new Error("Push notification server is not configured.");
+  const reg=await navigator.serviceWorker.ready;
+  let sub=await reg.pushManager.getSubscription();
+  if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:pushKeyBytes(cfg.key)});
+  const kind=cur?"student":"staff",body={kind,sub:sub.toJSON()};
+  if(cur){body.roll=cur.roll;body.course=cur.course}
+  await push.call("subscribe",body,kind==="staff");
+  PUSH_MSG="Background notifications are enabled on this device.";
+ }catch(e){PUSH_MSG=e&&e.message?e.message:"Could not enable background notifications."}
+ render()
+}
 async function enableAlerts(){try{await Notification.requestPermission()}catch(e){}render()}
 /* admin: post and review updates, auto change log on timetable save */
 const uid=()=>"u"+Date.now()+hex(3);
-async function addUpdate(e){if(!isAdmin)return;const id=uid();await DBH.doc("updates/"+id).set({id,ts:Date.now(),type:e.type,course:e.course||"All",title:e.title,detail:e.detail||""})}
+async function addUpdate(e){
+ if(!isAdmin)return;
+ const id=uid(),item={id,ts:Date.now(),type:e.type,course:e.course||"All",title:e.title,detail:e.detail||""};
+ await DBH.doc("updates/"+id).set(item);
+ try{const push=await TSPDC.use("push");await push.call("send",{title:item.title,body:item.detail,course:item.course},true)}
+ catch(err){console.warn("TSPDC background push was not delivered:",err&&err.message||err)}
+}
 function diffCfg(o,n){const out=[];
  n.slots.forEach((t,i)=>{if(o.slots[i]!=null&&o.slots[i]!=t)out.push({course:"All",type:"time",title:"Lecture time changed: "+o.slots[i]+" to "+t})});
  Object.keys(n.courses).forEach(c=>{const N=n.courses[c],O=o.courses[c];if(!O){out.push({course:c,type:"timetable",title:"New course added: "+c});return}
