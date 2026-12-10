@@ -431,8 +431,8 @@ async function libLoad(){const r=$v("lr").trim().toUpperCase();if(!DBH){libMsg="
  const ld=await DBH.doc("library/"+r).get();LB={roll:r,s:sd.data(),doc:ld.exists?ld.data():{visits:[],books:[]}};LB.doc.visits=LB.doc.visits||[];LB.doc.books=LB.doc.books||[];libMsg=""}catch(e){libMsg="Could not load this student."}render()}
 const hm=t=>{const[a,b]=t.split(":").map(Number);return a*60+b};
 /* admin */
-function admin(){if(!isAdmin)return gate();const LO=`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px"><span class="mu" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Signed in as ${esc(TSPDC.email())}</span><button class="btn g" style="margin:0;width:auto;flex:none" onclick="TSPDC.signOut()">Log out</button></div>`;const S=[["tt","Timetables"],["st","Students"],["sl","All students"],["jr","Journals"],["up","Updates"],["rp","Reports"],["au","Audit"],["si","Website"],["rs","Results"],["fe","Fees"],["ex","Hall tickets"],["rl","Roles"],["ap","Approvals"],["ins","Insights"],["fl","Fee ledger"],["lr","Library report"],["at","Attendance"]];
- return `${LO}${AUDIT_WARN?`<div class="hint bad" role="alert">Audit logging has failed at least once in this session. Do not treat the audit trail as complete; check database rules and the audit collection.</div>`:""}<div class="sub" style="overflow-x:auto">${S.map(([k,l])=>`<button class="btn ${asub==k?"":"g"}" style="margin:0;padding:9px 12px;flex:none" onclick="asub='${k}';amsg='';if(asub=='sl'){STL=null;STAUTO=0}render()">${l}</button>`).join("")}</div>${({tt:adminTT,st:adminSt,sl:adminSl,jr:adminJr,up:adminUp,rp:adminRp,au:adminAu,si:adminSi,rs:adminRs,fe:adminFe,ex:adminEx,rl:adminRl,ap:adminAp,ins:adminIns,fl:adminFl,lr:adminLr,at:att})[asub]()}`}
+function admin(){if(!isAdmin)return gate();const LO=`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px"><span class="mu" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Signed in as ${esc(TSPDC.email())}</span><button class="btn g" style="margin:0;width:auto;flex:none" onclick="TSPDC.signOut()">Log out</button></div>`;const S=[["tt","Timetables"],["st","Students"],["sl","All students"],["jr","Journals"],["up","Updates"],["rp","Reports"],["au","Audit"],["si","Website"],["rs","Results"],["fe","Fees"],["ex","Hall tickets"],["rl","Roles"],["ap","Approvals"],["ins","Insights"],["fl","Fee ledger"],["lr","Library report"],["at","Attendance"],["ops","Backups & errors"]];
+ return `${LO}${AUDIT_WARN?`<div class="hint bad" role="alert">Audit logging has failed at least once in this session. Do not treat the audit trail as complete; check database rules and the audit collection.</div>`:""}<div class="sub" style="overflow-x:auto">${S.map(([k,l])=>`<button class="btn ${asub==k?"":"g"}" style="margin:0;padding:9px 12px;flex:none" onclick="asub='${k}';amsg='';if(asub=='sl'){STL=null;STAUTO=0}render()">${l}</button>`).join("")}</div>${({tt:adminTT,st:adminSt,sl:adminSl,jr:adminJr,up:adminUp,rp:adminRp,au:adminAu,si:adminSi,rs:adminRs,fe:adminFe,ex:adminEx,rl:adminRl,ap:adminAp,ins:adminIns,fl:adminFl,lr:adminLr,at:att,ops:adminOps})[asub]()}`}
 const amsgH=()=>`<div class="${amsgOk?"ok":"bad"}">${esc(amsg)}</div>`;
 async function stPut(r,n,c,b){if(!isAdmin)return;r=r.trim().toUpperCase();n=n.trim();c=c.trim();b=b.trim();if(!r||!n||!COURSES[c]||!/^\d{4}-\d{2}-\d{2}$/.test(b))throw new Error("Check the roll number, name, course and date of birth ("+r+").");await DBH.doc("students/"+r).set({roll:r,name:n,course:c,dob:b})}
 function adminJr(){return `<h2>Journal sign-offs</h2><div class="card"><label>Student roll number</label><input id="jr"><label>Subject</label><input id="js"><div class="row"><div><label>Total experiments</label><input id="jt" type="number" value="10"></div><div><label>Completed</label><input id="jd" type="number" value="0"></div><div><label>Faculty signed</label><input id="jf" type="number" value="0"></div><div><label>HOD signed</label><input id="jh" type="number" value="0"></div><div><label>Principal signed</label><input id="jp" type="number" value="0"></div></div><button class="btn" onclick="jrSave()">Save journal status</button></div>${amsgH()}`}
@@ -1277,4 +1277,71 @@ if ("serviceWorker" in navigator) {
   });
 }
 </script>
+
+<script>
+/* TSPDC operations console: scheduled backups and private client-error telemetry. */
+var OPS_BACKUPS=[], OPS_ERRORS=[], OPS_MSG="", OPS_LOADED=false;
+function adminOps(){
+ if(!isAdmin)return gate();
+ if(!OPS_LOADED){OPS_LOADED=true;setTimeout(adminOpsLoad,0)}
+ return `<h2>Backups & error monitoring</h2>
+ <div class="hint">Automatic database snapshot: daily at 02:30 AM India time. Backups are stored in a private Supabase Storage bucket. The free-tier backup is an in-project recovery copy, not off-site disaster recovery.</div>
+ <div class="sub"><button class="btn" style="margin:0" onclick="adminBackupNow()">Create backup now</button><button class="btn g" style="margin:0" onclick="adminOpsLoad()">Refresh status</button></div>
+ ${OPS_MSG?`<div class="hint" role="status">${esc(OPS_MSG)}</div>`: ""}
+ <h3>Available backups</h3><div class="card scroll"><table><tr><th>Backup file</th><th>Created</th><th>Action</th></tr>${OPS_BACKUPS.map(x=>`<tr><td>${esc(x.path)}</td><td>${esc(x.created_at?new Date(x.created_at).toLocaleString("en-IN"):"—")}</td><td><button class="btn g" style="margin:0" onclick="adminRestoreBackup(${jq(x.path)})">Restore</button></td></tr>`).join("")||"<tr><td colspan=3>No backups found. Press Refresh.</td></tr>"}</table></div>
+ <h3>Recent browser errors</h3><div class="card scroll"><table><tr><th>Time</th><th>Severity</th><th>Source / route</th><th>Message</th></tr>${OPS_ERRORS.map(x=>`<tr><td>${esc(new Date(x.created_at).toLocaleString("en-IN"))}</td><td>${esc(x.severity)}</td><td>${esc(x.source)}<div class="mu">${esc(x.route||"")}</div></td><td>${esc(x.message)}${x.stack?`<details><summary>Stack</summary><pre style="white-space:pre-wrap;max-width:420px">${esc(x.stack)}</pre></details>`:""}</td></tr>`).join("")||"<tr><td colspan=4>No browser errors recorded.</td></tr>"}</table></div>
+ <div class="mu">Error reports are rate-limited and scrub common email/phone patterns. Supabase and Vercel server-side logs remain available in their dashboards.</div>`;
+}
+async function adminOpsLoad(){
+ if(!isAdmin||!DBH)return;
+ try{
+  const backup=await TSPDC.use("portal-backup"), monitor=await TSPDC.use("portal-monitor");
+  const [b,e]=await Promise.all([backup.call("list",{},true),monitor.call("list",{},true)]);
+  OPS_BACKUPS=b.backups||b.data?.backups||[];
+  OPS_ERRORS=e.events||e.data?.events||[];
+  OPS_MSG="Operations data refreshed.";
+ }catch(e){OPS_MSG="Could not load operations data: "+String(e&&e.message||e).slice(0,180)}
+ render();
+}
+async function adminBackupNow(){
+ if(!isAdmin)return;
+ try{
+  OPS_MSG="Creating a database snapshot…";render();
+  const backup=await TSPDC.use("portal-backup");
+  const r=await backup.call("run",{},true);
+  OPS_MSG="Backup saved: "+(r.path||r.data?.path||"check backup list");
+  OPS_LOADED=false;await adminOpsLoad();
+ }catch(e){OPS_MSG="Backup failed: "+String(e&&e.message||e).slice(0,180);render()}
+}
+async function adminRestoreBackup(path){
+ if(!isAdmin||!path)return;
+ if(!confirm("Restore this backup? Current portal data will be replaced. A safety snapshot will be created first."))return;
+ if(prompt("Type RESTORE to confirm the data replacement:")!=="RESTORE")return;
+ try{
+  OPS_MSG="Creating safety snapshot and restoring selected backup…";render();
+  const backup=await TSPDC.use("portal-backup");
+  const r=await backup.call("restore",{path,confirm:"RESTORE"},true);
+  OPS_MSG="Restore completed. Safety snapshot: "+(r.safety_backup||r.data?.safety_backup||"created");
+  OPS_LOADED=false;await adminOpsLoad();
+ }catch(e){OPS_MSG="Restore failed: "+String(e&&e.message||e).slice(0,180);render()}
+}
+(function(){
+ const endpoint="https://edwrvyxrejhgafpylegu.supabase.co/functions/v1/portal-monitor";
+ let last=0;
+ function report(source,message,stack,severity){
+  const now=Date.now();if(now-last<8000)return;last=now;
+  try{
+   fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json","apikey":"SUPABASE_ANON_KEY_PLACEHOLDER"},
+    body:JSON.stringify({action:"report",source,message:String(message||"Unknown browser error").slice(0,1200),
+     stack:String(stack||"").slice(0,3000),route:location.pathname,severity:severity||"error"}),keepalive:true
+   }).catch(()=>{});
+  }catch(_){}
+ }
+ window.addEventListener("error",e=>report("window.error",e.message,e.error&&e.error.stack));
+ window.addEventListener("unhandledrejection",e=>{
+  const x=e.reason;report("unhandledrejection",x&&x.message||String(x),x&&x.stack);
+ });
+})();
+</script>
+
 </body></html>
