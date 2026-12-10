@@ -1217,7 +1217,7 @@ async function seatDrop(r){
 async function seatCap(){
  if(!isAdmin)return;const n=parseInt($v("seat_cap"),10),close=$v("seat_close");
  if(!(n>=0&&n<=5000))return seatSay("Enter the total number of seats (0 to 5000).");
- if(!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(close))return seatSay("Set a valid library closing time.");
+ if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(close))return seatSay("Set a valid library closing time.");
  try{const old=SEAT.total,oldClose=SEAT.closingTime;await DBH.doc("seatcfg/main").set({total:n,closingTime:close});SEAT.total=n;SEAT.closingTime=close;await audit("library settings saved",n+" seats; closes at "+close,String(old==null?"":old)+" seats; "+(oldClose||"no closing time"),String(n)+" seats; "+close,"library");seatSay("Saved: "+n+" seats. Automatic checkout is scheduled for "+close+" (India time).",true)}
  catch(x){seatSay("Could not save the library settings.")}}
 function deskSeats(){
