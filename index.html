@@ -420,7 +420,7 @@ async function attLoad(){const A=AT;if(!DBH){A.msg="Records are not reachable ri
    if(A.batch=="-"||!/^B(?:[1-9]|10)$/.test(A.batch)){A.batch="-";A.roster=[];A.existing=false;A.present=[];A.msg="";return render()}
    const ix=Number(A.batch.slice(1))-1,range=A.batchRanges[ix];if(!range){A.batch="-";A.roster=[];A.existing=false;A.present=[];A.msg="";return render()}
    const from=Number(range.from),to=Number(range.to);A.roster=all.filter(u=>{const n=rollNumber(u.roll);return n!==null&&n>=from&&n<=to})
-  }else{A.batch="";A.batchRanges=null;A.roster=all}
+  }else{A.batch="";A.batchRanges=null;A.batchConfigKey="";A.roster=all}
   const ex=await DBH.doc("sessions/"+sessId(A)).get();A.existing=ex.exists;A.present=ex.exists?(ex.data().present||[]):A.roster.map(x=>x.roll);A.msg=""}catch(e){A.msg="Could not load the class list or batch settings."}render()}function libd(){if(!staff)return gate();const L=LB;
  let f="";if(L&&L.s){const d=L.doc;f=`<div class="card"><b>${esc(L.s.name)}</b> <span class="tag">${esc(L.roll)}</span> <span class="tag">${esc(L.s.course)}</span></div>
  <h3>Log a visit</h3><div class="card"><div class="row"><div><label>Date</label><input id="vd" type="date" value="${today()}"></div><div><label>Time in</label><input id="vi" type="time"></div><div><label>Time out</label><input id="vo" type="time"></div></div><button class="btn" onclick="libVisit()">Log visit</button></div>
