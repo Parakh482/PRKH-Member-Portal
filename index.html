@@ -1331,7 +1331,7 @@ async function adminRestoreBackup(path){
  function report(source,message,stack,severity){
   const now=Date.now();if(now-last<8000)return;last=now;
   try{
-   fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json","apikey":"SUPABASE_ANON_KEY_PLACEHOLDER"},
+   fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json","apikey":"sb_publishable_hgAymqe5ILW73fjK6v0CIQ_P74FGyJY"},
     body:JSON.stringify({action:"report",source,message:String(message||"Unknown browser error").slice(0,1200),
      stack:String(stack||"").slice(0,3000),route:location.pathname,severity:severity||"error"}),keepalive:true
    }).catch(()=>{});
