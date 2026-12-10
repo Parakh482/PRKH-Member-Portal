@@ -1299,7 +1299,8 @@ async function adminOpsLoad(){
   const backup=await TSPDC.use("portal-backup"), monitor=await TSPDC.use("portal-monitor");
   const [b,e]=await Promise.all([backup.call("list",{},true),monitor.call("list",{},true)]);
   OPS_BACKUPS=b.backups||b.data?.backups||[];
-  OPS_ERRORS=e.events||e.data?.events||[];\n  OPS_PUSH=e.push_deliveries||e.data?.push_deliveries||[];
+  OPS_ERRORS=e.events||e.data?.events||[];
+  OPS_PUSH=e.push_deliveries||e.data?.push_deliveries||[];
   OPS_MSG="Operations data refreshed.";
  }catch(e){OPS_MSG="Could not load operations data: "+String(e&&e.message||e).slice(0,180)}
  render();
