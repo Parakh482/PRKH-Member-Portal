@@ -448,7 +448,7 @@ function forgotPw(){const c=(typeof SITE!=="undefined"&&SITE&&SITE.contact)||{},
 function login(msg=""){if(FPV)return forgotPw();return `<h2>Student login</h2><div class="card"><label>Student ID</label><input id="r" autocomplete="username" autocapitalize="characters"><label>Password</label><input id="pw" type="password" autocomplete="current-password"><div class="bad" id="m">${msg}</div><button class="btn" onclick="doLogin()">Log in</button><div style="margin-top:12px;text-align:center"><a href="#" onclick="FPR=$v('r');FPV=1;render();return false">Forgot password?</a></div></div><div class="hint">Your Student ID and password are given by the college office.</div><div class="mu" role="status">${esc(backendStatus)}</div>`}
 /* admin: students with generated passwords */
 function adminStBase(){return `<h2>Students</h2><div class="card"><label>Student ID (3-digit roll number)</label><input id="sr" inputmode="numeric" maxlength="3" placeholder="056"><label>Full name</label><input id="sn" autocomplete="name"><label>Phone number (10 digits)</label><input id="sphone" inputmode="numeric" maxlength="10" placeholder="8169339057"><label>Course</label><select id="sc">${copts()}</select><button class="btn" onclick="stAdd()">Add and create password</button></div>
- <h3>Add many at once</h3><div class="card"><div class="mu">One student per line: student ID, full name, phone number, course</div><textarea id="sbulk" rows="5" placeholder="042, Aarav Sharma, 9876543210, FYBSc CS"></textarea><button class="btn g" onclick="stBulk()">Add all</button></div>
+ <h3>Training & Bridge Courses</h3><div class="card"><div class="mu">Assign verified college students to training or bridge courses and maintain session-wise attendance.</div><button class="btn g" onclick="asub='trn';render()">Open Training & Bridge panel</button></div><h3>Add many at once</h3><div class="card"><div class="mu">One student per line: student ID, full name, phone number, course</div><textarea id="sbulk" rows="5" placeholder="042, Aarav Sharma, 9876543210, FYBSc CS"></textarea><button class="btn g" onclick="stBulk()">Add all</button></div>
  <h3>Reset a password</h3><div class="card"><input id="sp" placeholder="Student ID"><button class="btn g" onclick="stReset()">Create new password</button></div>
  <h3>Remove a student</h3><div class="card"><input id="sx" placeholder="Student ID"><button class="btn g" onclick="stDel()">Remove student</button></div>${stListUi()}${amsgH()}
  ${creds?`<h3>Passwords to hand out</h3><div class="card"><div class="bad">Copy these now. Passwords are not stored and cannot be shown again.</div><textarea id="generatedCreds" rows="6" readonly onclick="this.select()">${esc(creds)}</textarea><button class="btn g" onclick="copyCreds('pw')">Copy passwords only</button> <button class="btn g" onclick="copyCreds('all')">Copy ID, name and password</button></div>`:""}`}
@@ -1439,11 +1439,12 @@ async function trainingSaveEnrollments(){
 }
 function trainingLoadRoster(){
  if(!isAdmin||!trainingCourse())return trainingSay("Select a course first.");
+ const enteredDate=$v("trn_date"),enteredTime=$v("trn_time"),enteredTopic=$v("trn_topic");
  const c=trainingCourse(),active=TRN.enrollments.filter(function(e){return e.courseId===c.id&&e.active!==false}),byRoll=new Map(TRN.students.map(function(s){return [s.roll,s]}));
  if(!active.length)return trainingSay("No students are enrolled. Assign students from the verified student list first.");
  const missing=active.filter(function(e){return !byRoll.has(e.roll)});
  if(missing.length)return trainingSay("Attendance blocked: "+missing.length+" enrolled profile(s) do not match a live Admin student and auth record.");
- TRN.roster=active.map(function(e){return byRoll.get(e.roll)});TRN.present=[];TRN.sessionId="";TRN.date=today();TRN.time="";TRN.topic="";TRN.verified=false;
+ TRN.roster=active.map(function(e){return byRoll.get(e.roll)});TRN.present=[];TRN.sessionId="";TRN.date=enteredDate||today();TRN.time=enteredTime||"";TRN.topic=enteredTopic||"";TRN.verified=false;
  TRN.msg="Roster loaded. Mark Present only after checking the attendance register; then confirm the list before saving.";TRN.ok=true;render();
 }
 function trainingEditSession(id){
