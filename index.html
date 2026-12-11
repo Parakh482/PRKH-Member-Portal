@@ -590,7 +590,7 @@ async function enableBackgroundPush(){
    const challenge=await push.call("challenge",{roll:cur.roll});
    if(!challenge.ch||!challenge.proof)throw new Error("Student identity check failed. Try again.");
    const nonceBytes=new Uint8Array(await crypto.subtle.decrypt({name:"RSA-OAEP"},studentPriv,pushKeyBytes(challenge.ch)));
-   body.roll=cur.roll;body.proof=challenge.proof;body.nonce=btoa(String.fromCharCode(...nonceBytes)).replace(/\\+/g,"-").replace(/\\//g,"_").replace(/=+$/,"");
+   body.roll=cur.roll;body.proof=challenge.proof;body.nonce=btoa(String.fromCharCode(...nonceBytes)).split("+").join("-").split("/").join("_").replace(/=+$/,"");
   }
   await push.call("subscribe",body,kind==="staff");
   PUSH_MSG="Background notifications are enabled on this device.";
