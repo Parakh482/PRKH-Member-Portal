@@ -398,7 +398,7 @@ function lib(){const tot=data.vis.reduce((a,v)=>a+v.mins,0);
  return `<h3>Time in library</h3><div class="card"><div class="big">${Math.floor(tot/60)}h ${tot%60}m</div><div class="mu">across ${data.vis.length} visits</div></div><div class="card scroll"><table><tr><th>Date</th><th>Entry</th><th>Exit</th><th>Duration</th></tr>${data.vis.map(v=>`<tr><td>${fd(v.d)}</td><td>${ft(v.inn)}</td><td>${ft(v.out!=null?v.out:v.inn+v.mins)}</td><td>${esc(v.mins)} min</td></tr>`).join("")}</table></div>
  <h3>Books taken</h3><div class="card scroll"><table><tr><th>Book</th><th>Issued</th><th>Due</th><th>Status</th></tr>${data.books.map(b=>`<tr><td>${esc(b.t)}</td><td>${fd(b.d)}</td><td>${fd(b.due)}</td><td class="${b.ret?"ok":"wn"}">${b.ret?"Returned":"With you"}</td></tr>`).join("")}</table></div>`}
 
-let SEAT={total:null,closingTime:"",closingPeriod:"PM",occ:0,day:"",ts:0,ent:null,ld:false,msg:null,busy:false,sub:false},ADMS=null,CFG=null,DBH=null,isAdmin=false,draft=null,ac=null,msg="",backendStatus="Checking portal connection…";
+let SEAT={total:null,closingTime:"",closingPeriod:"PM",occ:0,day:"",ts:0,ent:null,ld:false,msg:null,busy:false,sub:false},ADMS=null,CFG=null,DBH=null,isAdmin=false,draft=null,ac=null,msg="",backendStatus="Checking portal connection…",dbInitPromise=null;
 const esc=s=>String(s==null?"":s).replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/'/g,"&#39;").replace(/</g,"&lt;").replace(/>/g,"&gt;"),jq=s=>esc(JSON.stringify(String(s==null?"":s)));
 function applyCfg(c){CFG=c;SLOTS=c.slots;PRAC=c.prac;COURSES={};Object.keys(c.courses).forEach(k=>COURSES[k]=c.courses[k].subs)}
 applyCfg(defCfg());
@@ -424,7 +424,7 @@ function addCourse(){const n=$("#nc").value.trim(),s=$("#ns").value.split(",").m
  if(!n||!s.length||draft.courses[n]){msg="Enter a new course name and at least one subject.";return render()}
  draft.courses[n]={subs:s,grid:draft.slots.map((t,i)=>DAYS.map((d,j)=>s[(i+j)%s.length])),prac:[]};ac=n;msg="";render()}
 function delCourse(){if(Object.keys(draft.courses).length<2||!confirm("Delete "+ac+"?"))return;delete draft.courses[ac];ac=null;render()}
-(async()=>{
+dbInitPromise=(async()=>{
  try{
   if(!window.TSPDC){backendStatus="Database connection script did not load. Refresh the page.";window.gateOk&&gateOk();return}
   backendStatus="Connecting to the college database…";
@@ -652,7 +652,7 @@ function startIdle(){clearTimeout(idleT);idleT=setTimeout(()=>{if(cur)logout()},
 function logout(){cur=data=null;clearTimeout(idleT);render()}
 async function doLogin(){const r=$v("r").trim().toUpperCase(),pw=$v("pw"),m=$("#m"),bad="Student ID or password is incorrect.";if(/[\/\\]/.test(r)||r.length>60){m.textContent=bad;return}
  if(Date.now()<lockUntil){m.textContent="Too many attempts. Wait "+Math.ceil((lockUntil-Date.now())/1000)+" seconds and try again.";return}
- if(!DBH){m.textContent="Records are not reachable right now. Try again in a minute.";return}
+ if(!DBH){m.textContent="Connecting to college records…";try{if(dbInitPromise)await dbInitPromise}catch(e){}if(!DBH){m.textContent=(backendStatus&&backendStatus!=="Checking portal connection…")?backendStatus:"College records are still connecting. Please wait a moment and tap Log in again.";return}}
  try{const ad=await DBH.doc("auth/"+r).get(),sd=await DBH.doc("students/"+r).get();if(!ad.exists||!sd.exists||String(sd.data().roll||"").toUpperCase()!==r||!sd.data().pub||sd.data().pub!==ad.data().pub){m.textContent=bad;return}let priv=null;if(pw){try{priv=await unlock(pw,ad.data())}catch(e){}}
   if(!priv){if(++fails>=5){lockUntil=Date.now()+30000;fails=0}m.textContent=bad;return}
   fails=0;m.textContent="Unlocking your record...";const ents=(await DBH.collection("vault").where("roll","==",r).get()).docs.map(d=>d.data()).sort((a,b)=>a.ts-b.ts),K={};
