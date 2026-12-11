@@ -439,6 +439,7 @@ dbInitPromise=(async()=>{
   renderSoon()
  }catch(e){backendStatus="Portal connection failed. Check the hosted environment and database permissions.";console.error("TSPDC portal initialization:",e);render();window.gateOk&&gateOk()}
 })();
+dbInitPromise.then(()=>restoreStudentSession()).catch(e=>console.warn("Student session restore skipped.",e));
 
 let staff=false,asub="tt",AT=null,LB=null,libMsg="",amsg="",amsgOk=false;
 const $v=id=>(document.getElementById(id)||{}).value||"";
@@ -646,23 +647,37 @@ async function sealTo(pub,obj){const pk=await crypto.subtle.importKey("spki",ub(
 async function openWith(priv,e){const ak=await crypto.subtle.importKey("raw",await crypto.subtle.decrypt({name:"RSA-OAEP"},priv,ub(e.k)),"AES-GCM",false,["decrypt"]);return JSON.parse(td.decode(await crypto.subtle.decrypt({name:"AES-GCM",iv:ub(e.iv)},ak,ub(e.c))))}
 async function unlock(pw,a){requireSecureCrypto();const raw=await crypto.subtle.decrypt({name:"AES-GCM",iv:ub(a.iv)},await pwKey(pw,ub(a.salt)),ub(a.wrapped));return crypto.subtle.importKey("pkcs8",raw,RSA,false,["decrypt"])}
 async function putVault(roll,id,pub,obj){if(!staff)return;const e=await sealTo(pub,{...obj,key:id});await DBH.doc("vault/"+roll+"__"+id).set({roll,ts:Date.now(),...e})}
-let idleT=null;
-function startIdle(){clearTimeout(idleT);idleT=setTimeout(()=>{if(cur)logout()},300000)}
-["click","keydown","touchstart"].forEach(ev=>document.addEventListener(ev,()=>{if(cur)startIdle()}));
-function logout(){cur=data=null;clearTimeout(idleT);render()}
+let idleT=null,studentPriv=null,studentSessionRoll="",lastSessionTouch=0;
+const STUDENT_IDLE_MS=30*60*1000,STUDENT_MAX_SESSION_MS=12*60*60*1000;
+function studentSessionDb(){return new Promise((resolve,reject)=>{const q=indexedDB.open("tspdc-student-session-v1",1);q.onupgradeneeded=()=>{if(!q.result.objectStoreNames.contains("session"))q.result.createObjectStore("session",{keyPath:"id"})};q.onsuccess=()=>resolve(q.result);q.onerror=()=>reject(q.error)})}
+async function studentSessionGet(){const db=await studentSessionDb();return new Promise((resolve,reject)=>{const q=db.transaction("session","readonly").objectStore("session").get("active");q.onsuccess=()=>resolve(q.result||null);q.onerror=()=>reject(q.error)})}
+async function studentSessionPut(value){const db=await studentSessionDb();return new Promise((resolve,reject)=>{const tx=db.transaction("session","readwrite");tx.objectStore("session").put(value);tx.oncomplete=()=>resolve(true);tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error)})}
+async function studentSessionClear(){try{const db=await studentSessionDb();await new Promise((resolve,reject)=>{const tx=db.transaction("session","readwrite");tx.objectStore("session").delete("active");tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error)})}catch(e){}studentPriv=null;studentSessionRoll=""}
+function startIdle(){clearTimeout(idleT);idleT=setTimeout(()=>{if(cur)logout()},STUDENT_IDLE_MS)}
+function touchStudentSession(){if(!cur||!studentPriv||!studentSessionRoll)return;startIdle();const now=Date.now();if(now-lastSessionTouch<15000)return;lastSessionTouch=now;studentSessionPut({id:"active",roll:studentSessionRoll,priv:studentPriv,savedAt:(window.__studentSessionSavedAt||now),lastActive:now}).catch(()=>{})}
+["click","keydown","touchstart"].forEach(ev=>document.addEventListener(ev,()=>{if(cur)touchStudentSession()}));
+function logout(){cur=data=null;clearTimeout(idleT);window.__studentSessionSavedAt=0;studentSessionClear();render()}
+async function hydrateStudent(roll,priv){const ents=(await DBH.collection("vault").where("roll","==",roll).get()).docs.map(d=>d.data()).sort((a,b)=>a.ts-b.ts),K={};
+ for(const e of ents){try{const o=await openWith(priv,e);K[o.key]=o}catch(x){}}
+ const all=Object.values(K),D=x=>new Date(x+"T00:00:00"),p=all.find(o=>o.t=="p");if(!p)throw new Error("No student profile found");
+ const lec=[],prac=[];all.filter(o=>o.t=="s").forEach(o=>(o.ty=="prac"?prac:lec).push({sub:o.sub,d:D(o.date),time:o.time,att:o.att}));
+ cur={name:p.name,roll:roll,course:p.course};data={subs:COURSES[p.course]||[],lec,prac,
+  j:all.filter(o=>o.t=="j").map(o=>({sub:o.sub,total:o.total,done:o.done,f:o.f,h:o.h,p:o.p,st:o.st,rm:o.rm,by:o.by,at:o.at})),sp:all.filter(o=>o.t=="sp").map(o=>({ty:o.ty,ev:o.ev,d:o.d,n:o.n})),
+  vis:all.filter(o=>o.t=="v").map(o=>({d:D(o.date),inn:o.inn,out:o.out,mins:o.mins})),
+  books:all.filter(o=>o.t=="b").map(o=>({t:o.title,d:D(o.d),due:D(o.due),ret:!!o.ret,rd:o.rd,rn:o.rn,fine:o.fine,fp:!!o.fp})),cls:(all.find(o=>o.t=="c")||{}),res:all.filter(o=>o.t=="m").map(o=>({exam:o.exam,sub:o.sub,marks:o.marks,max:o.max})),fees:all.filter(o=>o.t=="f"),trainingEnrollments:all.filter(o=>o.t=="te"),trainingSessions:all.filter(o=>o.t=="ts"),hall:all.filter(o=>o.t=="h")};
+ studentPriv=priv;studentSessionRoll=roll;sub="ov";startIdle();render()
+}
+async function restoreStudentSession(){if(!DBH||cur)return;try{const saved=await studentSessionGet();if(!saved)return;const now=Date.now();if(!saved.priv||!saved.roll||!saved.savedAt||now-saved.savedAt>STUDENT_MAX_SESSION_MS||now-(saved.lastActive||saved.savedAt)>STUDENT_IDLE_MS){await studentSessionClear();return}
+ window.__studentSessionSavedAt=saved.savedAt;await hydrateStudent(saved.roll,saved.priv);touchStudentSession()
+ }catch(e){await studentSessionClear();console.warn("Student session restore unavailable; sign in again.",e)}}
 async function doLogin(){const r=$v("r").trim().toUpperCase(),pw=$v("pw"),m=$("#m"),bad="Student ID or password is incorrect.";if(/[\/\\]/.test(r)||r.length>60){m.textContent=bad;return}
  if(Date.now()<lockUntil){m.textContent="Too many attempts. Wait "+Math.ceil((lockUntil-Date.now())/1000)+" seconds and try again.";return}
  if(!DBH){m.textContent="Connecting to college records…";try{if(dbInitPromise)await dbInitPromise}catch(e){}if(!DBH){m.textContent=(backendStatus&&backendStatus!=="Checking portal connection…")?backendStatus:"College records are still connecting. Please wait a moment and tap Log in again.";return}}
  try{const ad=await DBH.doc("auth/"+r).get();if(!ad.exists||!ad.data().pub||!ad.data().salt||!ad.data().iv||!ad.data().wrapped){m.textContent=bad;return}let priv=null;if(pw){try{priv=await unlock(pw,ad.data())}catch(e){}}
   if(!priv){if(++fails>=5){lockUntil=Date.now()+30000;fails=0}m.textContent=bad;return}
-  fails=0;m.textContent="Unlocking your record...";const ents=(await DBH.collection("vault").where("roll","==",r).get()).docs.map(d=>d.data()).sort((a,b)=>a.ts-b.ts),K={};
-  for(const e of ents){try{const o=await openWith(priv,e);K[o.key]=o}catch(x){}}
-  const all=Object.values(K),D=x=>new Date(x+"T00:00:00"),p=all.find(o=>o.t=="p");if(!p){m.textContent="No record found yet. Ask the college office.";return}
-  const lec=[],prac=[];all.filter(o=>o.t=="s").forEach(o=>(o.ty=="prac"?prac:lec).push({sub:o.sub,d:D(o.date),time:o.time,att:o.att}));
-  cur={name:p.name,roll:r,course:p.course};data={subs:COURSES[p.course]||[],lec,prac,
-   j:all.filter(o=>o.t=="j").map(o=>({sub:o.sub,total:o.total,done:o.done,f:o.f,h:o.h,p:o.p,st:o.st,rm:o.rm,by:o.by,at:o.at})),sp:all.filter(o=>o.t=="sp").map(o=>({ty:o.ty,ev:o.ev,d:o.d,n:o.n})),
-   vis:all.filter(o=>o.t=="v").map(o=>({d:D(o.date),inn:o.inn,out:o.out,mins:o.mins})),
-   books:all.filter(o=>o.t=="b").map(o=>({t:o.title,d:D(o.d),due:D(o.due),ret:!!o.ret,rd:o.rd,rn:o.rn,fine:o.fine,fp:!!o.fp})),cls:(all.find(o=>o.t=="c")||{}),res:all.filter(o=>o.t=="m").map(o=>({exam:o.exam,sub:o.sub,marks:o.marks,max:o.max})),fees:all.filter(o=>o.t=="f"),trainingEnrollments:all.filter(o=>o.t=="te"),trainingSessions:all.filter(o=>o.t=="ts"),hall:all.filter(o=>o.t=="h")};sub="ov";startIdle();render()
+  fails=0;m.textContent="Unlocking your record...";await hydrateStudent(r,priv);window.__studentSessionSavedAt=Date.now();studentPriv=priv;studentSessionRoll=r;lastSessionTouch=Date.now();
+  try{await studentSessionPut({id:"active",roll:r,priv:priv,savedAt:window.__studentSessionSavedAt,lastActive:Date.now()})}catch(e){console.warn("This browser cannot persist the secure student session.",e)}
+  startIdle();render()
  }catch(e){m.textContent="Could not load your record. Try again."}}
 async function rebuildVaultBase(r,n,c,pub){const P=(id,o)=>putVault(r,id,pub,o);await P("p",{t:"p",name:n,course:c});
  for(const d of (await DBH.collection("sessions").where("course","==",c).get()).docs){const x=d.data();if(x.batch&&!(x.roster||[]).includes(r))continue;await P("s_"+sessId({date:x.date,type:x.type,course:x.course,subject:x.subject,time:x.time,grp:x.grp,batch:x.batch}),{t:"s",ty:x.type,sub:x.subject,date:x.date,time:x.time,att:(x.present||[]).includes(r)})}
