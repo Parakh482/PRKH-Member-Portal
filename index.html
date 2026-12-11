@@ -665,7 +665,7 @@ async function hydrateStudent(roll,priv){const ents=(await DBH.collection("vault
   j:all.filter(o=>o.t=="j").map(o=>({sub:o.sub,total:o.total,done:o.done,f:o.f,h:o.h,p:o.p,st:o.st,rm:o.rm,by:o.by,at:o.at})),sp:all.filter(o=>o.t=="sp").map(o=>({ty:o.ty,ev:o.ev,d:o.d,n:o.n})),
   vis:all.filter(o=>o.t=="v").map(o=>({d:D(o.date),inn:o.inn,out:o.out,mins:o.mins})),
   books:all.filter(o=>o.t=="b").map(o=>({t:o.title,d:D(o.d),due:D(o.due),ret:!!o.ret,rd:o.rd,rn:o.rn,fine:o.fine,fp:!!o.fp})),cls:(all.find(o=>o.t=="c")||{}),res:all.filter(o=>o.t=="m").map(o=>({exam:o.exam,sub:o.sub,marks:o.marks,max:o.max})),fees:all.filter(o=>o.t=="f"),trainingEnrollments:all.filter(o=>o.t=="te"),trainingSessions:all.filter(o=>o.t=="ts"),hall:all.filter(o=>o.t=="h")};
- studentPriv=priv;studentSessionRoll=roll;sub="ov";startIdle();render()
+ studentPriv=priv;studentSessionRoll=roll;tab="me";sub="ov";startIdle();render()
 }
 async function restoreStudentSession(){if(!DBH||cur)return;try{const saved=await studentSessionGet();if(!saved)return;const now=Date.now();if(!saved.priv||!saved.roll||!saved.savedAt||now-saved.savedAt>STUDENT_MAX_SESSION_MS||now-(saved.lastActive||saved.savedAt)>STUDENT_IDLE_MS){await studentSessionClear();return}
  window.__studentSessionSavedAt=saved.savedAt;await hydrateStudent(saved.roll,saved.priv);touchStudentSession()
