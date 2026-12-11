@@ -1,0 +1,19 @@
+{
+  "name": "TSPDC Student Portal",
+  "short_name": "TSPDC Portal",
+  "description": "Thakur Specialized Degree College student and staff portal.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f3f6fc",
+  "theme_color": "#1c4e9f",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
