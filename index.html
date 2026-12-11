@@ -653,7 +653,7 @@ function logout(){cur=data=null;clearTimeout(idleT);render()}
 async function doLogin(){const r=$v("r").trim().toUpperCase(),pw=$v("pw"),m=$("#m"),bad="Student ID or password is incorrect.";if(/[\/\\]/.test(r)||r.length>60){m.textContent=bad;return}
  if(Date.now()<lockUntil){m.textContent="Too many attempts. Wait "+Math.ceil((lockUntil-Date.now())/1000)+" seconds and try again.";return}
  if(!DBH){m.textContent="Connecting to college records…";try{if(dbInitPromise)await dbInitPromise}catch(e){}if(!DBH){m.textContent=(backendStatus&&backendStatus!=="Checking portal connection…")?backendStatus:"College records are still connecting. Please wait a moment and tap Log in again.";return}}
- try{const ad=await DBH.doc("auth/"+r).get(),sd=await DBH.doc("students/"+r).get();if(!ad.exists||!sd.exists||String(sd.data().roll||"").toUpperCase()!==r||!sd.data().pub||sd.data().pub!==ad.data().pub){m.textContent=bad;return}let priv=null;if(pw){try{priv=await unlock(pw,ad.data())}catch(e){}}
+ try{const ad=await DBH.doc("auth/"+r).get();if(!ad.exists||!ad.data().pub||!ad.data().salt||!ad.data().iv||!ad.data().wrapped){m.textContent=bad;return}let priv=null;if(pw){try{priv=await unlock(pw,ad.data())}catch(e){}}
   if(!priv){if(++fails>=5){lockUntil=Date.now()+30000;fails=0}m.textContent=bad;return}
   fails=0;m.textContent="Unlocking your record...";const ents=(await DBH.collection("vault").where("roll","==",r).get()).docs.map(d=>d.data()).sort((a,b)=>a.ts-b.ts),K={};
   for(const e of ents){try{const o=await openWith(priv,e);K[o.key]=o}catch(x){}}
