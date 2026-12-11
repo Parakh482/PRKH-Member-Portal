@@ -585,7 +585,13 @@ async function enableBackgroundPush(){
   let sub=await reg.pushManager.getSubscription();
   if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:pushKeyBytes(cfg.key)});
   const kind=cur?"student":"staff",body={kind,sub:sub.toJSON()};
-  if(cur){body.roll=cur.roll;body.course=cur.course}
+  if(cur){
+   if(!studentPriv)throw new Error("Student session could not be verified. Sign in again.");
+   const challenge=await push.call("challenge",{roll:cur.roll});
+   if(!challenge.ch||!challenge.proof)throw new Error("Student identity check failed. Try again.");
+   const nonceBytes=new Uint8Array(await crypto.subtle.decrypt({name:"RSA-OAEP"},studentPriv,pushKeyBytes(challenge.ch)));
+   body.roll=cur.roll;body.proof=challenge.proof;body.nonce=btoa(String.fromCharCode(...nonceBytes)).replace(/\\+/g,"-").replace(/\\//g,"_").replace(/=+$/,"");
+  }
   await push.call("subscribe",body,kind==="staff");
   PUSH_MSG="Background notifications are enabled on this device.";
  }catch(e){PUSH_MSG=e&&e.message?e.message:"Could not enable background notifications."}
