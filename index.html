@@ -1045,7 +1045,7 @@ function rlEdit(id){const s=(STF||[]).find(x=>x.id==id);if(!s)return;const set=(
 /* ===== Digital Library Catalogue ===== */
 var CAT={books:[],stock:[],loaded:false,bookReady:false,stockReady:false,loading:false,subs:[],error:"",msg:"",ok:false,editId:"",studentQ:"",studentFilter:"available",deskQ:"",draft:{title:"",author:"",subject:"",isbn:"",publisher:"",edition:"",shelf:"",totalCopies:"1",coverUrl:""}};
 function catalogueWatch(){
- if(!DBH||CAT.subs.length||CAT.loading)return;CAT.loading=true;CAT.error="";CAT.loaded=false;
+ if(!DBH){CAT.error="The portal database is not connected. Reload after the connection is restored.";return}if(CAT.subs.length||CAT.loading)return;CAT.loading=true;CAT.error="";CAT.loaded=false;
  const changed=()=>{if(CAT.bookReady&&CAT.stockReady)CAT.loaded=true;CAT.loading=false;if(tab==="libd"||(tab==="me"&&sub==="lib"))render()};
  const fail=e=>{CAT.error="The book catalogue could not be loaded. Check the connection and reload.";CAT.loading=false;CAT.loaded=false;console.error("Library catalogue load failed:",e);if(tab==="libd"||(tab==="me"&&sub==="lib"))render()};
  try{const a=DBH.collection("library_catalogue").onSnapshot(s=>{CAT.books=(s.docs||[]).map(d=>Object.assign({id:d.id},d.data()||{})).sort((x,y)=>String(x.title||"").localeCompare(String(y.title||"")));CAT.bookReady=true;changed()},fail);
