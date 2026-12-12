@@ -707,7 +707,7 @@ async function doLogin(){
   setLoginStage(stage="secure session persistence","Preparing your secure session…");
   window.__studentSessionSavedAt=Date.now();studentPriv=priv;studentSessionRoll=r;lastSessionTouch=Date.now();
   try{await studentSessionPut({id:"active",roll:r,priv:priv,savedAt:window.__studentSessionSavedAt,lastActive:Date.now()})}catch(e){console.warn("Secure session could not be persisted; current login will continue.",e&&e.name||"StorageError")}
-  startIdle();setLoginStage(stage="student dashboard rendering","Opening your student dashboard…");render();try{localStorage.removeItem("tspdc-login-diagnostic");localStorage.removeItem("tspdc-login-stage")}catch(e){}window.__studentLoginDiagnostic="";
+  startIdle();setLoginStage(stage="student dashboard rendering","Opening your student dashboard…");const app=$("#app");if(!app)throw Object.assign(new Error("Student page container #app is missing."),{code:"DASHBOARD_CONTAINER_MISSING"});const dashboardHtml=dash()+footer();app.innerHTML=dashboardHtml;RND_H=dashboardHtml;try{nav()}catch(navError){console.error("Student dashboard navigation refresh failed",navError)}try{if(typeof a11y==="function")a11y()}catch(a11yError){}try{localStorage.removeItem("tspdc-login-diagnostic");localStorage.removeItem("tspdc-login-stage")}catch(e){}window.__studentLoginDiagnostic="";
  }catch(e){
   const code=e&&e.code?String(e.code):"LOGIN_FLOW_ERROR";
   const detail=e&&e.diagnostic?String(e.diagnostic):(e&&e.name?String(e.name):"UnknownError");
