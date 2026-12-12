@@ -244,7 +244,7 @@ function doc(p){
   /* Journal staff updates use PATCH, not POST-upsert: this lets RLS distinguish
      an existing journal edit from creating a new journal (admin only). */
   if(c=="journals"&&await read()!==undefined)
-   return rest("PATCH",q,[{data:copy(v)}],"return=minimal");
+   return rest("PATCH",q,{data:copy(v)},"return=minimal");
   return rest("POST","on_conflict=collection,id",[{collection:c,id:k,data:copy(v)}],"resolution=merge-duplicates,return=minimal")
  };
  return{
