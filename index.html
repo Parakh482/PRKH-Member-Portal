@@ -512,7 +512,7 @@ const amsgH=()=>`<div role="${amsgOk?"status":"alert"}" class="notification-ente
 async function stPut(r,n,c,b){if(!isAdmin)return;r=r.trim().toUpperCase();n=n.trim();c=c.trim();b=b.trim();if(!r||!n||!COURSES[c]||!/^\d{4}-\d{2}-\d{2}$/.test(b))throw new Error("Check the roll number, name, course and date of birth ("+r+").");await DBH.doc("students/"+r).set({roll:r,name:n,course:c,dob:b})}
 function adminJr(){return `<h2>Journal sign-offs</h2><div class="card"><label>Student roll number</label><input id="jr"><label>Subject</label><input id="js"><div class="row"><div><label>Total experiments</label><input id="jt" type="number" value="10"></div><div><label>Completed</label><input id="jd" type="number" value="0"></div><div><label>Faculty signed</label><input id="jf" type="number" value="0"></div><div><label>HOD signed</label><input id="jh" type="number" value="0"></div><div><label>Principal signed</label><input id="jp" type="number" value="0"></div></div><button class="btn" onclick="jrSave()">Save journal status</button></div>${amsgH()}`}
 /* student ID + password login */
-let creds="",fails=0,lockUntil=0;
+let creds="",fails=0,lockUntil=0,LOGIN_BUSY=false;
 const hex=n=>[...crypto.getRandomValues(new Uint8Array(n))].map(b=>b.toString(16).padStart(2,"0")).join("");
 function genPw(){requireSecureCrypto();const A="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";return [...crypto.getRandomValues(new Uint8Array(16))].map(b=>A[b%A.length]).join("")}
 async function pbk(pw,saltHex){const k=await crypto.subtle.importKey("raw",new TextEncoder().encode(pw),"PBKDF2",false,["deriveBits"]);
@@ -671,26 +671,46 @@ function touchStudentSession(){if(!cur||!studentPriv||!studentSessionRoll)return
 function logout(){cur=data=null;clearTimeout(idleT);window.__studentSessionSavedAt=0;studentSessionClear();render()}
 async function hydrateStudent(roll,priv){const ents=(await DBH.collection("vault").where("roll","==",roll).get()).docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>a.ts-b.ts),K={};
  for(const e of ents){try{const o=await openWith(priv,e);if(o.t=="j"&&!((e.module=="journals"&&e.journalKind=="practical")||(!e.module&&e.id&&e.id.includes("__j_"))))continue;if(o.t=="jh"&&!(e.module=="journals"&&e.journalKind=="hod-index"))continue;if(o.t=="jp"&&!(e.module=="journals"&&e.journalKind=="principal-index"))continue;K[o.key]=o}catch(x){}}
- const all=Object.values(K),D=x=>new Date(x+"T00:00:00"),p=all.find(o=>o.t=="p");if(!p)throw new Error("No student profile found");
+ const all=Object.values(K),D=x=>new Date(x+"T00:00:00"),p=all.find(o=>o.t=="p");if(!p){const e=new Error(ents.length?"Student profile could not be decrypted.":"No encrypted student records were returned.");e.code=ents.length?"PROFILE_DECRYPT_FAILED":"VAULT_EMPTY";e.vaultRows=ents.length;throw e;}
  const lec=[],prac=[];all.filter(o=>o.t=="s").forEach(o=>(o.ty=="prac"?prac:lec).push({sub:o.sub,d:D(o.date),time:o.time,att:o.att}));
  cur={name:p.name,roll:roll,course:p.course};data={subs:COURSES[p.course]||[],lec,prac,
   j:all.filter(o=>o.t=="j").map(o=>{const h=all.find(x=>x.t=="jh"&&x.sub==o.sub),p=all.find(x=>x.t=="jp"&&x.sub==o.sub),old=o.index||{};return {sub:o.sub,total:o.total,done:o.done,f:o.f,h:o.h,p:o.p,st:o.st,rm:o.rm,by:o.by,at:o.at,practicals:Array.isArray(o.practicals)?o.practicals:[],index:{hod:(h&&h.index&&h.index.hod)||old.hod||{signed:false},principal:(p&&p.index&&p.index.principal)||old.principal||{signed:false}}}}),sp:all.filter(o=>o.t=="sp").map(o=>({ty:o.ty,ev:o.ev,d:o.d,n:o.n})),
   vis:all.filter(o=>o.t=="v").map(o=>({d:D(o.date),inn:o.inn,out:o.out,mins:o.mins})),
   books:all.filter(o=>o.t=="b").map(o=>({t:o.title,d:D(o.d),due:D(o.due),ret:!!o.ret,rd:o.rd,rn:o.rn,fine:o.fine,fp:!!o.fp})),cls:(all.find(o=>o.t=="c")||{}),res:all.filter(o=>o.t=="m").map(o=>({exam:o.exam,sub:o.sub,marks:o.marks,max:o.max})),fees:all.filter(o=>o.t=="f"),trainingEnrollments:all.filter(o=>o.t=="te"),trainingSessions:all.filter(o=>o.t=="ts"),hall:all.filter(o=>o.t=="h")};
- studentPriv=priv;studentSessionRoll=roll;tab="me";sub="ov";startIdle();render()
+ studentPriv=priv;studentSessionRoll=roll;tab="me";sub="ov";startIdle()
 }
 async function restoreStudentSession(){if(!DBH||cur)return;try{const saved=await studentSessionGet();if(!saved)return;const now=Date.now();if(!saved.priv||!saved.roll||!saved.savedAt||now-saved.savedAt>STUDENT_MAX_SESSION_MS||now-(saved.lastActive||saved.savedAt)>STUDENT_IDLE_MS){await studentSessionClear();return}
- window.__studentSessionSavedAt=saved.savedAt;await hydrateStudent(saved.roll,saved.priv);touchStudentSession()
+ window.__studentSessionSavedAt=saved.savedAt;await hydrateStudent(saved.roll,saved.priv);touchStudentSession();render()
  }catch(e){await studentSessionClear();console.warn("Student session restore unavailable; sign in again.",e)}}
-async function doLogin(){const r=$v("r").trim().toUpperCase(),pw=$v("pw"),m=$("#m"),bad="Student ID or password is incorrect.";if(/[\/\\]/.test(r)||r.length>60){m.textContent=bad;return}
- if(Date.now()<lockUntil){m.textContent="Too many attempts. Wait "+Math.ceil((lockUntil-Date.now())/1000)+" seconds and try again.";return}
- if(!DBH){m.textContent="Connecting to college records…";try{if(dbInitPromise)await dbInitPromise}catch(e){}if(!DBH){m.textContent=(backendStatus&&backendStatus!=="Checking portal connection…")?backendStatus:"College records are still connecting. Please wait a moment and tap Log in again.";return}}
- try{const ad=await DBH.doc("auth/"+r).get();if(!ad.exists||!ad.data().pub||!ad.data().salt||!ad.data().iv||!ad.data().wrapped){m.textContent=bad;return}let priv=null;if(pw){try{priv=await unlock(pw,ad.data())}catch(e){}}
-  if(!priv){if(++fails>=5){lockUntil=Date.now()+30000;fails=0}m.textContent=bad;return}
-  fails=0;m.textContent="Unlocking your record...";await hydrateStudent(r,priv);window.__studentSessionSavedAt=Date.now();studentPriv=priv;studentSessionRoll=r;lastSessionTouch=Date.now();
-  try{await studentSessionPut({id:"active",roll:r,priv:priv,savedAt:window.__studentSessionSavedAt,lastActive:Date.now()})}catch(e){console.warn("This browser cannot persist the secure student session.",e)}
-  startIdle();render()
- }catch(e){m.textContent="Could not load your record. Try again."}}
+async function doLogin(){
+ const r=$v("r").trim().toUpperCase(),pw=$v("pw"),bad="Student ID or password is incorrect.";
+ if(LOGIN_BUSY)return;
+ if(/[\\/\\\\]/.test(r)||r.length>60){const m=$("#m");if(m)m.textContent=bad;return}
+ if(Date.now()<lockUntil){const m=$("#m");if(m)m.textContent="Too many attempts. Wait "+Math.ceil((lockUntil-Date.now())/1000)+" seconds and try again.";return}
+ LOGIN_BUSY=true;let stage="database connection";
+ try{
+  if(!DBH){const m=$("#m");if(m)m.textContent="Connecting to college records…";try{if(dbInitPromise)await dbInitPromise}catch(e){}if(!DBH){const msg=$("#m");if(msg)msg.textContent=(backendStatus&&backendStatus!=="Checking portal connection…")?backendStatus:"College records are still connecting. Please wait a moment and tap Log in again.";return}}
+  stage="authentication record lookup";
+  const ad=await DBH.doc("auth/"+r).get();
+  if(!ad.exists||!ad.data().pub||!ad.data().salt||!ad.data().iv||!ad.data().wrapped){const m=$("#m");if(m)m.textContent=bad;return}
+  stage="password key unlock";
+  let priv=null;if(pw){try{priv=await unlock(pw,ad.data())}catch(e){console.warn("Student key unlock failed:",e&&e.name||"CryptoError")}}
+  if(!priv){if(++fails>=5){lockUntil=Date.now()+30000;fails=0}const m=$("#m");if(m)m.textContent=bad;return}
+  fails=0;stage="encrypted student record hydration";
+  const m=$("#m");if(m)m.textContent="Unlocking your record…";
+  await hydrateStudent(r,priv);
+  stage="secure session persistence";
+  window.__studentSessionSavedAt=Date.now();studentPriv=priv;studentSessionRoll=r;lastSessionTouch=Date.now();
+  try{await studentSessionPut({id:"active",roll:r,priv:priv,savedAt:window.__studentSessionSavedAt,lastActive:Date.now()})}catch(e){console.warn("Secure session could not be persisted; current login will continue.",e&&e.name||"StorageError")}
+  startIdle();stage="student dashboard rendering";render();
+ }catch(e){
+  console.error("Student login failed during "+stage,e);
+  cur=null;data=null;studentPriv=null;studentSessionRoll="";window.__studentSessionSavedAt=0;tab="me";
+  try{render()}catch(re){console.error("Login recovery render failed",re)}
+  const m=$("#m"),code=e&&e.code?String(e.code):"LOGIN_FLOW_ERROR";
+  if(m)m.textContent=code==="PROFILE_DECRYPT_FAILED"?"Your encrypted student profile could not be opened. Do not reset the password; contact the administrator.":code==="VAULT_EMPTY"?"No student vault records were returned. Contact the administrator.":"Login failed during "+stage+" ("+code+"). Please share this exact message with support."; 
+ }finally{LOGIN_BUSY=false}
+}
 async function rebuildVaultBase(r,n,c,pub){const P=(id,o)=>putVault(r,id,pub,o);await P("p",{t:"p",name:n,course:c});
  for(const d of (await DBH.collection("sessions").where("course","==",c).get()).docs){const x=d.data();if(x.batch&&!(x.roster||[]).includes(r))continue;await P("s_"+sessId({date:x.date,type:x.type,course:x.course,subject:x.subject,time:x.time,grp:x.grp,batch:x.batch}),{t:"s",ty:x.type,sub:x.subject,date:x.date,time:x.time,att:(x.present||[]).includes(r)})}
  const jd=await DBH.doc("journals/"+r).get();if(jd.exists){const it=jd.data().items||{};for(const sb of Object.keys(it)){const x=it[sb],ix=x.index||{};await P("j_"+slug(sb),{t:"j",sub:sb,total:x.total,done:x.done,f:x.f,st:x.st,rm:x.rm,by:x.by,at:x.at,practicals:Array.isArray(x.practicals)?x.practicals:[]});await P("jh_"+slug(sb),{t:"jh",sub:sb,index:{hod:ix.hod||{signed:false}}});await P("jp_"+slug(sb),{t:"jp",sub:sb,index:{principal:ix.principal||{signed:false}}})}}
