@@ -1772,9 +1772,9 @@ function trainingDesk(){
 
 <script id="tspdc-practical-journal-v2">
 (function(){
- MODS.jhod="HOD index approval"; MODS.jprincipal="Principal index approval"; PRE.hod=["jhod"];
+ MODS.jhod="HOD index approval"; MODS.jprincipal="Principal index approval"; PRE.hod=["jhod"]; PRE.principal=["jprincipal"];
  const oldRoles=adminRl;
- window.adminRl=function(){return oldRoles().replace('<option value="sports">Sports in-charge</option>','<option value="sports">Sports in-charge</option><option value="hod">HOD</option>')};
+ window.adminRl=function(){return oldRoles().replace('<option value="sports">Sports in-charge</option>','<option value="sports">Sports in-charge</option><option value="hod">HOD</option><option value="principal">Principal approval staff</option>')};
  const oldNav=nav;
  window.nav=function(){oldNav();if(staff&&ROLE&&!can("jr")&&((ROLE.mods||[]).includes("jhod")||(ROLE.mods||[]).includes("jprincipal"))){const n=document.getElementById("nav");if(n&&!n.querySelector('[data-journal-approval]')){const b=document.createElement("button");b.dataset.journalApproval="1";b.textContent="Journal approvals";b.className=tab=="jrf"?"on":"";b.onclick=()=>go("jrf");n.appendChild(b)}}};
  const ps=it=>Array.isArray(it&&it.practicals)?it.practicals:[];
