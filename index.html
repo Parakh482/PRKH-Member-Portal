@@ -520,7 +520,7 @@ async function pbk(pw,saltHex){const k=await crypto.subtle.importKey("raw",new T
  return [...new Uint8Array(bits)].map(b=>b.toString(16).padStart(2,"0")).join("")}
 var FPV=0,FPR="";
 function forgotPw(){const c=(typeof SITE!=="undefined"&&SITE&&SITE.contact)||{},tel=String(c.phone||"").replace(/[^\d+]/g,""),id=(FPR||"").trim(),body="Hello, I forgot my TSPDC portal password. My Student ID is "+(id||"(please add)")+". Please create a new password for me.";return `<h2>Forgot password</h2><div class="card"><div>Your records are locked with your password, so it cannot be looked up or emailed to you. The college office has to create a new password for you.</div><ol style="margin:10px 0 10px 18px;padding:0"><li>Go to the college office with your ID card.</li><li>Tell them your Student ID${id?": <b>"+esc(id)+"</b>":""}.</li><li>Log in with the new password they give you, then change it from the Password tab.</li></ol>${tel?`<a class="btn" style="display:block;text-align:center;text-decoration:none" href="tel:${esc(tel)}">Call the office</a>`:""}${c.email?`<a class="btn g" style="display:block;text-align:center;text-decoration:none" href="mailto:${esc(c.email)}?subject=${encodeURIComponent("Password reset request")}&body=${encodeURIComponent(body)}">Email the office</a>`:""}<button class="btn g" onclick="FPV=0;go('contact')">Office contact details</button><button class="btn g" onclick="FPV=0;render()">Back to login</button></div>`}
-function login(msg=""){if(FPV)return forgotPw();return `<h2>Student login</h2><div class="card"><label>Student ID</label><input id="r" autocomplete="username" autocapitalize="characters"><label>Password</label><input id="pw" type="password" autocomplete="current-password"><div class="bad" id="m">${msg}</div><button class="btn" onclick="doLogin()">Log in</button><div style="margin-top:12px;text-align:center"><a href="#" onclick="FPR=$v('r');FPV=1;render();return false">Forgot password?</a></div></div><div class="hint">Your Student ID and password are given by the college office.</div><div class="mu" role="status">${esc(backendStatus)}</div>`}
+function login(msg=""){if(FPV)return forgotPw();return `<h2>Student login</h2><div class="card"><label>Student ID</label><input id="r" autocomplete="username" autocapitalize="characters"><label>Password</label><input id="pw" type="password" autocomplete="current-password"><div class="bad" id="m">${msg||esc(window.__studentLoginDiagnostic||"")}</div><button class="btn" onclick="doLogin()">Log in</button><div style="margin-top:12px;text-align:center"><a href="#" onclick="FPR=$v('r');FPV=1;render();return false">Forgot password?</a></div></div><div class="hint">Your Student ID and password are given by the college office.</div><div class="mu" role="status">${esc(backendStatus)}</div>`}
 /* admin: students with generated passwords */
 function adminStBase(){return `<h2>Students</h2><div class="card"><label>Student ID (3-digit roll number)</label><input id="sr" inputmode="numeric" maxlength="3" placeholder="056"><label>Full name</label><input id="sn" autocomplete="name"><label>Phone number (10 digits)</label><input id="sphone" inputmode="numeric" maxlength="10" placeholder="8169339057"><label>Course</label><select id="sc">${copts()}</select><button class="btn" onclick="stAdd()">Add and create password</button></div>
  <h3>Training & Bridge Courses</h3><div class="card"><div class="mu">Assign verified college students to training or bridge courses and maintain session-wise attendance.</div><button class="btn g" onclick="asub='trn';render()">Open Training & Bridge panel</button></div><h3>Add many at once</h3><div class="card"><div class="mu">One student per line: student ID, full name, phone number, course</div><textarea id="sbulk" rows="5" placeholder="042, Aarav Sharma, 9876543210, FYBSc CS"></textarea><button class="btn g" onclick="stBulk()">Add all</button></div>
@@ -687,7 +687,7 @@ async function doLogin(){
  if(LOGIN_BUSY)return;
  if(/[\\/\\\\]/.test(r)||r.length>60){const m=$("#m");if(m)m.textContent=bad;return}
  if(Date.now()<lockUntil){const m=$("#m");if(m)m.textContent="Too many attempts. Wait "+Math.ceil((lockUntil-Date.now())/1000)+" seconds and try again.";return}
- LOGIN_BUSY=true;let stage="database connection";
+ LOGIN_BUSY=true;window.__studentLoginDiagnostic="";let stage="database connection";
  try{
   if(!DBH){const m=$("#m");if(m)m.textContent="Connecting to college records…";try{if(dbInitPromise)await dbInitPromise}catch(e){}if(!DBH){const msg=$("#m");if(msg)msg.textContent=(backendStatus&&backendStatus!=="Checking portal connection…")?backendStatus:"College records are still connecting. Please wait a moment and tap Log in again.";return}}
   stage="authentication record lookup";
@@ -704,11 +704,13 @@ async function doLogin(){
   try{await studentSessionPut({id:"active",roll:r,priv:priv,savedAt:window.__studentSessionSavedAt,lastActive:Date.now()})}catch(e){console.warn("Secure session could not be persisted; current login will continue.",e&&e.name||"StorageError")}
   startIdle();stage="student dashboard rendering";render();
  }catch(e){
-  console.error("Student login failed during "+stage,e);
+  const code=e&&e.code?String(e.code):"LOGIN_FLOW_ERROR";
+  const detail=e&&e.name?String(e.name):"UnknownError";
+  window.__studentLoginDiagnostic="Login failed during "+stage+" ("+code+"; "+detail+"). Please share this exact message with support."; 
+  console.error("Student login failed during "+stage,{code,name:detail,message:e&&e.message});
   cur=null;data=null;studentPriv=null;studentSessionRoll="";window.__studentSessionSavedAt=0;tab="me";
-  try{render()}catch(re){console.error("Login recovery render failed",re)}
-  const m=$("#m"),code=e&&e.code?String(e.code):"LOGIN_FLOW_ERROR";
-  if(m)m.textContent=code==="PROFILE_DECRYPT_FAILED"?"Your encrypted student profile could not be opened. Do not reset the password; contact the administrator.":code==="VAULT_EMPTY"?"No student vault records were returned. Contact the administrator.":"Login failed during "+stage+" ("+code+"). Please share this exact message with support."; 
+  try{render()}catch(re){window.__studentLoginDiagnostic+=" Dashboard recovery render also failed ("+(re&&re.name||"RenderError")+").";console.error("Login recovery render failed",re)}
+  const m=$("#m");if(m)m.textContent=window.__studentLoginDiagnostic;
  }finally{LOGIN_BUSY=false}
 }
 async function rebuildVaultBase(r,n,c,pub){const P=(id,o)=>putVault(r,id,pub,o);await P("p",{t:"p",name:n,course:c});
