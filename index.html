@@ -240,7 +240,13 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)fire()});
 function doc(p){
  const i=p.indexOf("/"),c=p.slice(0,i),id=p.slice(i+1),k=nid(c,id),q="collection=eq."+enc(c)+"&id=eq."+enc(k);
  const read=async()=>{const r=await rest("GET","select=data&"+q);return r[0]?r[0].data:undefined};
- const put=v=>rest("POST","on_conflict=collection,id",[{collection:c,id:k,data:copy(v)}],"resolution=merge-duplicates,return=minimal");
+ const put=async v=>{
+  /* Journal staff updates use PATCH, not POST-upsert: this lets RLS distinguish
+     an existing journal edit from creating a new journal (admin only). */
+  if(c=="journals"&&await read()!==undefined)
+   return rest("PATCH",q,[{data:copy(v)}],"return=minimal");
+  return rest("POST","on_conflict=collection,id",[{collection:c,id:k,data:copy(v)}],"resolution=merge-duplicates,return=minimal")
+ };
  return{
   async get(){return snap(id,await read())},
   async set(v){await put(v);fire()},
