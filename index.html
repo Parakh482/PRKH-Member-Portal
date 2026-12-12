@@ -512,7 +512,11 @@ const amsgH=()=>`<div role="${amsgOk?"status":"alert"}" class="notification-ente
 async function stPut(r,n,c,b){if(!isAdmin)return;r=r.trim().toUpperCase();n=n.trim();c=c.trim();b=b.trim();if(!r||!n||!COURSES[c]||!/^\d{4}-\d{2}-\d{2}$/.test(b))throw new Error("Check the roll number, name, course and date of birth ("+r+").");await DBH.doc("students/"+r).set({roll:r,name:n,course:c,dob:b})}
 function adminJr(){return `<h2>Journal sign-offs</h2><div class="card"><label>Student roll number</label><input id="jr"><label>Subject</label><input id="js"><div class="row"><div><label>Total experiments</label><input id="jt" type="number" value="10"></div><div><label>Completed</label><input id="jd" type="number" value="0"></div><div><label>Faculty signed</label><input id="jf" type="number" value="0"></div><div><label>HOD signed</label><input id="jh" type="number" value="0"></div><div><label>Principal signed</label><input id="jp" type="number" value="0"></div></div><button class="btn" onclick="jrSave()">Save journal status</button></div>${amsgH()}`}
 /* student ID + password login */
-let creds="",fails=0,lockUntil=0,LOGIN_BUSY=false;
+let creds="",fails=0,lockUntil=0,LOGIN_BUSY=false,LOGIN_STAGE="page initialization";
+function readLoginDiagnostic(){try{return window.__studentLoginDiagnostic||localStorage.getItem("tspdc-login-diagnostic")||""}catch(e){return window.__studentLoginDiagnostic||""}}
+function saveLoginDiagnostic(message,stage){window.__studentLoginDiagnostic=String(message||"");LOGIN_STAGE=String(stage||LOGIN_STAGE);try{if(message)localStorage.setItem("tspdc-login-diagnostic",String(message));if(stage)localStorage.setItem("tspdc-login-stage",String(stage))}catch(e){}}
+window.addEventListener("error",function(e){if(!LOGIN_BUSY)return;saveLoginDiagnostic("Browser error during "+LOGIN_STAGE+": "+String(e.message||"Script error").slice(0,180),LOGIN_STAGE)});
+window.addEventListener("unhandledrejection",function(e){if(!LOGIN_BUSY)return;const x=e.reason;saveLoginDiagnostic("Unhandled browser error during "+LOGIN_STAGE+": "+String(x&&x.name?x.name+": ":"")+(x&&x.message?x.message:String(x)).slice(0,180),LOGIN_STAGE)});
 const hex=n=>[...crypto.getRandomValues(new Uint8Array(n))].map(b=>b.toString(16).padStart(2,"0")).join("");
 function genPw(){requireSecureCrypto();const A="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";return [...crypto.getRandomValues(new Uint8Array(16))].map(b=>A[b%A.length]).join("")}
 async function pbk(pw,saltHex){const k=await crypto.subtle.importKey("raw",new TextEncoder().encode(pw),"PBKDF2",false,["deriveBits"]);
@@ -520,7 +524,7 @@ async function pbk(pw,saltHex){const k=await crypto.subtle.importKey("raw",new T
  return [...new Uint8Array(bits)].map(b=>b.toString(16).padStart(2,"0")).join("")}
 var FPV=0,FPR="";
 function forgotPw(){const c=(typeof SITE!=="undefined"&&SITE&&SITE.contact)||{},tel=String(c.phone||"").replace(/[^\d+]/g,""),id=(FPR||"").trim(),body="Hello, I forgot my TSPDC portal password. My Student ID is "+(id||"(please add)")+". Please create a new password for me.";return `<h2>Forgot password</h2><div class="card"><div>Your records are locked with your password, so it cannot be looked up or emailed to you. The college office has to create a new password for you.</div><ol style="margin:10px 0 10px 18px;padding:0"><li>Go to the college office with your ID card.</li><li>Tell them your Student ID${id?": <b>"+esc(id)+"</b>":""}.</li><li>Log in with the new password they give you, then change it from the Password tab.</li></ol>${tel?`<a class="btn" style="display:block;text-align:center;text-decoration:none" href="tel:${esc(tel)}">Call the office</a>`:""}${c.email?`<a class="btn g" style="display:block;text-align:center;text-decoration:none" href="mailto:${esc(c.email)}?subject=${encodeURIComponent("Password reset request")}&body=${encodeURIComponent(body)}">Email the office</a>`:""}<button class="btn g" onclick="FPV=0;go('contact')">Office contact details</button><button class="btn g" onclick="FPV=0;render()">Back to login</button></div>`}
-function login(msg=""){if(FPV)return forgotPw();return `<h2>Student login</h2><div class="card"><label>Student ID</label><input id="r" autocomplete="username" autocapitalize="characters"><label>Password</label><input id="pw" type="password" autocomplete="current-password"><div class="bad" id="m">${msg||esc(window.__studentLoginDiagnostic||"")}</div><button class="btn" onclick="doLogin()">Log in</button><div style="margin-top:12px;text-align:center"><a href="#" onclick="FPR=$v('r');FPV=1;render();return false">Forgot password?</a></div></div><div class="hint">Your Student ID and password are given by the college office.</div><div class="mu" role="status">${esc(backendStatus)}</div>`}
+function login(msg=""){if(FPV)return forgotPw();const diag=readLoginDiagnostic();return `<h2>Student login</h2><div class="card"><label>Student ID</label><input id="r" autocomplete="username" autocapitalize="characters"><label>Password</label><input id="pw" type="password" autocomplete="current-password"><div class="bad" id="m" style="white-space:normal;overflow-wrap:anywhere">${msg||esc(diag)}</div><button class="btn" onclick="doLogin()">Log in</button><div style="margin-top:12px;text-align:center"><a href="#" onclick="FPR=$v('r');FPV=1;render();return false">Forgot password?</a></div></div><div class="hint">Your Student ID and password are given by the college office.</div><div class="mu" role="status">${esc(backendStatus)}</div>`}
 /* admin: students with generated passwords */
 function adminStBase(){return `<h2>Students</h2><div class="card"><label>Student ID (3-digit roll number)</label><input id="sr" inputmode="numeric" maxlength="3" placeholder="056"><label>Full name</label><input id="sn" autocomplete="name"><label>Phone number (10 digits)</label><input id="sphone" inputmode="numeric" maxlength="10" placeholder="8169339057"><label>Course</label><select id="sc">${copts()}</select><button class="btn" onclick="stAdd()">Add and create password</button></div>
  <h3>Training & Bridge Courses</h3><div class="card"><div class="mu">Assign verified college students to training or bridge courses and maintain session-wise attendance.</div><button class="btn g" onclick="asub='trn';render()">Open Training & Bridge panel</button></div><h3>Add many at once</h3><div class="card"><div class="mu">One student per line: student ID, full name, phone number, course</div><textarea id="sbulk" rows="5" placeholder="042, Aarav Sharma, 9876543210, FYBSc CS"></textarea><button class="btn g" onclick="stBulk()">Add all</button></div>
@@ -687,26 +691,26 @@ async function doLogin(){
  if(LOGIN_BUSY)return;
  if(/[\\/\\\\]/.test(r)||r.length>60){const m=$("#m");if(m)m.textContent=bad;return}
  if(Date.now()<lockUntil){const m=$("#m");if(m)m.textContent="Too many attempts. Wait "+Math.ceil((lockUntil-Date.now())/1000)+" seconds and try again.";return}
- LOGIN_BUSY=true;window.__studentLoginDiagnostic="";let stage="database connection";
+ LOGIN_BUSY=true;window.__studentLoginDiagnostic="";let stage="database connection";LOGIN_STAGE=stage;try{localStorage.removeItem("tspdc-login-diagnostic")}catch(e){}saveLoginDiagnostic("Login attempt started. Current stage: "+stage,stage);
  try{
   if(!DBH){const m=$("#m");if(m)m.textContent="Connecting to college records…";try{if(dbInitPromise)await dbInitPromise}catch(e){}if(!DBH){const msg=$("#m");if(msg)msg.textContent=(backendStatus&&backendStatus!=="Checking portal connection…")?backendStatus:"College records are still connecting. Please wait a moment and tap Log in again.";return}}
-  stage="authentication record lookup";
+  stage="authentication record lookup";LOGIN_STAGE=stage;try{localStorage.setItem("tspdc-login-stage",stage)}catch(e){}
   const ad=await DBH.doc("auth/"+r).get();
   if(!ad.exists||!ad.data().pub||!ad.data().salt||!ad.data().iv||!ad.data().wrapped){const m=$("#m");if(m)m.textContent=bad;return}
-  stage="password key unlock";
+  stage="password key unlock";LOGIN_STAGE=stage;try{localStorage.setItem("tspdc-login-stage",stage)}catch(e){}
   let priv=null;if(pw){try{priv=await unlock(pw,ad.data())}catch(e){console.warn("Student key unlock failed:",e&&e.name||"CryptoError")}}
   if(!priv){if(++fails>=5){lockUntil=Date.now()+30000;fails=0}const m=$("#m");if(m)m.textContent=bad;return}
-  fails=0;stage="encrypted student record hydration";
+  fails=0;stage="encrypted student record hydration";LOGIN_STAGE=stage;try{localStorage.setItem("tspdc-login-stage",stage)}catch(e){}
   const m=$("#m");if(m)m.textContent="Unlocking your record…";
   await hydrateStudent(r,priv);
-  stage="secure session persistence";
+  stage="secure session persistence";LOGIN_STAGE=stage;try{localStorage.setItem("tspdc-login-stage",stage)}catch(e){}
   window.__studentSessionSavedAt=Date.now();studentPriv=priv;studentSessionRoll=r;lastSessionTouch=Date.now();
   try{await studentSessionPut({id:"active",roll:r,priv:priv,savedAt:window.__studentSessionSavedAt,lastActive:Date.now()})}catch(e){console.warn("Secure session could not be persisted; current login will continue.",e&&e.name||"StorageError")}
-  startIdle();stage="student dashboard rendering";render();
+  startIdle();stage="student dashboard rendering";LOGIN_STAGE=stage;try{localStorage.setItem("tspdc-login-stage",stage)}catch(e){}render();try{localStorage.removeItem("tspdc-login-diagnostic");localStorage.removeItem("tspdc-login-stage")}catch(e){}window.__studentLoginDiagnostic="";
  }catch(e){
   const code=e&&e.code?String(e.code):"LOGIN_FLOW_ERROR";
   const detail=e&&e.diagnostic?String(e.diagnostic):(e&&e.name?String(e.name):"UnknownError");
-  window.__studentLoginDiagnostic="Login failed during "+stage+" ("+code+"; "+detail+"). Please share this exact message with support."; 
+  window.__studentLoginDiagnostic="Login failed during "+stage+" ("+code+"; "+detail+").";saveLoginDiagnostic(window.__studentLoginDiagnostic,stage); 
   console.error("Student login failed during "+stage,{code,name:detail,message:e&&e.message});
   cur=null;data=null;studentPriv=null;studentSessionRoll="";window.__studentSessionSavedAt=0;tab="me";
   try{render()}catch(re){window.__studentLoginDiagnostic+=" Dashboard recovery render also failed ("+(re&&re.name||"RenderError")+").";console.error("Login recovery render failed",re)}
