@@ -514,7 +514,8 @@ function adminJr(){return `<h2>Journal sign-offs</h2><div class="card"><label>St
 /* student ID + password login */
 let creds="",fails=0,lockUntil=0,LOGIN_BUSY=false,LOGIN_STAGE="page initialization";
 function readLoginDiagnostic(){try{return window.__studentLoginDiagnostic||localStorage.getItem("tspdc-login-diagnostic")||""}catch(e){return window.__studentLoginDiagnostic||""}}
-function saveLoginDiagnostic(message,stage){window.__studentLoginDiagnostic=String(message||"");LOGIN_STAGE=String(stage||LOGIN_STAGE);try{if(message)localStorage.setItem("tspdc-login-diagnostic",String(message));if(stage)localStorage.setItem("tspdc-login-stage",String(stage))}catch(e){}}
+function saveLoginDiagnostic(message,stage){const value=String(message||"");window.__studentLoginDiagnostic=value;LOGIN_STAGE=String(stage||LOGIN_STAGE);try{if(value)localStorage.setItem("tspdc-login-diagnostic",value);else localStorage.removeItem("tspdc-login-diagnostic");if(stage)localStorage.setItem("tspdc-login-stage",String(stage))}catch(e){}const el=document.getElementById("m");if(el&&value)el.textContent=value}
+function setLoginStage(stage,message){LOGIN_STAGE=String(stage||LOGIN_STAGE);try{localStorage.setItem("tspdc-login-stage",LOGIN_STAGE)}catch(e){}if(message)saveLoginDiagnostic(message,LOGIN_STAGE)}
 window.addEventListener("error",function(e){if(!LOGIN_BUSY)return;saveLoginDiagnostic("Browser error during "+LOGIN_STAGE+": "+String(e.message||"Script error").slice(0,180),LOGIN_STAGE)});
 window.addEventListener("unhandledrejection",function(e){if(!LOGIN_BUSY)return;const x=e.reason;saveLoginDiagnostic("Unhandled browser error during "+LOGIN_STAGE+": "+String(x&&x.name?x.name+": ":"")+(x&&x.message?x.message:String(x)).slice(0,180),LOGIN_STAGE)});
 const hex=n=>[...crypto.getRandomValues(new Uint8Array(n))].map(b=>b.toString(16).padStart(2,"0")).join("");
@@ -691,22 +692,22 @@ async function doLogin(){
  if(LOGIN_BUSY)return;
  if(/[\\/\\\\]/.test(r)||r.length>60){const m=$("#m");if(m)m.textContent=bad;return}
  if(Date.now()<lockUntil){const m=$("#m");if(m)m.textContent="Too many attempts. Wait "+Math.ceil((lockUntil-Date.now())/1000)+" seconds and try again.";return}
- LOGIN_BUSY=true;window.__studentLoginDiagnostic="";let stage="database connection";LOGIN_STAGE=stage;try{localStorage.removeItem("tspdc-login-diagnostic")}catch(e){}saveLoginDiagnostic("Login attempt started. Current stage: "+stage,stage);
+ LOGIN_BUSY=true;window.__studentLoginDiagnostic="";let stage="database connection";try{localStorage.removeItem("tspdc-login-diagnostic");localStorage.removeItem("tspdc-login-stage")}catch(e){}setLoginStage(stage,"Connecting to college records…");
  try{
-  if(!DBH){const m=$("#m");if(m)m.textContent="Connecting to college records…";try{if(dbInitPromise)await dbInitPromise}catch(e){}if(!DBH){const msg=$("#m");if(msg)msg.textContent=(backendStatus&&backendStatus!=="Checking portal connection…")?backendStatus:"College records are still connecting. Please wait a moment and tap Log in again.";return}}
-  stage="authentication record lookup";LOGIN_STAGE=stage;try{localStorage.setItem("tspdc-login-stage",stage)}catch(e){}
+  if(!DBH){setLoginStage(stage="database connection","Waiting for college database…");try{if(dbInitPromise)await dbInitPromise}catch(e){}if(!DBH){const reason=(backendStatus&&backendStatus!=="Checking portal connection…")?backendStatus:"College records are still connecting. Please wait a moment and tap Log in again.";saveLoginDiagnostic(reason,stage);return}}
+  setLoginStage(stage="authentication record lookup","Checking your student account…");
   const ad=await DBH.doc("auth/"+r).get();
-  if(!ad.exists||!ad.data().pub||!ad.data().salt||!ad.data().iv||!ad.data().wrapped){const m=$("#m");if(m)m.textContent=bad;return}
-  stage="password key unlock";LOGIN_STAGE=stage;try{localStorage.setItem("tspdc-login-stage",stage)}catch(e){}
+  if(!ad.exists||!ad.data().pub||!ad.data().salt||!ad.data().iv||!ad.data().wrapped){saveLoginDiagnostic(bad,stage);return}
+  setLoginStage(stage="password key unlock","Verifying your password…");
   let priv=null;if(pw){try{priv=await unlock(pw,ad.data())}catch(e){console.warn("Student key unlock failed:",e&&e.name||"CryptoError")}}
-  if(!priv){if(++fails>=5){lockUntil=Date.now()+30000;fails=0}const m=$("#m");if(m)m.textContent=bad;return}
-  fails=0;stage="encrypted student record hydration";LOGIN_STAGE=stage;try{localStorage.setItem("tspdc-login-stage",stage)}catch(e){}
+  if(!priv){if(++fails>=5){lockUntil=Date.now()+30000;fails=0}saveLoginDiagnostic(bad,stage);return}
+  fails=0;setLoginStage(stage="encrypted student record hydration","Unlocking your student records…");
   const m=$("#m");if(m)m.textContent="Unlocking your record…";
   await hydrateStudent(r,priv);
-  stage="secure session persistence";LOGIN_STAGE=stage;try{localStorage.setItem("tspdc-login-stage",stage)}catch(e){}
+  setLoginStage(stage="secure session persistence","Preparing your secure session…");
   window.__studentSessionSavedAt=Date.now();studentPriv=priv;studentSessionRoll=r;lastSessionTouch=Date.now();
   try{await studentSessionPut({id:"active",roll:r,priv:priv,savedAt:window.__studentSessionSavedAt,lastActive:Date.now()})}catch(e){console.warn("Secure session could not be persisted; current login will continue.",e&&e.name||"StorageError")}
-  startIdle();stage="student dashboard rendering";LOGIN_STAGE=stage;try{localStorage.setItem("tspdc-login-stage",stage)}catch(e){}render();try{localStorage.removeItem("tspdc-login-diagnostic");localStorage.removeItem("tspdc-login-stage")}catch(e){}window.__studentLoginDiagnostic="";
+  startIdle();setLoginStage(stage="student dashboard rendering","Opening your student dashboard…");render();try{localStorage.removeItem("tspdc-login-diagnostic");localStorage.removeItem("tspdc-login-stage")}catch(e){}window.__studentLoginDiagnostic="";
  }catch(e){
   const code=e&&e.code?String(e.code):"LOGIN_FLOW_ERROR";
   const detail=e&&e.diagnostic?String(e.diagnostic):(e&&e.name?String(e.name):"UnknownError");
