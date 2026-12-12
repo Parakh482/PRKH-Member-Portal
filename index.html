@@ -669,9 +669,9 @@ function startIdle(){clearTimeout(idleT);idleT=setTimeout(()=>{if(cur)logout()},
 function touchStudentSession(){if(!cur||!studentPriv||!studentSessionRoll)return;startIdle();const now=Date.now();if(now-lastSessionTouch<15000)return;lastSessionTouch=now;studentSessionPut({id:"active",roll:studentSessionRoll,priv:studentPriv,savedAt:(window.__studentSessionSavedAt||now),lastActive:now}).catch(()=>{})}
 ["click","keydown","touchstart"].forEach(ev=>document.addEventListener(ev,()=>{if(cur)touchStudentSession()}));
 function logout(){cur=data=null;clearTimeout(idleT);window.__studentSessionSavedAt=0;studentSessionClear();render()}
-async function hydrateStudent(roll,priv){const ents=(await DBH.collection("vault").where("roll","==",roll).get()).docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>a.ts-b.ts),K={};
- for(const e of ents){try{const o=await openWith(priv,e);if(o.t=="j"&&!((e.module=="journals"&&e.journalKind=="practical")||(!e.module&&e.id&&e.id.includes("__j_"))))continue;if(o.t=="jh"&&!(e.module=="journals"&&e.journalKind=="hod-index"))continue;if(o.t=="jp"&&!(e.module=="journals"&&e.journalKind=="principal-index"))continue;K[o.key]=o}catch(x){}}
- const all=Object.values(K),D=x=>new Date(x+"T00:00:00"),p=all.find(o=>o.t=="p");if(!p){const e=new Error(ents.length?"Student profile could not be decrypted.":"No encrypted student records were returned.");e.code=ents.length?"PROFILE_DECRYPT_FAILED":"VAULT_EMPTY";e.vaultRows=ents.length;throw e;}
+async function hydrateStudent(roll,priv){const ents=(await DBH.collection("vault").where("roll","==",roll).get()).docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>a.ts-b.ts),K={};let decryptFailures=0,firstDecryptError="";
+ for(const e of ents){try{const o=await openWith(priv,e);if(o.t=="j"&&!((e.module=="journals"&&e.journalKind=="practical")||(!e.module&&e.id&&e.id.includes("__j_"))))continue;if(o.t=="jh"&&!(e.module=="journals"&&e.journalKind=="hod-index"))continue;if(o.t=="jp"&&!(e.module=="journals"&&e.journalKind=="principal-index"))continue;K[o.key]=o}catch(x){decryptFailures++;if(!firstDecryptError)firstDecryptError=(x&&x.name?x.name:"DecryptError")+(x&&x.message?": "+String(x.message).slice(0,120):"")}}
+ const all=Object.values(K),D=x=>new Date(x+"T00:00:00"),p=all.find(o=>o.t=="p");if(!p){const e=new Error(ents.length?"Student profile could not be decrypted.":"No encrypted student records were returned.");e.code=ents.length?"PROFILE_DECRYPT_FAILED":"VAULT_EMPTY";e.vaultRows=ents.length;e.diagnostic="Vault rows: "+ents.length+"; decrypt failures: "+decryptFailures+"; first decrypt error: "+(firstDecryptError||"none");throw e;}
  const lec=[],prac=[];all.filter(o=>o.t=="s").forEach(o=>(o.ty=="prac"?prac:lec).push({sub:o.sub,d:D(o.date),time:o.time,att:o.att}));
  cur={name:p.name,roll:roll,course:p.course};data={subs:COURSES[p.course]||[],lec,prac,
   j:all.filter(o=>o.t=="j").map(o=>{const h=all.find(x=>x.t=="jh"&&x.sub==o.sub),p=all.find(x=>x.t=="jp"&&x.sub==o.sub),old=o.index||{};return {sub:o.sub,total:o.total,done:o.done,f:o.f,h:o.h,p:o.p,st:o.st,rm:o.rm,by:o.by,at:o.at,practicals:Array.isArray(o.practicals)?o.practicals:[],index:{hod:(h&&h.index&&h.index.hod)||old.hod||{signed:false},principal:(p&&p.index&&p.index.principal)||old.principal||{signed:false}}}}),sp:all.filter(o=>o.t=="sp").map(o=>({ty:o.ty,ev:o.ev,d:o.d,n:o.n})),
@@ -705,7 +705,7 @@ async function doLogin(){
   startIdle();stage="student dashboard rendering";render();
  }catch(e){
   const code=e&&e.code?String(e.code):"LOGIN_FLOW_ERROR";
-  const detail=e&&e.name?String(e.name):"UnknownError";
+  const detail=e&&e.diagnostic?String(e.diagnostic):(e&&e.name?String(e.name):"UnknownError");
   window.__studentLoginDiagnostic="Login failed during "+stage+" ("+code+"; "+detail+"). Please share this exact message with support."; 
   console.error("Student login failed during "+stage,{code,name:detail,message:e&&e.message});
   cur=null;data=null;studentPriv=null;studentSessionRoll="";window.__studentSessionSavedAt=0;tab="me";
