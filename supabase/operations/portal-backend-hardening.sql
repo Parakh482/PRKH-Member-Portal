@@ -727,7 +727,6 @@ drop trigger if exists tspdc_docs_validate on public.tspdc_docs;
 create trigger tspdc_docs_validate
 before insert or update on public.tspdc_docs
 for each row execute function private.tspdc_validate_portal_doc();
-
 drop policy if exists tspdc_vault_staff_insert on public.tspdc_docs;
 drop policy if exists tspdc_vault_staff_update on public.tspdc_docs;
 drop policy if exists tspdc_vault_staff_delete on public.tspdc_docs;
@@ -764,7 +763,6 @@ grant execute on function private.tspdc_staff_vault_allowed(text,jsonb) to authe
 grant execute on function private.tspdc_staff_can_read_student(jsonb) to anon, authenticated;
 grant execute on function private.tspdc_staff_vault_delete_allowed(text,jsonb) to authenticated;
 revoke all on function private.tspdc_validate_portal_doc() from public, anon, authenticated;
-
 revoke all on function public.tspdc_level() from public, anon;
 grant execute on function public.tspdc_level() to authenticated;
 grant execute on function public.tspdc_need(text,boolean) to anon, authenticated;
