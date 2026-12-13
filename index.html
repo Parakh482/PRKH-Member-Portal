@@ -456,7 +456,7 @@ dbInitPromise=(async()=>{
   renderSoon()
  }catch(e){backendStatus="Portal connection failed. Check the hosted environment and database permissions.";console.error("TSPDC portal initialization:",e);render();window.gateOk&&gateOk()}
 })();
-dbInitPromise.then(()=>restoreStudentSession()).catch(e=>console.warn("Student session restore skipped.",e));
+dbInitPromise.then(()=>{if(staff||isAdmin)setTimeout(notificationLoginSetup,0);return restoreStudentSession()}).catch(e=>console.warn("Student session restore skipped.",e));
 
 let staff=false,asub="tt",AT=null,LB=null,libMsg="",amsg="",amsgOk=false;
 const $v=id=>(document.getElementById(id)||{}).value||"";
@@ -583,10 +583,11 @@ function nav(){const n=UPD.filter(u=>u.ts>seenTs()&&mine(u)).length,T=[...TABS.s
  $("#nav").innerHTML=T.filter(x=>PRIV.includes(x[0])?inside():true).map(([k,l])=>`<button class="${tab==k?"on":""}"${tab==k?' aria-current="page"':""} onclick="go('${k}')">${l}${k=="updates"&&n?`<span class="badge">${n}</span>`:""}</button>`).join("")}
 function updatesBase(){const seen=seenTs(),f=window.uf||"all",L=UPD.filter(u=>f=="all"||mine(u));
  try{localStorage.setItem("tspdc_seen",String(Date.now()))}catch(e){}setTimeout(nav,0);
- const alerts=window.Notification&&Notification.permission!="granted"&&Notification.permission!="denied";
+ const permission=window.Notification?Notification.permission:"unsupported";
+ const permissionCard=permission==="granted"?"":permission==="denied"?`<div class="hint notification-enter"><b>Notifications are blocked by your browser.</b><div class="mu">Allow notifications for this website in your browser or device settings, then return here and tap Check permission.</div><button class="btn g" style="margin:8px 0 0" onclick="refreshNotificationPermission()">Check permission</button></div>`:permission==="default"?`<div class="hint notification-enter"><b>Stay updated with college notices.</b><div class="mu">Allow notifications to receive important updates on this device.</div><button class="btn g" style="margin:8px 0 0" onclick="enableAlerts()">Enable notifications</button></div>`:`<div class="hint">This browser does not support notifications.</div>`;
  return `<h2>Updates</h2><div class="mu">Every change to timetables, extra lectures and notices, newest first.</div>
- <div class="sub"><button class="btn ${f=="all"?"":"g"}" style="margin:8px 0" onclick="uf='all';render()">All</button>${cur?`<button class="btn ${f=="mine"?"":"g"}" style="margin:8px 0" onclick="uf='mine';render()">My course</button>`:""}</div>
- ${alerts?`<div class="hint">Enable page-open alerts on this device. <button class="btn g" style="margin:6px 0 0" onclick="enableAlerts()">Turn on page alerts</button></div>`:""}<div class="hint">Receive notices even when the portal is closed. <button class="btn g" style="margin:6px 0 0" onclick="enableBackgroundPush()">Enable background notifications</button>${PUSH_MSG?`<div role="status" style="margin-top:6px">${esc(PUSH_MSG)}</div>`:""}</div>
+ <div class="sub"><button class="btn ${f=="all"?"":"g"}" style="margin:8px 0" onclick="uf=this.dataset.f;render()" data-f="all">All</button>${cur?`<button class="btn ${f=="mine"?"":"g"}" style="margin:8px 0" onclick="uf=this.dataset.f;render()" data-f="mine">My course</button>`:""}</div>
+ ${permissionCard}
  ${L.map(u=>{const t=TYPES[u.type]||TYPES.notice;return `<div class="card upd" style="border-left-color:${t[1]};margin-top:10px"><span class="chip" style="color:${t[1]}">${t[0]}</span> <span class="tag">${esc(u.course)}</span>${u.ts>seen?` <span class="badge" style="margin:0">New</span>`:""}<div style="margin-top:6px"><b>${esc(u.title)}</b></div>${u.detail?`<div class="mu">${esc(u.detail)}</div>`:""}<div class="mu">${new Date(u.ts).toLocaleString("en-IN",{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"})}</div></div>`}).join("")||`<div class="card">No updates yet.</div>`}`}
 let PUSH_MSG="";
 function pushKeyBytes(s){const p="=".repeat((4-s.length%4)%4),b=atob((s+"").replace(/-/g,"+").replace(/_/g,"/")+p);return Uint8Array.from(b,x=>x.charCodeAt(0))}
@@ -615,7 +616,28 @@ async function enableBackgroundPush(){
  render()
 }
 if("serviceWorker" in navigator)navigator.serviceWorker.addEventListener("message",e=>{if(e.data&&e.data.type==="pushchange"&&window.Notification&&Notification.permission==="granted"&&(cur||staff||isAdmin))enableBackgroundPush()});
-async function enableAlerts(){try{await Notification.requestPermission()}catch(e){}render()}
+async function enableAlerts(){
+ try{
+  if(!('Notification' in window)){PUSH_MSG='This browser does not support notifications.';render();return}
+  if(Notification.permission==='default'){
+   const permission=await Notification.requestPermission();
+   if(permission==='granted')await enableBackgroundPush();
+   else if(permission==='denied')PUSH_MSG='Notifications were blocked. Allow them in browser or device settings, then tap Check permission.';
+  }else if(Notification.permission==='granted')await enableBackgroundPush();
+ }catch(e){PUSH_MSG=e&&e.message?e.message:'Could not enable notifications.'}
+ render()
+}
+function refreshNotificationPermission(){
+ if(!('Notification' in window))return render();
+ if(Notification.permission==='granted'){PUSH_MSG='Notification permission is enabled.';enableBackgroundPush();return}
+ render()
+}
+async function notificationLoginSetup(){
+ if(!('Notification' in window))return;
+ if(Notification.permission==='default'){
+  try{const p=await Notification.requestPermission();if(p==='granted')await enableBackgroundPush();else if(p==='denied')PUSH_MSG='Notifications are blocked. You can allow them in browser or device settings.'}catch(e){}
+ }else if(Notification.permission==='granted'){enableBackgroundPush()}
+}
 /* admin: post and review updates, auto change log on timetable save */
 const uid=()=>"u"+Date.now()+hex(3);
 async function addUpdate(e){
@@ -702,7 +724,7 @@ async function doLogin(){const r=$v("r").trim().toUpperCase(),pw=$v("pw"),m=$("#
   if(!priv){if(++fails>=5){lockUntil=Date.now()+30000;fails=0}m.textContent=bad;return}
   fails=0;m.textContent="Unlocking your record...";stage="student-record-load";await hydrateStudent(r,priv);stage="session-save";window.__studentSessionSavedAt=Date.now();studentPriv=priv;studentSessionRoll=r;lastSessionTouch=Date.now();
   try{await studentSessionPut({id:"active",roll:r,priv:priv,savedAt:window.__studentSessionSavedAt,lastActive:Date.now()})}catch(e){console.warn("This browser cannot persist the secure student session.",e)}
-  LOGIN_NOTE="";startIdle();stage="dashboard-render";render()
+  LOGIN_NOTE="";startIdle();stage="dashboard-render";render();setTimeout(notificationLoginSetup,0)
  }catch(e){console.error("Student login failed at "+stage,e);cur=null;data=null;studentPriv=null;studentSessionRoll="";tab="me";LOGIN_NOTE="Login failed at "+stage+": "+String(e&&(e.code||e.message)||e).slice(0,160);try{render()}catch(renderError){console.error("Student login recovery render failed.",renderError)}const msg=$("#m");if(msg){const code=e&&e.code?String(e.code):"LOAD_FAILED";msg.textContent=code==="PROFILE_DECRYPT_FAILED"?"Your saved student record could not be decrypted. Please contact the college administrator; do not reset your password yet.":code==="VAULT_EMPTY"?"No encrypted student profile was returned. Please contact the college administrator.":"Student login stopped during "+stage+". Please retry once; if it repeats, share this error code with support: "+code}}}
 async function rebuildVaultBase(r,n,c,pub){const P=(id,o)=>putVault(r,id,pub,o);await P("p",{t:"p",name:n,course:c});
  for(const d of (await DBH.collection("sessions").where("course","==",c).get()).docs){const x=d.data();if(x.batch&&!(x.roster||[]).includes(r))continue;await P("s_"+sessId({date:x.date,type:x.type,course:x.course,subject:x.subject,time:x.time,grp:x.grp,batch:x.batch}),{t:"s",ty:x.type,sub:x.subject,date:x.date,time:x.time,att:(x.present||[]).includes(r)})}
