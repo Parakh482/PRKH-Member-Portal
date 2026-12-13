@@ -1500,6 +1500,7 @@ async function seatIn(){
    if(c==="OLD_VISIT")return seatSay(nm+" has an unfinished visit from "+x.date+". Close it in the list \"Not marked out on an earlier day\" first, so those hours are not lost.");
    if(c==="FULL")return seatSay(full(x.occ));
    if(c==="CLOSED")return seatSay("The library is closed. New entries stop at "+(x.closingTime||SEAT.closingTime||"the configured closing time")+" "+(x.closingPeriod||SEAT.closingPeriod||"PM")+".");
+   if(c==="NOT_CONFIGURED")return seatSay("Library seat capacity has not been configured. Ask the administrator to set the total seats before recording entries.");
    return seatSay("Could not record the entry.")}
   try{await seatSync()}catch(_){}
   const e=x.entry||{},T=parseInt(x.total)||0,av=Math.max(0,T-(parseInt(x.occ)||0));
