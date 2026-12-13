@@ -1645,7 +1645,7 @@ async function adminOpsLoad(){
 }
 async function adminVerifyBackup(path){
  if(!isAdmin||!path)return;
- try{OPS_MSG="Verifying backup integrity and restore readiness…";render();const backup=await TSPDC.use("portal-backup");const r=await backup.call("verify",{path},true);OPS_MSG="Restore preflight passed: "+r.documents+" documents, "+r.admins+" admins · "+r.integrity+". No data was changed."}
+ try{OPS_MSG="Verifying backup integrity and restore readiness…";render();const backup=await TSPDC.use("portal-backup");const r=await backup.call("verify",{path},true);const v=r.data||r;OPS_MSG="Restore preflight passed: "+v.documents+" documents, "+v.admins+" admins · "+v.integrity+". No data was changed."}
  catch(e){OPS_MSG="Backup verification failed: "+String(e&&e.message||e).slice(0,180)}
  render();
 }
