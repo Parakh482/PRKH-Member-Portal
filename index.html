@@ -1425,7 +1425,7 @@ function staffAccess(){const R=ROLE,id=TSPDC.email(),st=!id?`<div class="card ba
    seatcfg/main  : total seats, set by the administrator */
 const seatOK=()=>!!DBH&&can("lib")&&(isAdmin||DESK_OK);
 const seatNow=()=>{const d=new Date();return d.getHours()*60+d.getMinutes()};
-const seatCloseMin=()=>{if(!SEAT.closingTime)return null;const [h,m]=SEAT.closingTime.split(":").map(Number);let hh=h%12;if(SEAT.closingPeriod==="PM")hh+=12;return hh*60+m};
+const seatCloseMin=()=>{if(!SEAT.closingTime)return null;const [h,m]=SEAT.closingTime.split(":").map(Number);if(!Number.isInteger(h)||!Number.isInteger(m)||h<0||h>23||m<0||m>59)return null;const period=SEAT.closingPeriod==="AM"?"AM":"PM";if(h>12&&period==="AM")return null;const hh=h>12?h:(h%12)+(period==="PM"?12:0);return hh*60+m};
 const seatCloseLabel=()=>SEAT.closingTime?SEAT.closingTime+" "+(SEAT.closingPeriod||"PM"):"";
 const seatClock=ts=>{const d=new Date(ts);return ft(d.getHours()*60+d.getMinutes())};
 const seatOcc=()=>SEAT.day===today()?SEAT.occ:0;
