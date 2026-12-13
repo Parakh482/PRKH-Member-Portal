@@ -39,7 +39,7 @@ jobs:
           checked = 0
           if classic:
               path = pathlib.Path("/tmp/tspdc-classic-inline.js")
-              path.write_text("\\n;\\n".join(classic), encoding="utf-8")
+              path.write_text("\n;\n".join(classic), encoding="utf-8")
               subprocess.run(["node", "--check", str(path)], check=True)
               checked += len(classic)
           for index, source in enumerate(modules, start=1):
