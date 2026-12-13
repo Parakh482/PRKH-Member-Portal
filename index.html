@@ -500,8 +500,10 @@ function adminTT(){
  const inp=(v,h)=>`<input value="${esc(v)}" oninput="${h}=this.value">`;
  const rm=(arr,i)=>`<td><button class="btn g" style="margin:0" onclick="${arr}.splice(${i},1);render()">Remove</button></td>`;
  return `<h2>Admin: edit timetables</h2><div class="hint"><button class="btn g" style="margin:0 0 8px" onclick="loadDefault()">Load official FYBSc CS timetable</button><br>Edit any cell, then press Save. The new timetable is live for every student straight away.</div>
- <h3>Course</h3><div class="card"><select onchange="ac=this.value;render()">${ks.map(x=>`<option ${x==ac?"selected":""}>${esc(x)}</option>`).join("")}</select>
- <label>Subjects (comma separated)</label><input value="${esc(C.subs.join(", "))}" oninput="draft.courses[ac].subs=this.value.split(',').map(s=>s.trim()).filter(Boolean)">
+ <h3>Course management</h3><div class="card"><label>Select course</label><select onchange="ac=this.value;render()">${ks.map(x=>`<option ${x==ac?"selected":""}>${esc(x)}</option>`).join("")}</select>
+ <label>Subjects for this course (comma separated)</label><input id="course-subjects" value="${esc(C.subs.join(", "))}" placeholder="Enter subjects separated by commas">
+ <button class="btn g" onclick="updateCourseSubjects()">Update subjects</button>
+ <div class="mu">Update the subject list here, then press Save timetable at the bottom to publish the changes.</div>
  <label>Semester this timetable is for (for example 1 or I; leave blank for all)</label><input value="${esc(C.sem||"")}" oninput="draft.courses[ac].sem=this.value.trim()"><button class="btn g" onclick="delCourse()">Delete this course</button>
  <label>New course name</label><input id="nc"><label>Its subjects (comma separated)</label><input id="ns"><button class="btn g" onclick="addCourse()">Add course</button></div>
  <h3>Lecture time slots (all courses)</h3><div class="card row">${draft.slots.map((s,i)=>inp(s,`draft.slots[${i}]`)).join("")}</div>
@@ -511,6 +513,7 @@ function adminTT(){
  <h3>Subjects and faculty: ${esc(ac)}</h3><div class="card scroll"><table><tr><th>Short</th><th>Subject</th><th>Type</th><th>Faculty</th><th></th></tr>${(C.legend=C.legend||[]).map((r,i)=>`<tr>${r.map((x,j)=>`<td>${inp(x,`draft.courses[ac].legend[${i}][${j}]`)}</td>`).join("")}${rm("draft.courses[ac].legend",i)}</tr>`).join("")}</table><button class="btn g" onclick="draft.courses[ac].legend.push(['','','','']);render()">Add subject</button></div>
  <h3>Sports</h3><div class="card scroll"><table><tr><th>Sport</th><th>Days</th><th>Time</th><th>Venue</th><th></th></tr>${draft.sports.map((r,i)=>`<tr>${r.map((x,j)=>`<td>${inp(x,`draft.sports[${i}][${j}]`)}</td>`).join("")}${rm("draft.sports",i)}</tr>`).join("")}</table><button class="btn g" onclick="draft.sports.push(['','','','']);render()">Add sport</button></div>
  <div class="${msg.startsWith("Saved")?"ok":"bad"}">${esc(msg)}</div><button class="btn" onclick="save()">Save timetable</button>`}
+function updateCourseSubjects(){if(!isAdmin||!draft||!draft.courses[ac])return;const raw=$("#course-subjects").value,subs=raw.split(",").map(x=>x.trim()).filter(Boolean),seen=new Set();if(!subs.length){msg="Enter at least one subject for this course.";return render()}for(const sub of subs){const key=sub.toLocaleLowerCase();if(seen.has(key)){msg="Duplicate subject found: "+sub+". Remove duplicates before updating.";return render()}seen.add(key)}draft.courses[ac].subs=subs;msg="Subjects updated in the draft for "+ac+". Press Save timetable to publish.";render()}
 function addCourse(){const n=$("#nc").value.trim(),s=$("#ns").value.split(",").map(x=>x.trim()).filter(Boolean);
  if(!n||!s.length||draft.courses[n]){msg="Enter a new course name and at least one subject.";return render()}
  draft.courses[n]={subs:s,grid:draft.slots.map((t,i)=>DAYS.map((d,j)=>s[(i+j)%s.length])),prac:[]};ac=n;msg="";render()}
