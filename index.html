@@ -536,7 +536,7 @@ dbInitPromise=(async()=>{
   renderSoon()
  }catch(e){backendStatus="Portal connection failed. Check the hosted environment and database permissions.";console.error("TSPDC portal initialization:",e);render();window.gateOk&&gateOk()}
 })();
-dbInitPromise.then(()=>{if(staff||isAdmin)setTimeout(notificationLoginSetup,0);return restoreStudentSession()}).catch(e=>console.warn("Student session restore skipped.",e));
+dbInitPromise.then(()=>{if(staff||isAdmin){setTimeout(notificationLoginSetup,0);return}return restoreStudentSession()}).catch(e=>console.warn("Student session restore skipped.",e));
 
 let staff=false,asub="tt",AT=null,LB=null,libMsg="",amsg="",amsgOk=false;
 const $v=id=>(document.getElementById(id)||{}).value||"";
