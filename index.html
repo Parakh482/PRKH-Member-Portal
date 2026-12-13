@@ -1499,13 +1499,14 @@ async function seatIn(){
    if(c==="ALREADY_INSIDE")return seatSay(nm+" is already inside"+(x.inn!=null?" since "+ft(x.inn):"")+". Mark the exit first, or check the ID.");
    if(c==="OLD_VISIT")return seatSay(nm+" has an unfinished visit from "+x.date+". Close it in the list \"Not marked out on an earlier day\" first, so those hours are not lost.");
    if(c==="FULL")return seatSay(full(x.occ));
+   if(c==="CLOSED")return seatSay("The library is closed. New entries stop at "+(x.closingTime||SEAT.closingTime||"the configured closing time")+" "+(x.closingPeriod||SEAT.closingPeriod||"PM")+".");
    return seatSay("Could not record the entry.")}
   try{await seatSync()}catch(_){}
   const e=x.entry||{},T=parseInt(x.total)||0,av=Math.max(0,T-(parseInt(x.occ)||0));
   seatSay("Entry recorded: "+(e.name||r)+" at "+ft(e.inn)+"."+(T?(av?" Seats available now: "+av+".":" The library is now full."):""),true)
  }catch(x){
   const m=String(x&&x.message||"");
-  seatSay(/LIBRARY_FULL/i.test(m)?full(SEAT.total||""):/seat_enter/i.test(m)&&/could not find|does not exist|schema cache/i.test(m)?"The seat system is not installed in the database yet. Ask the administrator to run library-seat-rpc.sql in Supabase.":"Could not record the entry. You may not have permission.")}
+  seatSay(/LIBRARY_FULL/i.test(m)?full(SEAT.total||""):/LIBRARY_CLOSED/i.test(m)?"The library is closed. New entries are disabled after "+seatCloseLabel()+".":/LIBRARY_PERMISSION_DENIED|42501/i.test(m)?"Only the administrator or an authorized librarian can record library entries.":/seat_enter/i.test(m)&&/could not find|does not exist|schema cache/i.test(m)?"The seat system is not installed in the database yet. Ask the administrator to run library-seat-rpc.sql in Supabase.":"Could not record the entry. Check the student ID, library settings and database connection.")}
  finally{SEAT.busy=false}}
 /* one student leaves: save the visit to library hours first, then remove them from the inside list.
    If the visit cannot be saved the student stays inside, so no hours are ever lost. */
@@ -1522,7 +1523,7 @@ async function seatOut(r){
   const e=sn.data(),L=await seatLeave(e,seatNow());await seatSync();
   if(!L.ok)return seatSay((e.name||r)+" is still marked inside because the visit could not be saved. Try again.");
   seatSay("Exit recorded: "+(e.name||r)+" at "+ft(seatNow())+"."+(L.saved?" The visit ("+L.mins+" min) was added to their library hours.":L.saved===false?" This student has no login record, so no hours were added.":""),true)
- }catch(x){seatSay("Could not record the exit. You may not have permission.")}
+ }catch(x){const m=String(x&&x.message||"");seatSay(/LIBRARY_PERMISSION_DENIED|42501/i.test(m)?"Only the administrator or an authorized librarian can record exits.":/fetch|network|timeout|503|502/i.test(m)?"College records are temporarily unavailable. The student remains marked inside; retry when the connection returns.":"Could not record the exit. The student remains marked inside until the visit is saved.")}
  finally{SEAT.busy=false}}
 async function seatClear(){
  if(!seatOK()||SEAT.busy)return;SEAT.busy=true;
