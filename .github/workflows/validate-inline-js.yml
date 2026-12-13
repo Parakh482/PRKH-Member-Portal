@@ -26,13 +26,24 @@ jobs:
           import pathlib, re, subprocess, sys
           html = pathlib.Path("index.html").read_text(encoding="utf-8")
           scripts = re.findall(r"<script\b([^>]*)>(.*?)</script\s*>", html, flags=re.I | re.S)
-          checked = 0
-          for index, (attrs, source) in enumerate(scripts, start=1):
+          classic, modules = [], []
+          for attrs, source in scripts:
               if re.search(r"\bsrc\s*=", attrs, flags=re.I):
                   continue
               if re.search(r"type\s*=\s*['\"]?(?:application/(?:ld\+json|json)|importmap)", attrs, flags=re.I):
                   continue
-              path = pathlib.Path(f"/tmp/tspdc-inline-{index}.mjs")
+              if re.search(r"type\s*=\s*['\"]?module", attrs, flags=re.I):
+                  modules.append(source)
+              else:
+                  classic.append(source)
+          checked = 0
+          if classic:
+              path = pathlib.Path("/tmp/tspdc-classic-inline.js")
+              path.write_text("\\n;\\n".join(classic), encoding="utf-8")
+              subprocess.run(["node", "--check", str(path)], check=True)
+              checked += len(classic)
+          for index, source in enumerate(modules, start=1):
+              path = pathlib.Path(f"/tmp/tspdc-module-inline-{index}.mjs")
               path.write_text(source, encoding="utf-8")
               subprocess.run(["node", "--check", str(path)], check=True)
               checked += 1
