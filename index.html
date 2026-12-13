@@ -593,7 +593,7 @@ async function attLoad(){const A=AT;if(!DBH){A.msg="Records are not reachable ri
 
 
 
-async 
+
 
 const hm=t=>{const[a,b]=t.split(":").map(Number);return a*60+b};
 /* admin */
@@ -828,7 +828,7 @@ async function jrSaveBase(){if(!isAdmin)return;const r=$v("jr").trim().toUpperCa
 
 /* ===== audit, validation, safe deletion ===== */
 let WHO="staff",AUL=[],AUDIT_WARN=false;
-async 
+
 
 function validateCfg(c){if(!c.slots.length||c.slots.some(x=>!String(x).trim()))return "Every lecture time slot needs a value.";
  for(const k of Object.keys(c.courses)){const C=c.courses[k];if(!k.trim()||k.length>40)return "Course names must be 1 to 40 characters.";if(!C.subs.length)return k+" needs at least one subject.";
@@ -1112,7 +1112,7 @@ async function mfaReset(em){if(!isAdmin||!confirm("Remove the authenticator of "
 async function admLoad(){if(!isAdmin)return;try{ADMS=(await TSPDC.staffAdmin({action:"admins"})).admins||[]}catch(e){ADMS=null;return say("Could not load administrators: "+e.message)}render()}
 async function admSave(){if(!isAdmin)return;const em=$v("ad_e").trim().toLowerCase(),pw=$v("ad_p");if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em))return say("Enter the administrator's email address.");if(pw&&(pw.length<8||pw.length>72))return say("Password must be 8 to 72 characters.");if(pw&&await admPwBlocked(em))return say(ADM_PW_MSG);try{await TSPDC.staffAdmin({action:"save",email:em,password:pw||undefined,admin:true});await audit("administrator added",em,"","","roles");try{ADMS=(await TSPDC.staffAdmin({action:"admins"})).admins}catch(e){}say("Saved: "+em+" is an administrator"+(pw?" with the new password.":"."),true)}catch(e){say("Could not save: "+e.message)}}
 async function admRemove(em){if(!isAdmin||!confirm("Remove administrator "+em+"? Their login will be deleted."))return;try{await TSPDC.staffAdmin({action:"remove",email:em});await audit("administrator removed",em,"","","roles");ADMS=(ADMS||[]).filter(x=>x!=em);say("Administrator removed.",true)}catch(e){say("Could not remove: "+e.message)}}
-async 
+
 async function deskSet(){if(!isAdmin)return;const pw=$v("rl_dp");if(pw.length<6)return say("Use at least 6 characters.");try{const salt=hex(16),h=await pbk(pw,salt);await DBH.doc("desk/library").set({salt,h,by:WHO,ts:Date.now()});await audit("desk password changed","library","","","library");say("Library desk password saved.",true)}catch(e){say("Could not save the password.")}}
 /* ===== student-only timetable, sports and notices; faculty notice approvals; insights; issued books ===== */
 const PRIV=["tt","sports","updates"],inside=()=>!!cur;
@@ -1123,15 +1123,15 @@ function updates(){return inside()?updatesBase():needLogin("Updates")}
 /* faculty proposes, admin approves */
 var PRP=null,INS=null,LIS=null;
 
-async 
+
 
 async function apLoad(){if(!isAdmin)return;try{PRP=(await DBH.collection("proposals").where("st","==","pending").get()).docs.map(d=>d.data())}catch(e){PRP=[]}render()}
-async 
+
 /* admin insights: attendance % by course, fees paid or pending */
-async 
+
 
 /* librarian: all books currently out with fine (Rs 5 per day after due date) */
-async 
+
 
 /* ===== Phase 3: attendance calendar, clearer graphs, admin attendance analytics ===== */
 function grTab(){return grTabBase()+(G.view=="pie"?`<div class="hint">This pie chart shows the share of classes you attended and missed out of all the classes shown. It is not the attendance percentage of one subject.</div>`:"")}
@@ -1285,7 +1285,7 @@ async function libReturn(i){
  }catch(e){const m=String(e&&e.message||"");say(m.includes("LIBRARY_STOCK_OUT_OF_SYNC")?"The stock record needs administrator review. The return was not saved.":"Return was not saved. The book remains issued; reload the student record and try again.")}
 }
 function libRenew(i){const b=LB&&LB.doc.books[i];if(!b||b.ret)return say("This book is not with the student.");const n=Math.round(+prompt("Renew for how many days from today?","14"));if(!(n>=1&&n<=90))return say("Renewal not changed. Enter 1 to 90 days.");b.id=b.id||"L"+i;const o=b.due;b.due=addDays(today(),n);b.rn=(b.rn||0)+1;b.by=wnm();b.at=Date.now();libSave("Saved: renewed until "+b.due+".",()=>putVault(LB.roll,"b_"+b.id,LB.s.pub,{t:"b",id:b.id,title:b.t,d:b.d,due:b.due,ret:false,rn:b.rn}),"book renewed",b.t,"due "+o,"due "+b.due)}
-async 
+
 
 
 /* notices: faculty drafts, admin approves, rejects or requests changes */
