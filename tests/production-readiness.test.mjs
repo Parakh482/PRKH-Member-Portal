@@ -5,11 +5,10 @@ import { readFile } from "node:fs/promises";
 const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
 const vercel = JSON.parse(await readFile(new URL("../vercel.json", import.meta.url), "utf8"));
 
-test("deduplication removed the reported triple-overrides", () => {
-  for (const name of ["libReturn", "libIssuedLoad", "libIssuedHtml", "adminAu"]) {
-    const declaration = new RegExp("\\bfunction\\s+" + name + "\\s*\\(", "g");
-    assert.ok([...html.matchAll(declaration)].length <= 1, name + " still has duplicate declarations");
-  }
+test("all named function declarations are unique", () => {
+  const names = [...html.matchAll(/^\s*(?:async\s+)?function\s+([A-Za-z_$][\w$]*)\s*\(/gm)].map(m => m[1]);
+  const duplicates = names.filter((name, index) => names.indexOf(name) !== index);
+  assert.deepEqual([...new Set(duplicates)], []);
 });
 
 test("empty catch blocks are not silently swallowed", () => {
@@ -21,9 +20,14 @@ test("network requests use an abortable timeout wrapper", () => {
   assert.match(html, /fetchWithTimeout/);
 });
 
-test("browser error reporting is exposed for catch handlers", () => {
+test("browser error reporting is exposed, redacted, and rate-limited per source", () => {
   assert.match(html, /window\.portalReport=report/);
-  assert.match(html, /suppressed-catch/);
+  assert.match(html, /lastBySource=new Map\(\)/);
+  assert.match(html, /Bearer \[redacted\]/);
+  assert.match(html, /Portal monitoring unavailable/);
+  for (const source of ["admin-list-refresh", "admin-list-load", "audit-password-change", "library-seat-sync", "library-seatlog-cleanup"]) {
+    assert.ok(html.includes(source), "missing reporting source: " + source);
+  }
 });
 
 test("security headers include clickjacking and MIME protections", () => {
