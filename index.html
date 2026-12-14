@@ -12,7 +12,7 @@
 /* One clean page-open: nav + content stay hidden (spinner) until the first data (config, site text, notices) has arrived, then appear ONCE. Safety net: shows by itself after 3s. */
 (function(){var H=document.documentElement,need={cfg:1,site:1,upd:1},open=0,tm;
 H.classList.add("gate");
-function reveal(){try{RND_SOFT=1;render()}catch(e){}
+function reveal(){try{RND_SOFT=1;render()}catch(e){if(window.portalReport)window.portalReport("suppressed-catch",e&&e.message||String(e),e&&e.stack,"warning");else console.warn("Suppressed portal error",e)}
  var b=document.body;b.classList.add("boot");H.classList.remove("gate");
  setTimeout(function(){b.classList.remove("boot")},900)}
 function show(){if(open)return;open=1;clearTimeout(tm);
@@ -275,13 +275,14 @@ html.gate #tspdc-pill{visibility:hidden;animation:gSafeVis 0s 4s forwards}
 const API="https://edwrvyxrejhgafpylegu.supabase.co",KEY="sb_publishable_hgAymqe5ILW73fjK6v0CIQ_P74FGyJY",T="tspdc_docs",SK="tspdc_sb_session",POLL=15000;
 const enc=encodeURIComponent,copy=v=>JSON.parse(JSON.stringify(v));
 const perm=m=>Object.assign(new Error(m),{code:"permission-denied"});
+const fetchWithTimeout=(url,options={})=>{const controller=new AbortController(),timer=setTimeout(()=>controller.abort(new DOMException("Network request timed out","TimeoutError")),15000);return fetch(url,{...options,signal:controller.signal}).finally(()=>clearTimeout(timer))};
 let S=null;try{S=JSON.parse(localStorage.getItem(SK)||"null")}catch(e){S=null}
 let LV=null;
-const saveS=()=>{try{S?localStorage.setItem(SK,JSON.stringify(S)):localStorage.removeItem(SK)}catch(e){}drawPill()};
+const saveS=()=>{try{S?localStorage.setItem(SK,JSON.stringify(S)):localStorage.removeItem(SK)}catch(e){if(window.portalReport)window.portalReport("suppressed-catch",e&&e.message||String(e),e&&e.stack,"warning");else console.warn("Suppressed portal error",e)}drawPill()};
 async function gotrue(method,path,body,bearer){
  const h={apikey:KEY,"Content-Type":"application/json"};if(bearer)h.Authorization="Bearer "+bearer;
- const r=await fetch(API+"/auth/v1/"+path,{method,headers:h,body:method=="GET"||method=="DELETE"?undefined:JSON.stringify(body||{})});
- const tx=await r.text();let j={};try{j=tx?JSON.parse(tx):{}}catch(e){}
+ const r=await fetchWithTimeout(API+"/auth/v1/"+path,{method,headers:h,body:method=="GET"||method=="DELETE"?undefined:JSON.stringify(body||{})});
+ const tx=await r.text();let j={};try{j=tx?JSON.parse(tx):{}}catch(e){if(window.portalReport)window.portalReport("suppressed-catch",e&&e.message||String(e),e&&e.stack,"warning");else console.warn("Suppressed portal error",e)}
  if(!r.ok)throw new Error(j.error_description||j.msg||j.message||("Login failed ("+r.status+")"));return j}
 const authCall=(path,body,bearer)=>gotrue("POST",path,body,bearer);
 function aalOf(t){try{return JSON.parse(atob(String(t).split(".")[1].replace(/-/g,"+").replace(/_/g,"/"))).aal||"aal1"}catch(e){return"aal1"}}
@@ -296,8 +297,8 @@ async function token(){
 async function rest(method,qs,body,prefer,fn){
  const t=await token(),h={apikey:KEY,"Content-Type":"application/json"};if(t)h.Authorization="Bearer "+t;if(prefer)h.Prefer=prefer;
  const url=API+"/rest/v1/"+(fn?"rpc/"+fn:T+(qs?"?"+qs:""));
- const r=await fetch(url,{method,headers:h,body:body===undefined?undefined:JSON.stringify(body)});
- const tx=await r.text();let j=null;try{j=tx?JSON.parse(tx):null}catch(e){}
+ const r=await fetchWithTimeout(url,{method,headers:h,body:body===undefined?undefined:JSON.stringify(body)});
+ const tx=await r.text();let j=null;try{j=tx?JSON.parse(tx):null}catch(e){if(window.portalReport)window.portalReport("suppressed-catch",e&&e.message||String(e),e&&e.stack,"warning");else console.warn("Suppressed portal error",e)}
  if(!r.ok){const m=(j&&(j.message||j.hint))||("Database error "+r.status);
   if(r.status==401||r.status==403||(j&&j.code=="42501"))throw perm("permission-denied: "+m);throw new Error(m)}
  return j==null?[]:j}
@@ -363,7 +364,7 @@ async function myLevel(){
  for(let i=0;i<5;i++){
   const t=await token();
   if(!S){LV=0;return 0}
-  if(t){try{LV=Number(await rest("POST","",{},null,"tspdc_level"))||0;if(LEVEL_ERR){LEVEL_ERR=false;drawPill()}return LV}catch(e){}}
+  if(t){try{LV=Number(await rest("POST","",{},null,"tspdc_level"))||0;if(LEVEL_ERR){LEVEL_ERR=false;drawPill()}return LV}catch(e){if(window.portalReport)window.portalReport("suppressed-catch",e&&e.message||String(e),e&&e.stack,"warning");else console.warn("Suppressed portal error",e)}}
   await new Promise(r=>setTimeout(r,600*(i+1)))}
  LEVEL_ERR=true;drawPill();return 0}
 const user={async canEdit(){return(await myLevel())>=2},async can(){return(await myLevel())>=1},async me(){return{id:S?S.email:""}}};
@@ -371,7 +372,7 @@ const downloads={async save({filename,data}){const a=document.createElement("a")
 async function pushCall(action,body={},withAuth=false){
  const h={apikey:KEY,"Content-Type":"application/json"};
  if(withAuth){const t=await token();if(t)h.Authorization="Bearer "+t}
- const r=await fetch(API+"/functions/v1/push",{method:"POST",headers:h,body:JSON.stringify({action,...body})});
+ const r=await fetchWithTimeout(API+"/functions/v1/push",{method:"POST",headers:h,body:JSON.stringify({action,...body})});
  const j=await r.json().catch(()=>({}));
  if(!r.ok)throw new Error(j.error||("Push request failed ("+r.status+")"));
  return j
@@ -379,7 +380,7 @@ async function pushCall(action,body={},withAuth=false){
 const svc={db:{doc,collection:c=>col(c),rpc:(fn,a)=>rest("POST","",a||{},null,fn)},user,downloads,push:{call:pushCall}};
 /* ---- staff login (button at bottom right) ---- */
 async function signIn(email,pw){adopt(await authCall("token?grant_type=password",{email:String(email).trim(),password:pw}))}
-async function signOut(){const t=S&&S.access_token;try{if(t)await authCall("logout",{},t)}catch(e){}S=null;LV=null;saveS();location.reload()}
+async function signOut(){const t=S&&S.access_token;try{if(t)await authCall("logout",{},t)}catch(e){if(window.portalReport)window.portalReport("suppressed-catch",e&&e.message||String(e),e&&e.stack,"warning");else console.warn("Suppressed portal error",e)}S=null;LV=null;saveS();location.reload()}
 const INP="width:100%;padding:9px;border:1px solid #cbd5e1;border-radius:8px;box-sizing:border-box;font:inherit",LB="display:block;font-size:13px;margin-top:10px",BTN="padding:8px 14px;border:1px solid #cbd5e1;background:#fff;border-radius:8px;font:inherit;cursor:pointer",PRI="padding:8px 14px;border:0;background:#1c4e9f;color:#fff;border-radius:8px;font:inherit;cursor:pointer";
 const ERR='<div id="tspdc-er" role="alert" style="color:#b91c1c;font-size:13px;min-height:18px;margin-top:8px"></div>';
 const BTNS=(ok)=>'<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:6px"><button type="button" id="tspdc-cx" style="'+BTN+'">Cancel</button><button type="submit" id="tspdc-go" style="'+PRI+'">'+ok+'</button></div>';
@@ -418,7 +419,7 @@ function stepCode(fid){
  wire(w,"Verify",async()=>{await verify(fid,w.querySelector("#tspdc-cd").value);location.reload()})}
 async function stepEnroll(old){
  const t=await token();if(!t)throw new Error("Session expired. Sign in again.");
- for(const f of old){try{await gotrue("DELETE","factors/"+f.id,null,t)}catch(e){}}
+ for(const f of old){try{await gotrue("DELETE","factors/"+f.id,null,t)}catch(e){if(window.portalReport)window.portalReport("suppressed-catch",e&&e.message||String(e),e&&e.stack,"warning");else console.warn("Suppressed portal error",e)}}
  const en=await gotrue("POST","factors",{factor_type:"totp",friendly_name:"TSPDC "+Date.now(),issuer:"TSPDC Portal"},t);
  const w=modal();
  w.innerHTML=card('<h3 style="margin:0 0 4px">Set up 2-step verification</h3><p style="margin:0;color:#475569;font-size:13px">1. Install Google Authenticator, Microsoft Authenticator or Authy on your phone.<br>2. Scan this code, or type the key below into the app.<br>3. Enter the 6-digit code the app shows.</p><div style="text-align:center;margin:10px 0"><img id="tspdc-qr" alt="QR code for your authenticator app" width="180" height="180" style="background:#fff"></div><div style="font-size:12px;word-break:break-all;text-align:center;color:#475569">Key: <b id="tspdc-key"></b></div>'+CODE+ERR+BTNS("Verify and finish"));
@@ -436,7 +437,7 @@ function drawPill(){
 if(document.readyState=="loading")addEventListener("DOMContentLoaded",drawPill);else drawPill();
 async function staffAdmin(body){
  const t=await token();if(!t)throw new Error("Sign in again.");
- let r;try{r=await fetch(API+"/functions/v1/staff-admin",{method:"POST",headers:{apikey:KEY,Authorization:"Bearer "+t,"Content-Type":"application/json"},body:JSON.stringify(body)})}
+ let r;try{r=await fetchWithTimeout(API+"/functions/v1/staff-admin",{method:"POST",headers:{apikey:KEY,Authorization:"Bearer "+t,"Content-Type":"application/json"},body:JSON.stringify(body)})}
  catch(e){throw new Error("No internet connection.")}
  const j=await r.json().catch(()=>({}));
  if(r.status==404)throw new Error("The login service is not set up yet. Deploy the staff-admin function in Supabase.");
@@ -447,12 +448,12 @@ async function changeMyPassword(oldPw,newPw){
  if((await myLevel())>=2)throw new Error("The administrator password can only be changed directly in the database.");
  newPw=String(newPw);if(newPw.length<8||newPw.length>72)throw new Error("New password must be 8 to 72 characters.");
  const j=await authCall("token?grant_type=password",{email:S.email,password:String(oldPw)});
- try{await authCall("logout?scope=local",{},j.access_token)}catch(e){}
+ try{await authCall("logout?scope=local",{},j.access_token)}catch(e){if(window.portalReport)window.portalReport("suppressed-catch",e&&e.message||String(e),e&&e.stack,"warning");else console.warn("Suppressed portal error",e)}
  const t=await token();if(!t)throw new Error("Session expired. Sign in again.");
  try{await gotrue("PUT","user",{password:newPw},t)}
  catch(e){if(/reauthenticat|nonce/i.test(String(e.message)))throw new Error("For safety, sign out, sign in again, then change the password.");throw e}}
 async function studentPw(body){
- let r;try{r=await fetch(API+"/functions/v1/student-pw",{method:"POST",headers:{apikey:KEY,"Content-Type":"application/json"},body:JSON.stringify(body)})}
+ let r;try{r=await fetchWithTimeout(API+"/functions/v1/student-pw",{method:"POST",headers:{apikey:KEY,"Content-Type":"application/json"},body:JSON.stringify(body)})}
  catch(e){throw new Error("No internet connection.")}
  const j=await r.json().catch(()=>({}));
  if(r.status==404)throw new Error("Password change is not set up yet. Deploy the student-pw function in Supabase.");
@@ -527,11 +528,11 @@ dbInitPromise=(async()=>{
   backendStatus="Connecting to the college database…";
   const u=await TSPDC.use("user");isAdmin=!!(u&&await u.canEdit());
   try{staff=isAdmin||!!(u&&(await u.can("data.write"))===true)}catch(e){staff=isAdmin}
-  try{WHO=(await u.me()).id||"staff"}catch(e){}
+  try{WHO=(await u.me()).id||"staff"}catch(e){if(window.portalReport)window.portalReport("suppressed-catch",e&&e.message||String(e),e&&e.stack,"warning");else console.warn("Suppressed portal error",e)}
   nav();const db=await TSPDC.use("db");
   if(!db){backendStatus="Database service unavailable. Records cannot be read or saved.";render();window.gateOk&&gateOk();return}
   DBH=db;backendStatus="Connected to the college database.";subUpdates();try{const rs=await db.doc("staff/"+WHO).get();ROLE=rs.exists?rs.data():null}catch(e){ROLE=null}
-  db.doc("config/main").onSnapshot(s=>{if(s.exists){try{const c=JSON.parse(s.data().json);if(c.v>=2){applyCfg(c);if(tab!="admin")draft=null}}catch(e){}}
+  db.doc("config/main").onSnapshot(s=>{if(s.exists){try{const c=JSON.parse(s.data().json);if(c.v>=2){applyCfg(c);if(tab!="admin")draft=null}}catch(e){if(window.portalReport)window.portalReport("suppressed-catch",e&&e.message||String(e),e&&e.stack,"warning");else console.warn("Suppressed portal error",e)}}
    if(tab!="me")renderSoon();window.gateOk&&gateOk("cfg")},e=>{backendStatus="Database listener failed. Refresh or contact the portal administrator.";console.error("TSPDC config listener:",e);render();window.gateOk&&gateOk("cfg")});
   renderSoon()
  }catch(e){backendStatus="Portal connection failed. Check the hosted environment and database permissions.";console.error("TSPDC portal initialization:",e);render();window.gateOk&&gateOk()}
@@ -657,12 +658,12 @@ const seenTs=()=>{try{return +localStorage.getItem("tspdc_seen")||0}catch(e){ret
 const mine=u=>!cur||u.course=="All"||u.course==cur.course;
 function subUpdatesBase(){DBH.collection("updates").orderBy("ts","desc").limit(60).onSnapshot(q=>{
  UPD=q.docs.map(d=>d.data());
- if(!firstSnap)q.docChanges().forEach(c=>{if(c.type=="added"){const u=c.doc.data();if(mine(u)){try{if(window.Notification&&Notification.permission=="granted")new Notification("TSPDC: "+u.title,{body:u.detail||""})}catch(e){}}}});
+ if(!firstSnap)q.docChanges().forEach(c=>{if(c.type=="added"){const u=c.doc.data();if(mine(u)){try{if(window.Notification&&Notification.permission=="granted")new Notification("TSPDC: "+u.title,{body:u.detail||""})}catch(e){if(window.portalReport)window.portalReport("suppressed-catch",e&&e.message||String(e),e&&e.stack,"warning");else console.warn("Suppressed portal error",e)}}}});
  firstSnap=false;if(tab!="me"||!cur)renderSoon();else nav();window.gateOk&&gateOk("upd")},()=>{window.gateOk&&gateOk("upd")})}
 
 
 function updatesBase(){const seen=seenTs(),f=window.uf||"all",L=UPD.filter(u=>f=="all"||mine(u));
- try{localStorage.setItem("tspdc_seen",String(Date.now()))}catch(e){}setTimeout(nav,0);
+ try{localStorage.setItem("tspdc_seen",String(Date.now()))}catch(e){if(window.portalReport)window.portalReport("suppressed-catch",e&&e.message||String(e),e&&e.stack,"warning");else console.warn("Suppressed portal error",e)}setTimeout(nav,0);
  const permission=window.Notification?Notification.permission:"unsupported";
  const permissionCard=permission==="granted"?"":permission==="denied"?`<div class="hint notification-enter"><b>Notifications are blocked by your browser.</b><div class="mu">Allow notifications for this website in your browser or device settings, then return here and tap Check permission.</div><button class="btn g" style="margin:8px 0 0" onclick="refreshNotificationPermission()">Check permission</button></div>`:permission==="default"?`<div class="hint notification-enter"><b>Stay updated with college notices.</b><div class="mu">Allow notifications to receive important updates on this device.</div><button class="btn g" style="margin:8px 0 0" onclick="enableAlerts()">Enable notifications</button></div>`:`<div class="hint">This browser does not support notifications.</div>`;
  return `<h2>Updates</h2><div class="mu">Every change to timetables, extra lectures and notices, newest first.</div>
@@ -715,7 +716,7 @@ function refreshNotificationPermission(){
 async function notificationLoginSetup(){
  if(!('Notification' in window))return;
  if(Notification.permission==='default'){
-  try{const p=await Notification.requestPermission();if(p==='granted')await enableBackgroundPush();else if(p==='denied')PUSH_MSG='Notifications are blocked. You can allow them in browser or device settings.'}catch(e){}
+  try{const p=await Notification.requestPermission();if(p==='granted')await enableBackgroundPush();else if(p==='denied')PUSH_MSG='Notifications are blocked. You can allow them in browser or device settings.'}catch(e){if(window.portalReport)window.portalReport("suppressed-catch",e&&e.message||String(e),e&&e.stack,"warning");else console.warn("Suppressed portal error",e)}
  }else if(Notification.permission==='granted'){enableBackgroundPush()}
 }
 /* admin: post and review updates, auto change log on timetable save */
@@ -777,13 +778,13 @@ const STUDENT_IDLE_MS=30*24*60*60*1000,STUDENT_MAX_SESSION_MS=30*24*60*60*1000;
 function studentSessionDb(){return new Promise((resolve,reject)=>{const q=indexedDB.open("tspdc-student-session-v1",1);q.onupgradeneeded=()=>{if(!q.result.objectStoreNames.contains("session"))q.result.createObjectStore("session",{keyPath:"id"})};q.onsuccess=()=>resolve(q.result);q.onerror=()=>reject(q.error)})}
 async function studentSessionGet(){const db=await studentSessionDb();return new Promise((resolve,reject)=>{const q=db.transaction("session","readonly").objectStore("session").get("active");q.onsuccess=()=>resolve(q.result||null);q.onerror=()=>reject(q.error)})}
 async function studentSessionPut(value){const db=await studentSessionDb();return new Promise((resolve,reject)=>{const tx=db.transaction("session","readwrite");tx.objectStore("session").put(value);tx.oncomplete=()=>resolve(true);tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error)})}
-async function studentSessionClear(){try{const db=await studentSessionDb();await new Promise((resolve,reject)=>{const tx=db.transaction("session","readwrite");tx.objectStore("session").delete("active");tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error)})}catch(e){}studentPriv=null;studentSessionRoll=""}
+async function studentSessionClear(){try{const db=await studentSessionDb();await new Promise((resolve,reject)=>{const tx=db.transaction("session","readwrite");tx.objectStore("session").delete("active");tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error)})}catch(e){if(window.portalReport)window.portalReport("suppressed-catch",e&&e.message||String(e),e&&e.stack,"warning");else console.warn("Suppressed portal error",e)}studentPriv=null;studentSessionRoll=""}
 /* FIX: browsers cap setTimeout at 2147483647 ms (~24.8 days). A 30-day delay overflows and fires at once, which logged students out right after login. We now wait in chunks and re-check the real idle time. */
 let idleStamp=Date.now();
 function startIdle(){clearTimeout(idleT);idleStamp=Date.now();const MAX_WAIT=2147483000;const tick=()=>{if(!cur)return;const left=STUDENT_IDLE_MS-(Date.now()-idleStamp);if(left<=0){logout("30-day idle timeout");return}idleT=setTimeout(tick,Math.min(left,MAX_WAIT))};idleT=setTimeout(tick,Math.min(STUDENT_IDLE_MS,MAX_WAIT))}
 function touchStudentSession(){if(!cur||!studentPriv||!studentSessionRoll)return;startIdle();const now=Date.now();if(now-lastSessionTouch<15000)return;lastSessionTouch=now;studentSessionPut({id:"active",roll:studentSessionRoll,priv:studentPriv,savedAt:(window.__studentSessionSavedAt||now),lastActive:now}).catch(()=>{STUDENT_SESSION_WARNING="Your browser could not update the 30-day session. Keep this browser data; clearing site storage may require you to log in again."})}
 ["click","keydown","touchstart"].forEach(ev=>document.addEventListener(ev,()=>{if(cur)touchStudentSession()}));
-function logout(why){if(why!=="user"){try{LOGIN_NOTE="Signed out automatically ("+(why||"unexpected caller")+"). "+String((new Error()).stack||"").split("\n").slice(2,4).join(" | ").slice(0,200);console.warn("logout()",why,new Error().stack)}catch(e){}}else LOGIN_NOTE="";cur=data=null;clearTimeout(idleT);window.__studentSessionSavedAt=0;studentSessionClear();render()}
+function logout(why){if(why!=="user"){try{LOGIN_NOTE="Signed out automatically ("+(why||"unexpected caller")+"). "+String((new Error()).stack||"").split("\n").slice(2,4).join(" | ").slice(0,200);console.warn("logout()",why,new Error().stack)}catch(e){if(window.portalReport)window.portalReport("suppressed-catch",e&&e.message||String(e),e&&e.stack,"warning");else console.warn("Suppressed portal error",e)}}else LOGIN_NOTE="";cur=data=null;clearTimeout(idleT);window.__studentSessionSavedAt=0;studentSessionClear();render()}
 async function hydrateStudent(roll,priv){const ents=(await DBH.collection("vault").where("roll","==",roll).get()).docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>a.ts-b.ts),K={};let decryptFailures=0,firstDecryptError="";
  for(const e of ents){try{const o=await openWith(priv,e);if(o.t=="j"&&!((e.module=="journals"&&e.journalKind=="practical")||(!e.module&&e.id&&e.id.includes("__j_"))))continue;if(o.t=="jh"&&!(e.module=="journals"&&e.journalKind=="hod-index"))continue;if(o.t=="jp"&&!(e.module=="journals"&&e.journalKind=="principal-index"))continue;K[o.key]=o}catch(x){decryptFailures++;if(!firstDecryptError)firstDecryptError=x&&x.name?String(x.name):"DecryptionError"}}
  const all=Object.values(K),D=x=>new Date(x+"T00:00:00"),p=all.find(o=>o.t=="p");if(!p){const e=new Error(ents.length?"Student profile could not be decrypted.":"No encrypted student records were returned.");e.code=ents.length?"PROFILE_DECRYPT_FAILED":"VAULT_EMPTY";e.decryptFailures=decryptFailures;e.vaultRows=ents.length;e.decryptError=firstDecryptError;throw e}STUDENT_DATA_WARNING=decryptFailures?decryptFailures+" encrypted record(s) could not be opened. Your profile loaded, but some sections may be incomplete. Contact the college office; do not reset your password.":"";
@@ -796,11 +797,11 @@ async function hydrateStudent(roll,priv){const ents=(await DBH.collection("vault
 }
 async function restoreStudentSession(){if(!DBH||cur)return;try{const saved=await studentSessionGet();if(!saved)return;const now=Date.now();if(!saved.priv||!saved.roll||!saved.savedAt||now-saved.savedAt>STUDENT_MAX_SESSION_MS||now-(saved.lastActive||saved.savedAt)>STUDENT_IDLE_MS){await studentSessionClear();return}
  window.__studentSessionSavedAt=saved.savedAt;await hydrateStudent(saved.roll,saved.priv);touchStudentSession()
- }catch(e){console.warn("Student session restore temporarily failed; saved session has been preserved for retry.",e);if(!cur){const code=String(e&&(e.code||e.message)||"");LOGIN_NOTE=/PROFILE_DECRYPT_FAILED|OperationError|decrypt/i.test(code)?"Your saved session could not decrypt the student profile. Contact the college office; do not reset your password yet.":"College records are temporarily unavailable. Your saved 30-day session was kept; reconnect and refresh to retry.";try{render()}catch(_){}}}}
+ }catch(e){console.warn("Student session restore temporarily failed; saved session has been preserved for retry.",e);if(!cur){const code=String(e&&(e.code||e.message)||"");LOGIN_NOTE=/PROFILE_DECRYPT_FAILED|OperationError|decrypt/i.test(code)?"Your saved session could not decrypt the student profile. Contact the college office; do not reset your password yet.":"College records are temporarily unavailable. Your saved 30-day session was kept; reconnect and refresh to retry.";try{render()}catch(_){if(window.portalReport)window.portalReport("suppressed-catch",_&&_.message||String(_),_&&_.stack,"warning");else console.warn("Suppressed portal error",_)}}}}
 async function doLogin(){const r=$v("r").trim().toUpperCase(),pw=$v("pw"),m=$("#m"),bad="Student ID or password is incorrect.";if(/[\/\\]/.test(r)||r.length>60){m.textContent=bad;return}
  if(Date.now()<lockUntil){m.textContent="Too many attempts. Wait "+Math.ceil((lockUntil-Date.now())/1000)+" seconds and try again.";return}
- if(!DBH){m.textContent="Connecting to college records…";try{if(dbInitPromise)await dbInitPromise}catch(e){}if(!DBH){m.textContent=(backendStatus&&backendStatus!=="Checking portal connection…")?backendStatus:"College records are still connecting. Please wait a moment and tap Log in again.";return}}
- let stage="account-check";STUDENT_SESSION_WARNING="";STUDENT_DATA_WARNING="";try{const ad=await DBH.doc("auth/"+r).get();if(!ad.exists||!ad.data().pub||!ad.data().salt||!ad.data().iv||!ad.data().wrapped){m.textContent=bad;return}let priv=null;if(pw){try{priv=await unlock(pw,ad.data())}catch(e){}}
+ if(!DBH){m.textContent="Connecting to college records…";try{if(dbInitPromise)await dbInitPromise}catch(e){if(window.portalReport)window.portalReport("suppressed-catch",e&&e.message||String(e),e&&e.stack,"warning");else console.warn("Suppressed portal error",e)}if(!DBH){m.textContent=(backendStatus&&backendStatus!=="Checking portal connection…")?backendStatus:"College records are still connecting. Please wait a moment and tap Log in again.";return}}
+ let stage="account-check";STUDENT_SESSION_WARNING="";STUDENT_DATA_WARNING="";try{const ad=await DBH.doc("auth/"+r).get();if(!ad.exists||!ad.data().pub||!ad.data().salt||!ad.data().iv||!ad.data().wrapped){m.textContent=bad;return}let priv=null;if(pw){try{priv=await unlock(pw,ad.data())}catch(e){if(window.portalReport)window.portalReport("suppressed-catch",e&&e.message||String(e),e&&e.stack,"warning");else console.warn("Suppressed portal error",e)}}
   if(!priv){if(++fails>=5){lockUntil=Date.now()+30000;fails=0}m.textContent=bad;return}
   fails=0;m.textContent="Unlocking your record...";stage="student-record-load";await hydrateStudent(r,priv);stage="session-save";window.__studentSessionSavedAt=Date.now();studentPriv=priv;studentSessionRoll=r;lastSessionTouch=Date.now();
   try{await studentSessionPut({id:"active",roll:r,priv:priv,savedAt:window.__studentSessionSavedAt,lastActive:Date.now()})}catch(e){console.warn("This browser cannot persist the secure student session.",e);STUDENT_SESSION_WARNING="Your browser could not save the 30-day session. Keep this browser data; clearing site storage may require you to log in again."}
@@ -897,7 +898,7 @@ function defSite(){return{
  facilities:[["Library","Book issue and a reading space. Students can see their library time and books in the portal."],["Computer labs","Practical labs used in batches (see Timetables)."],["Sports","See the Sports timetable."]],
  calendar:[],downloads:[],contact:{address:"",phone:"",email:"",hours:""}}}
 SITE=defSite();
-function subSite(){DBH.doc("site/main").onSnapshot(s=>{if(s.exists){try{SITE={...defSite(),...JSON.parse(s.data().json)}}catch(e){}}if(tab!="me"&&tab!="admin")renderSoon();window.gateOk&&gateOk("site")},()=>{window.gateOk&&gateOk("site")})}
+function subSite(){DBH.doc("site/main").onSnapshot(s=>{if(s.exists){try{SITE={...defSite(),...JSON.parse(s.data().json)}}catch(e){if(window.portalReport)window.portalReport("suppressed-catch",e&&e.message||String(e),e&&e.stack,"warning");else console.warn("Suppressed portal error",e)}}if(tab!="me"&&tab!="admin")renderSoon();window.gateOk&&gateOk("site")},()=>{window.gateOk&&gateOk("site")})}
 function subUpdates(){subUpdatesBase();subSite();subSeats()}
 const ph=(v,m)=>v&&String(v).trim()?esc(v):`<span class="mu">${m}</span>`;
 const badges=()=>`<div style="display:flex;flex-wrap:wrap;gap:8px;margin:10px 0"><span class="tag">Affiliated to University of Mumbai</span><span class="tag">Approved by Govt. of Maharashtra</span><span class="tag">Institute Code 1235</span></div>`;
@@ -1110,7 +1111,7 @@ async function rlLoad(){if(!isAdmin)return;try{STF=(await DBH.collection("staff"
 async function rlRevoke(id){if(!isAdmin||!confirm("Revoke this staff role?"))return;try{const ex=await DBH.doc("staff/"+id).get();await DBH.doc("staff/"+id).delete();await audit("role revoked",ex.exists?ex.data().name:id,ex.exists?ex.data().role:"","","roles");STF=(STF||[]).filter(s=>s.id!=id);say("Role revoked.",true)}catch(e){say("Could not revoke.")}}
 async function mfaReset(em){if(!isAdmin||!confirm("Remove the authenticator of "+em+"? They will set up 2-step verification again at their next login."))return;try{const r=await TSPDC.staffAdmin({action:"resetmfa",email:String(em).toLowerCase()});await audit("2-step reset",em,"","","roles");say(r.removed?"2-step verification reset for "+em+".":em+" had no authenticator set up.",true)}catch(e){say("Could not reset: "+e.message)}}
 async function admLoad(){if(!isAdmin)return;try{ADMS=(await TSPDC.staffAdmin({action:"admins"})).admins||[]}catch(e){ADMS=null;return say("Could not load administrators: "+e.message)}render()}
-async function admSave(){if(!isAdmin)return;const em=$v("ad_e").trim().toLowerCase(),pw=$v("ad_p");if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em))return say("Enter the administrator's email address.");if(pw&&(pw.length<8||pw.length>72))return say("Password must be 8 to 72 characters.");if(pw&&await admPwBlocked(em))return say(ADM_PW_MSG);try{await TSPDC.staffAdmin({action:"save",email:em,password:pw||undefined,admin:true});await audit("administrator added",em,"","","roles");try{ADMS=(await TSPDC.staffAdmin({action:"admins"})).admins}catch(e){}say("Saved: "+em+" is an administrator"+(pw?" with the new password.":"."),true)}catch(e){say("Could not save: "+e.message)}}
+async function admSave(){if(!isAdmin)return;const em=$v("ad_e").trim().toLowerCase(),pw=$v("ad_p");if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em))return say("Enter the administrator's email address.");if(pw&&(pw.length<8||pw.length>72))return say("Password must be 8 to 72 characters.");if(pw&&await admPwBlocked(em))return say(ADM_PW_MSG);try{await TSPDC.staffAdmin({action:"save",email:em,password:pw||undefined,admin:true});await audit("administrator added",em,"","","roles");try{ADMS=(await TSPDC.staffAdmin({action:"admins"})).admins}catch(e){if(window.portalReport)window.portalReport("suppressed-catch",e&&e.message||String(e),e&&e.stack,"warning");else console.warn("Suppressed portal error",e)}say("Saved: "+em+" is an administrator"+(pw?" with the new password.":"."),true)}catch(e){say("Could not save: "+e.message)}}
 async function admRemove(em){if(!isAdmin||!confirm("Remove administrator "+em+"? Their login will be deleted."))return;try{await TSPDC.staffAdmin({action:"remove",email:em});await audit("administrator removed",em,"","","roles");ADMS=(ADMS||[]).filter(x=>x!=em);say("Administrator removed.",true)}catch(e){say("Could not remove: "+e.message)}}
 
 async function deskSet(){if(!isAdmin)return;const pw=$v("rl_dp");if(pw.length<6)return say("Use at least 6 characters.");try{const salt=hex(16),h=await pbk(pw,salt);await DBH.doc("desk/library").set({salt,h,by:WHO,ts:Date.now()});await audit("desk password changed","library","","","library");say("Library desk password saved.",true)}catch(e){say("Could not save the password.")}}
@@ -1181,7 +1182,7 @@ const pwMsg=(id,t,ok)=>{const e=document.getElementById(id);if(e){e.textContent=
 function pwCheck(o,n,c){if(!o)return"Enter your current password.";if(n.length<PWMIN||n.length>PWMAX)return"New password must be "+PWMIN+" to "+PWMAX+" characters.";if(n!==c)return"The two new passwords do not match.";if(n===o)return"The new password must be different from the current one.";return""}
 function pwFields(p,fn){return`<h3>Change password</h3><div class="card"><label for="${p}o">Current password</label><input id="${p}o" type="password" autocomplete="current-password"><label for="${p}n">New password (${PWMIN} to ${PWMAX} characters)</label><input id="${p}n" type="password" autocomplete="new-password"><label for="${p}c">Confirm new password</label><input id="${p}c" type="password" autocomplete="new-password"><div id="${p}m" role="status" class="bad"></div><button class="btn" id="${p}b" onclick="${fn}">Change password</button></div>`}
 function pwTab(){return pwFields("cpw_","stPwChange()")+`<div class="mu">Keep your password private. If you forget it, the college office can reset it.</div>`}
-async function admPwBlocked(em){if(!ADMS){try{ADMS=(await TSPDC.staffAdmin({action:"admins"})).admins||[]}catch(e){}}em=String(em).toLowerCase();return(ADMS||[]).map(x=>String(x).toLowerCase()).includes(em)||em==String(WHO).toLowerCase()}
+async function admPwBlocked(em){if(!ADMS){try{ADMS=(await TSPDC.staffAdmin({action:"admins"})).admins||[]}catch(e){if(window.portalReport)window.portalReport("suppressed-catch",e&&e.message||String(e),e&&e.stack,"warning");else console.warn("Suppressed portal error",e)}}em=String(em).toLowerCase();return(ADMS||[]).map(x=>String(x).toLowerCase()).includes(em)||em==String(WHO).toLowerCase()}
 async function stRewrap(oldPw,newPw,a){requireSecureCrypto();const raw=await crypto.subtle.decrypt({name:"AES-GCM",iv:ub(a.iv)},await pwKey(oldPw,ub(a.salt)),ub(a.wrapped)),salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12)),w=await crypto.subtle.encrypt({name:"AES-GCM",iv},await pwKey(newPw,salt),raw);return{salt:b64(salt),iv:b64(iv),wrapped:b64(w),pub:a.pub}}
 async function stPwChange(){const b=$("#cpw_b"),o=$v("cpw_o"),n=$v("cpw_n"),c=$v("cpw_c"),e=pwCheck(o,n,c);if(!cur||!cur.roll)return;if(e)return pwMsg("cpw_m",e);
  if(Date.now()<lockUntil)return pwMsg("cpw_m","Too many attempts. Wait "+Math.ceil((lockUntil-Date.now())/1000)+" seconds and try again.");
@@ -1194,7 +1195,7 @@ async function stPwChange(){const b=$("#cpw_b"),o=$v("cpw_o"),n=$v("cpw_n"),c=$v
  }catch(x){pwMsg("cpw_m",String(x.message||x));if(b)b.disabled=false}}
 async function stfPwChange(){const b=$("#fpw_b"),o=$v("fpw_o"),n=$v("fpw_n"),c=$v("fpw_c"),e=pwCheck(o,n,c);if(isAdmin)return pwMsg("fpw_m",ADM_PW_MSG);if(e)return pwMsg("fpw_m",e);
  b.disabled=true;pwMsg("fpw_m","Please wait…",true);
- try{await TSPDC.changeMyPassword(o,n);try{await audit("password changed",WHO,"","","self")}catch(x){}
+ try{await TSPDC.changeMyPassword(o,n);try{await audit("password changed",WHO,"","","self")}catch(x){if(window.portalReport)window.portalReport("suppressed-catch",x&&x.message||String(x),x&&x.stack,"warning");else console.warn("Suppressed portal error",x)}
   ["fpw_o","fpw_n","fpw_c"].forEach(i=>{const el=document.getElementById(i);if(el)el.value=""});pwMsg("fpw_m","Password changed. Use the new password next time you sign in.",true)}
  catch(x){pwMsg("fpw_m",/invalid login|invalid_credentials/i.test(String(x.message))?"Current password is wrong.":String(x.message||x))}
  finally{if(b)b.disabled=false}}
@@ -1246,12 +1247,12 @@ async function libraryCatalogueSave(){
  if(!Number.isInteger(total)||total<1||total>5000){CAT.msg="Total copies must be a whole number between 1 and 5000.";CAT.ok=false;return render()}
  if(cover&&!/^https:\/\/[^\s]+$/i.test(cover)){CAT.msg="Book cover URL must start with https://.";CAT.ok=false;return render()}
  const id=CAT.editId||("BK"+Date.now().toString(36)+Math.random().toString(36).slice(2,10)),editing=!!CAT.editId,item={title,author:String(d.author||"").trim(),subject:String(d.subject||"").trim(),isbn:String(d.isbn||"").trim(),publisher:String(d.publisher||"").trim(),edition:String(d.edition||"").trim(),shelf:String(d.shelf||"").trim(),totalCopies:total,coverUrl:cover};
- try{await DBH.doc("library_catalogue/"+id).set(item);await audit(editing?"library catalogue book updated":"library catalogue book added",title,editing?"existing book":"",total+" copies","library");libraryCatalogueResetForm();CAT.msg=editing?"Book details updated.":"Book added to the catalogue.";CAT.ok=true;CAT.loaded=false;CAT.bookReady=false;CAT.stockReady=false;CAT.loading=false;CAT.subs.forEach(u=>{try{u()}catch(e){}});CAT.subs=[];catalogueWatch();render()}
+ try{await DBH.doc("library_catalogue/"+id).set(item);await audit(editing?"library catalogue book updated":"library catalogue book added",title,editing?"existing book":"",total+" copies","library");libraryCatalogueResetForm();CAT.msg=editing?"Book details updated.":"Book added to the catalogue.";CAT.ok=true;CAT.loaded=false;CAT.bookReady=false;CAT.stockReady=false;CAT.loading=false;CAT.subs.forEach(u=>{try{u()}catch(e){if(window.portalReport)window.portalReport("suppressed-catch",e&&e.message||String(e),e&&e.stack,"warning");else console.warn("Suppressed portal error",e)}});CAT.subs=[];catalogueWatch();render()}
  catch(e){const m=String(e&&e.message||"");CAT.msg=m.includes("LIBRARY_TOTAL_CANNOT_BE_BELOW_ISSUED")?"Total copies cannot be lower than the number of books currently issued.":m.includes("LIBRARY_PERMISSION_DENIED")?"Only the administrator or an authorized librarian can change the catalogue.":"Could not save this book. Check the details and your library permissions.";CAT.ok=false;render()}
 }
 async function libraryCatalogueDelete(id){
  if(!can("lib")||(!isAdmin&&!DESK_OK))return;const b=(CAT.books||[]).find(x=>x.id===id);if(!b)return;if(!confirm('Delete "'+b.title+'" from the library catalogue?'))return;
- try{await DBH.doc("library_catalogue/"+id).delete();await audit("library catalogue book deleted",b.title,"catalogue book","deleted","library");CAT.msg="Book removed from the catalogue.";CAT.ok=true;CAT.loaded=false;CAT.bookReady=false;CAT.stockReady=false;CAT.loading=false;CAT.subs.forEach(u=>{try{u()}catch(e){}});CAT.subs=[];catalogueWatch();render()}
+ try{await DBH.doc("library_catalogue/"+id).delete();await audit("library catalogue book deleted",b.title,"catalogue book","deleted","library");CAT.msg="Book removed from the catalogue.";CAT.ok=true;CAT.loaded=false;CAT.bookReady=false;CAT.stockReady=false;CAT.loading=false;CAT.subs.forEach(u=>{try{u()}catch(e){if(window.portalReport)window.portalReport("suppressed-catch",e&&e.message||String(e),e&&e.stack,"warning");else console.warn("Suppressed portal error",e)}});CAT.subs=[];catalogueWatch();render()}
  catch(e){const m=String(e&&e.message||"");CAT.msg=m.includes("LIBRARY_BOOK_HAS_ISSUED_COPIES")?"This book cannot be deleted while any copies are issued. Record the returns first.":"Could not delete this book. Check the connection and permissions.";CAT.ok=false;render()}
 }
 function libraryCatalogueDeskHtml(){
@@ -1375,7 +1376,7 @@ function tspdcRestoreFormAfterError(root,snapshot){
     else el.value=v.value;
    }else if(el.type==="checkbox"||el.type==="radio")el.checked=v.checked;
    else el.value=v.value;
-  }catch(e){}
+  }catch(e){if(window.portalReport)window.portalReport("suppressed-catch",e&&e.message||String(e),e&&e.stack,"warning");else console.warn("Suppressed portal error",e)}
  });
  const msg=Array.from(root.querySelectorAll(".bad,[role=alert],.form-error")).map(function(el){return String(el.textContent||"")}).join(" ");
  const rules=[
@@ -1399,7 +1400,7 @@ function tspdcRestoreFormAfterError(root,snapshot){
 }
 var _aid=0;const a11y=()=>{document.querySelectorAll("label:not([for])").forEach(l=>{const n=l.nextElementSibling;if(n&&/^(INPUT|SELECT|TEXTAREA)$/.test(n.tagName)){if(!n.id)n.id="a"+(++_aid);l.setAttribute("for",n.id)}})};
 window.renderSoon=(()=>{let t=0,n=0;const run=()=>{const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA)$/.test(a.tagName)&&!/^(checkbox|radio|button|submit)$/.test(a.type||"")&&a.closest&&a.closest("#app")&&n<20){n++;t=setTimeout(run,1500);return}n=0;t=0;RND_SOFT=1;render()};return()=>{if(t)return;t=setTimeout(run,200)}})();
-{const r0=render;window.renderWithFormRestore=function(){const nv=document.getElementById("nav"),ap=document.getElementById("app"),pt=tab,nl=nv?nv.scrollLeft:0,ss=ap?[...ap.querySelectorAll(".sub,.scroll")].map(e=>e.scrollLeft):[],formSnapshot=tspdcFormSnapshot(ap);r0.apply(this,arguments);a11y();try{const ap2=document.getElementById("app");if(typeof smsg!=="undefined"&&smsg==="Loading…"&&ap2&&!ap2.querySelector(".skel-card")){const sk=document.createElement("div");sk.className="skel-card tspdc-global-skeleton";sk.setAttribute("role","status");sk.setAttribute("aria-label","Loading data");sk.innerHTML='<div class="skel-line wide"></div><div class="skel-line mid"></div><div class="skel-row"><div class="skel-block"></div><div class="skel-block"></div><div class="skel-block"></div></div><div class="skel-line short"></div>';ap2.insertBefore(sk,ap2.firstChild)}else if(ap2){const sk=ap2.querySelector(".tspdc-global-skeleton");if(sk)sk.remove()}if(tspdcHasValidationError(ap2))tspdcRestoreFormAfterError(ap2,formSnapshot);const nv2=document.getElementById("nav");if(nv2)nv2.scrollLeft=nl;if(tab===pt){const l=document.getElementById("app")?[...document.getElementById("app").querySelectorAll(".sub,.scroll")]:[];if(l.length===ss.length)l.forEach((e,i)=>{e.scrollLeft=ss[i]})}}catch(e){}}}
+{const r0=render;window.renderWithFormRestore=function(){const nv=document.getElementById("nav"),ap=document.getElementById("app"),pt=tab,nl=nv?nv.scrollLeft:0,ss=ap?[...ap.querySelectorAll(".sub,.scroll")].map(e=>e.scrollLeft):[],formSnapshot=tspdcFormSnapshot(ap);r0.apply(this,arguments);a11y();try{const ap2=document.getElementById("app");if(typeof smsg!=="undefined"&&smsg==="Loading…"&&ap2&&!ap2.querySelector(".skel-card")){const sk=document.createElement("div");sk.className="skel-card tspdc-global-skeleton";sk.setAttribute("role","status");sk.setAttribute("aria-label","Loading data");sk.innerHTML='<div class="skel-line wide"></div><div class="skel-line mid"></div><div class="skel-row"><div class="skel-block"></div><div class="skel-block"></div><div class="skel-block"></div></div><div class="skel-line short"></div>';ap2.insertBefore(sk,ap2.firstChild)}else if(ap2){const sk=ap2.querySelector(".tspdc-global-skeleton");if(sk)sk.remove()}if(tspdcHasValidationError(ap2))tspdcRestoreFormAfterError(ap2,formSnapshot);const nv2=document.getElementById("nav");if(nv2)nv2.scrollLeft=nl;if(tab===pt){const l=document.getElementById("app")?[...document.getElementById("app").querySelectorAll(".sub,.scroll")]:[];if(l.length===ss.length)l.forEach((e,i)=>{e.scrollLeft=ss[i]})}}catch(e){if(window.portalReport)window.portalReport("suppressed-catch",e&&e.message||String(e),e&&e.stack,"warning");else console.warn("Suppressed portal error",e)}}}
 /* ===== Admin students: add courses here, change a student's course or name ===== */
 const amsgSet=(t,ok)=>{amsg=t;amsgOk=!!ok;render()};
 function adminSt(){return adminStBase().replace("<h3>Add many at once</h3>",`<h3>Add a course</h3><div class="card"><div class="mu">A course must exist before students can be added to it. Courses now: ${Object.keys(COURSES).map(esc).join(", ")||"none"}.</div><label for="nc2">Course name</label><input id="nc2" placeholder="for example BSc IT"><label for="ns2">Subjects (comma separated)</label><input id="ns2"><button class="btn g" onclick="stAddCourse()">Add course</button></div><h3>Change a student's course or name</h3><div class="card"><label for="ec_r">Student ID</label><input id="ec_r"><label for="ec_n">New name (leave blank to keep)</label><input id="ec_n"><label for="ec_c">Course</label><select id="ec_c">${copts()}</select><button class="btn g" onclick="stEdit()">Save change</button><div class="mu">Attendance moves to the new course. Library, fees, results and journals stay with the student. The password does not change. The student sees the change after logging in again.</div></div><h3>Add many at once</h3>`)}
@@ -1431,7 +1432,7 @@ const seatClock=ts=>{const d=new Date(ts);return ft(d.getHours()*60+d.getMinutes
 const seatOcc=()=>SEAT.day===today()?SEAT.occ:0;
 const seatCol=p=>p>=30?"var(--ok)":p>=10?"var(--wn)":"var(--rd)";
 const seatAuth=()=>!!(cur||staff||isAdmin);
-function seatStop(){if(SEAT.un){SEAT.un.forEach(f=>{try{f()}catch(e){}});SEAT.un=null;SEAT.sub=false;SEAT.total=null;SEAT.occ=0;SEAT.ent=null}}
+function seatStop(){if(SEAT.un){SEAT.un.forEach(f=>{try{f()}catch(e){if(window.portalReport)window.portalReport("suppressed-catch",e&&e.message||String(e),e&&e.stack,"warning");else console.warn("Suppressed portal error",e)}});SEAT.un=null;SEAT.sub=false;SEAT.total=null;SEAT.occ=0;SEAT.ent=null}}
 function seatHtml(){
  if(!seatAuth()){seatStop();return""}
  if(!SEAT.sub&&DBH)setTimeout(subSeats,0);
@@ -1493,7 +1494,7 @@ async function seatIn(){
    }
   }
   if(!x||x.ok!==true){
-   try{await seatSync()}catch(_){}
+   try{await seatSync()}catch(_){if(window.portalReport)window.portalReport("suppressed-catch",_&&_.message||String(_),_&&_.stack,"warning");else console.warn("Suppressed portal error",_)}
    const c=x&&x.code,nm=(x&&x.name)||r;
    if(c==="NO_STUDENT")return seatSay("No student with that ID. Only students created by the administrator can be added.");
    if(c==="ALREADY_INSIDE")return seatSay(nm+" is already inside"+(x.inn!=null?" since "+ft(x.inn):"")+". Mark the exit first, or check the ID.");
@@ -1502,7 +1503,7 @@ async function seatIn(){
    if(c==="CLOSED")return seatSay("The library is closed. New entries stop at "+(x.closingTime||SEAT.closingTime||"the configured closing time")+" "+(x.closingPeriod||SEAT.closingPeriod||"PM")+".");
    if(c==="NOT_CONFIGURED")return seatSay("Library seat capacity has not been configured. Ask the administrator to set the total seats before recording entries.");
    return seatSay("Could not record the entry.")}
-  try{await seatSync()}catch(_){}
+  try{await seatSync()}catch(_){if(window.portalReport)window.portalReport("suppressed-catch",_&&_.message||String(_),_&&_.stack,"warning");else console.warn("Suppressed portal error",_)}
   const e=x.entry||{},T=parseInt(x.total)||0,av=Math.max(0,T-(parseInt(x.occ)||0));
   seatSay("Entry recorded: "+(e.name||r)+" at "+ft(e.inn)+"."+(T?(av?" Seats available now: "+av+".":" The library is now full."):""),true)
  }catch(x){
@@ -1548,7 +1549,7 @@ async function seatFix(r,i){
  SEAT.busy=true;
  try{
   try{await seatVisit(e,mins,"s"+(e.ts||0)+"_"+e.roll)}catch(x){if(String(x&&x.message)!=="no login")throw x}
-  try{await DBH.doc("seatlog/"+r).delete()}catch(x){}
+  try{await DBH.doc("seatlog/"+r).delete()}catch(x){if(window.portalReport)window.portalReport("suppressed-catch",x&&x.message||String(x),x&&x.stack,"warning");else console.warn("Suppressed portal error",x)}
   await seatSync();await audit("earlier-day visit closed",(e.name||r)+" "+e.date,"",o,"library");
   seatSay("Saved: "+(e.name||r)+", "+e.date+", "+mins+" min added to library hours.",true)
  }catch(x){seatSay("Could not save the visit. It stays in the list; try again.")}
@@ -1606,7 +1607,7 @@ function up(){if(!down)return;down=0;if(pend){clearTimeout(tm);tm=setTimeout(flu
 document.addEventListener("pointerdown",function(e){var t=e.target;if(t&&t.closest&&t.closest("button,.tile,[onclick]"))down=Date.now()},true);
 ["pointerup","pointercancel","touchend","touchcancel","mouseup","dragend"].forEach(function(n){document.addEventListener(n,up,true)});
 window.addEventListener("blur",up);
-}catch(e){}})();
+}catch(e){if(window.portalReport)window.portalReport("suppressed-catch",e&&e.message||String(e),e&&e.stack,"warning");else console.warn("Suppressed portal error",e)}})();
 </script>
 <script>
 if ("serviceWorker" in navigator) {
@@ -1678,12 +1679,13 @@ async function adminRestoreBackup(path){
  function report(source,message,stack,severity){
   const now=Date.now();if(now-last<8000)return;last=now;
   try{
-   fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json","apikey":"sb_publishable_hgAymqe5ILW73fjK6v0CIQ_P74FGyJY"},
+   fetchWithTimeout(endpoint,{method:"POST",headers:{"Content-Type":"application/json","apikey":"sb_publishable_hgAymqe5ILW73fjK6v0CIQ_P74FGyJY"},
     body:JSON.stringify({action:"report",source,message:String(message||"Unknown browser error").slice(0,1200),
      stack:String(stack||"").slice(0,3000),route:location.pathname,severity:severity||"error"}),keepalive:true
    }).catch(()=>{});
-  }catch(_){}
+  }catch(_){if(window.portalReport)window.portalReport("suppressed-catch",_&&_.message||String(_),_&&_.stack,"warning");else console.warn("Suppressed portal error",_)}
  }
+ window.portalReport=report;
  window.addEventListener("error",e=>report("window.error",e.message,e.error&&e.error.stack));
  window.addEventListener("unhandledrejection",e=>{
   const x=e.reason;report("unhandledrejection",x&&x.message||String(x),x&&x.stack);
