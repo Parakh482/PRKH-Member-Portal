@@ -13,16 +13,16 @@ test("deduplication removed the reported triple-overrides", () => {
 });
 
 test("empty catch blocks are not silently swallowed", () => {
-  assert.equal((html.match(/catch\\s*\\([^)]*\\)\\s*\\{\\s*\\}/g) || []).length, 0);
+  assert.equal((html.match(/catch\s*\([^)]*\)\s*\{\s*\}/g) || []).length, 0);
 });
 
 test("network requests use an abortable timeout wrapper", () => {
-  assert.match(html, /new AbortController\\(\\)/);
+  assert.match(html, /new AbortController\(\)/);
   assert.match(html, /fetchWithTimeout/);
 });
 
 test("browser error reporting is exposed for catch handlers", () => {
-  assert.match(html, /window\\.portalReport=report/);
+  assert.match(html, /window\.portalReport=report/);
   assert.match(html, /suppressed-catch/);
 });
 
@@ -35,7 +35,7 @@ test("security headers include clickjacking and MIME protections", () => {
 });
 
 test("all image elements have alt text", () => {
-  const images = [...html.matchAll(/<img\\b[^>]*>/gi)].map(m => m[0]);
+  const images = [...html.matchAll(/<img\b[^>]*>/gi)].map(m => m[0]);
   assert.ok(images.length > 0);
-  for (const img of images) assert.match(img, /\\balt\\s*=/i, "image missing alt attribute");
+  for (const img of images) assert.match(img, /\balt\s*=/i, "image missing alt attribute");
 });
