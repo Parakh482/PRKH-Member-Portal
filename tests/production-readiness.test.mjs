@@ -25,7 +25,7 @@ test("browser error reporting is exposed, redacted, and rate-limited per source"
   assert.match(html, /lastBySource=new Map\(\)/);
   assert.match(html, /Bearer \[redacted\]/);
   assert.match(html, /Portal monitoring unavailable/);
-  for (const source of ["admin-list-refresh", "admin-list-load", "audit-password-change", "library-seat-sync", "library-seatlog-cleanup"]) {
+  for (const source of ["admin-list-refresh", "admin-list-load", "audit-password-change", "library-seat-sync", "library-seatlog-cleanup", "database-initialization", "student-password-unlock", "student-session-persist", "student-login-failed", "auth-token-refresh"]) {
     assert.ok(html.includes(source), "missing reporting source: " + source);
   }
 });
