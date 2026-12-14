@@ -3,7 +3,7 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: [hardening/production-readiness]
+    branches: [hardening/production-readiness-v2]
 permissions:
   contents: read
 jobs:
