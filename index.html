@@ -378,7 +378,7 @@ async function pushCall(action,body={},withAuth=false){
 }
 const svc={db:{doc,collection:c=>col(c),rpc:(fn,a)=>rest("POST","",a||{},null,fn)},user,downloads,push:{call:pushCall}};
 /* ---- staff login (button at bottom right) ---- */
-async function signIn(email,pw){if(window.__tspdcHasStudentSession&&await window.__tspdcHasStudentSession())throw new Error("A student account is already logged in on this browser. Log out of the student account first, then sign in as staff.");adopt(await authCall("token?grant_type=password",{email:String(email).trim(),password:pw}))}
+async function signIn(email,pw){if(S&&S.access_token)throw new Error("A staff account is already logged in on this browser. Sign out of that account first, then sign in with another staff account.");if(window.__tspdcHasStudentSession&&await window.__tspdcHasStudentSession())throw new Error("A student account is already logged in on this browser. Log out of the student account first, then sign in as staff.");adopt(await authCall("token?grant_type=password",{email:String(email).trim(),password:pw}))}
 async function signOut(){const t=S&&S.access_token;try{if(t)await authCall("logout",{},t)}catch(e){}S=null;LV=null;saveS();location.reload()}
 const INP="width:100%;padding:9px;border:1px solid #cbd5e1;border-radius:8px;box-sizing:border-box;font:inherit",LB="display:block;font-size:13px;margin-top:10px",BTN="padding:8px 14px;border:1px solid #cbd5e1;background:#fff;border-radius:8px;font:inherit;cursor:pointer",PRI="padding:8px 14px;border:0;background:#1c4e9f;color:#fff;border-radius:8px;font:inherit;cursor:pointer";
 const ERR='<div id="tspdc-er" role="alert" style="color:#b91c1c;font-size:13px;min-height:18px;margin-top:8px"></div>';
