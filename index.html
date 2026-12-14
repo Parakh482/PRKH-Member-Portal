@@ -1111,7 +1111,7 @@ async function rlLoad(){if(!isAdmin)return;try{STF=(await DBH.collection("staff"
 async function rlRevoke(id){if(!isAdmin||!confirm("Revoke this staff role?"))return;try{const ex=await DBH.doc("staff/"+id).get();await DBH.doc("staff/"+id).delete();await audit("role revoked",ex.exists?ex.data().name:id,ex.exists?ex.data().role:"","","roles");STF=(STF||[]).filter(s=>s.id!=id);say("Role revoked.",true)}catch(e){say("Could not revoke.")}}
 async function mfaReset(em){if(!isAdmin||!confirm("Remove the authenticator of "+em+"? They will set up 2-step verification again at their next login."))return;try{const r=await TSPDC.staffAdmin({action:"resetmfa",email:String(em).toLowerCase()});await audit("2-step reset",em,"","","roles");say(r.removed?"2-step verification reset for "+em+".":em+" had no authenticator set up.",true)}catch(e){say("Could not reset: "+e.message)}}
 async function admLoad(){if(!isAdmin)return;try{ADMS=(await TSPDC.staffAdmin({action:"admins"})).admins||[]}catch(e){ADMS=null;return say("Could not load administrators: "+e.message)}render()}
-async function admSave(){if(!isAdmin)return;const em=$v("ad_e").trim().toLowerCase(),pw=$v("ad_p");if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em))return say("Enter the administrator's email address.");if(pw&&(pw.length<8||pw.length>72))return say("Password must be 8 to 72 characters.");if(pw&&await admPwBlocked(em))return say(ADM_PW_MSG);try{await TSPDC.staffAdmin({action:"save",email:em,password:pw||undefined,admin:true});await audit("administrator added",em,"","","roles");try{ADMS=(await TSPDC.staffAdmin({action:"admins"})).admins}catch(e){if(window.portalReport)window.portalReport("suppressed-catch",e&&e.message||String(e),e&&e.stack,"warning");else console.warn("Suppressed portal error",e)}say("Saved: "+em+" is an administrator"+(pw?" with the new password.":"."),true)}catch(e){say("Could not save: "+e.message)}}
+async function admSave(){if(!isAdmin)return;const em=$v("ad_e").trim().toLowerCase(),pw=$v("ad_p");if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em))return say("Enter the administrator's email address.");if(pw&&(pw.length<8||pw.length>72))return say("Password must be 8 to 72 characters.");if(pw&&await admPwBlocked(em))return say(ADM_PW_MSG);try{await TSPDC.staffAdmin({action:"save",email:em,password:pw||undefined,admin:true});await audit("administrator added",em,"","","roles");try{ADMS=(await TSPDC.staffAdmin({action:"admins"})).admins}catch(e){if(window.portalReport)window.portalReport("admin-list-refresh",e&&e.message||String(e),e&&e.stack,"warning");else console.warn("Suppressed portal error",e)}say("Saved: "+em+" is an administrator"+(pw?" with the new password.":"."),true)}catch(e){say("Could not save: "+e.message)}}
 async function admRemove(em){if(!isAdmin||!confirm("Remove administrator "+em+"? Their login will be deleted."))return;try{await TSPDC.staffAdmin({action:"remove",email:em});await audit("administrator removed",em,"","","roles");ADMS=(ADMS||[]).filter(x=>x!=em);say("Administrator removed.",true)}catch(e){say("Could not remove: "+e.message)}}
 
 async function deskSet(){if(!isAdmin)return;const pw=$v("rl_dp");if(pw.length<6)return say("Use at least 6 characters.");try{const salt=hex(16),h=await pbk(pw,salt);await DBH.doc("desk/library").set({salt,h,by:WHO,ts:Date.now()});await audit("desk password changed","library","","","library");say("Library desk password saved.",true)}catch(e){say("Could not save the password.")}}
@@ -1182,7 +1182,7 @@ const pwMsg=(id,t,ok)=>{const e=document.getElementById(id);if(e){e.textContent=
 function pwCheck(o,n,c){if(!o)return"Enter your current password.";if(n.length<PWMIN||n.length>PWMAX)return"New password must be "+PWMIN+" to "+PWMAX+" characters.";if(n!==c)return"The two new passwords do not match.";if(n===o)return"The new password must be different from the current one.";return""}
 function pwFields(p,fn){return`<h3>Change password</h3><div class="card"><label for="${p}o">Current password</label><input id="${p}o" type="password" autocomplete="current-password"><label for="${p}n">New password (${PWMIN} to ${PWMAX} characters)</label><input id="${p}n" type="password" autocomplete="new-password"><label for="${p}c">Confirm new password</label><input id="${p}c" type="password" autocomplete="new-password"><div id="${p}m" role="status" class="bad"></div><button class="btn" id="${p}b" onclick="${fn}">Change password</button></div>`}
 function pwTab(){return pwFields("cpw_","stPwChange()")+`<div class="mu">Keep your password private. If you forget it, the college office can reset it.</div>`}
-async function admPwBlocked(em){if(!ADMS){try{ADMS=(await TSPDC.staffAdmin({action:"admins"})).admins||[]}catch(e){if(window.portalReport)window.portalReport("suppressed-catch",e&&e.message||String(e),e&&e.stack,"warning");else console.warn("Suppressed portal error",e)}}em=String(em).toLowerCase();return(ADMS||[]).map(x=>String(x).toLowerCase()).includes(em)||em==String(WHO).toLowerCase()}
+async function admPwBlocked(em){if(!ADMS){try{ADMS=(await TSPDC.staffAdmin({action:"admins"})).admins||[]}catch(e){if(window.portalReport)window.portalReport("admin-list-load",e&&e.message||String(e),e&&e.stack,"warning");else console.warn("Suppressed portal error",e)}}em=String(em).toLowerCase();return(ADMS||[]).map(x=>String(x).toLowerCase()).includes(em)||em==String(WHO).toLowerCase()}
 async function stRewrap(oldPw,newPw,a){requireSecureCrypto();const raw=await crypto.subtle.decrypt({name:"AES-GCM",iv:ub(a.iv)},await pwKey(oldPw,ub(a.salt)),ub(a.wrapped)),salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12)),w=await crypto.subtle.encrypt({name:"AES-GCM",iv},await pwKey(newPw,salt),raw);return{salt:b64(salt),iv:b64(iv),wrapped:b64(w),pub:a.pub}}
 async function stPwChange(){const b=$("#cpw_b"),o=$v("cpw_o"),n=$v("cpw_n"),c=$v("cpw_c"),e=pwCheck(o,n,c);if(!cur||!cur.roll)return;if(e)return pwMsg("cpw_m",e);
  if(Date.now()<lockUntil)return pwMsg("cpw_m","Too many attempts. Wait "+Math.ceil((lockUntil-Date.now())/1000)+" seconds and try again.");
@@ -1195,7 +1195,7 @@ async function stPwChange(){const b=$("#cpw_b"),o=$v("cpw_o"),n=$v("cpw_n"),c=$v
  }catch(x){pwMsg("cpw_m",String(x.message||x));if(b)b.disabled=false}}
 async function stfPwChange(){const b=$("#fpw_b"),o=$v("fpw_o"),n=$v("fpw_n"),c=$v("fpw_c"),e=pwCheck(o,n,c);if(isAdmin)return pwMsg("fpw_m",ADM_PW_MSG);if(e)return pwMsg("fpw_m",e);
  b.disabled=true;pwMsg("fpw_m","Please wait…",true);
- try{await TSPDC.changeMyPassword(o,n);try{await audit("password changed",WHO,"","","self")}catch(x){if(window.portalReport)window.portalReport("suppressed-catch",x&&x.message||String(x),x&&x.stack,"warning");else console.warn("Suppressed portal error",x)}
+ try{await TSPDC.changeMyPassword(o,n);try{await audit("password changed",WHO,"","","self")}catch(x){if(window.portalReport)window.portalReport("audit-password-change",x&&x.message||String(x),x&&x.stack,"warning");else console.warn("Suppressed portal error",x)}
   ["fpw_o","fpw_n","fpw_c"].forEach(i=>{const el=document.getElementById(i);if(el)el.value=""});pwMsg("fpw_m","Password changed. Use the new password next time you sign in.",true)}
  catch(x){pwMsg("fpw_m",/invalid login|invalid_credentials/i.test(String(x.message))?"Current password is wrong.":String(x.message||x))}
  finally{if(b)b.disabled=false}}
@@ -1494,7 +1494,7 @@ async function seatIn(){
    }
   }
   if(!x||x.ok!==true){
-   try{await seatSync()}catch(_){if(window.portalReport)window.portalReport("suppressed-catch",_&&_.message||String(_),_&&_.stack,"warning");else console.warn("Suppressed portal error",_)}
+   try{await seatSync()}catch(_){if(window.portalReport)window.portalReport("library-seat-sync",_&&_.message||String(_),_&&_.stack,"warning");else console.warn("Suppressed portal error",_)}
    const c=x&&x.code,nm=(x&&x.name)||r;
    if(c==="NO_STUDENT")return seatSay("No student with that ID. Only students created by the administrator can be added.");
    if(c==="ALREADY_INSIDE")return seatSay(nm+" is already inside"+(x.inn!=null?" since "+ft(x.inn):"")+". Mark the exit first, or check the ID.");
@@ -1503,7 +1503,7 @@ async function seatIn(){
    if(c==="CLOSED")return seatSay("The library is closed. New entries stop at "+(x.closingTime||SEAT.closingTime||"the configured closing time")+" "+(x.closingPeriod||SEAT.closingPeriod||"PM")+".");
    if(c==="NOT_CONFIGURED")return seatSay("Library seat capacity has not been configured. Ask the administrator to set the total seats before recording entries.");
    return seatSay("Could not record the entry.")}
-  try{await seatSync()}catch(_){if(window.portalReport)window.portalReport("suppressed-catch",_&&_.message||String(_),_&&_.stack,"warning");else console.warn("Suppressed portal error",_)}
+  try{await seatSync()}catch(_){if(window.portalReport)window.portalReport("library-seat-sync",_&&_.message||String(_),_&&_.stack,"warning");else console.warn("Suppressed portal error",_)}
   const e=x.entry||{},T=parseInt(x.total)||0,av=Math.max(0,T-(parseInt(x.occ)||0));
   seatSay("Entry recorded: "+(e.name||r)+" at "+ft(e.inn)+"."+(T?(av?" Seats available now: "+av+".":" The library is now full."):""),true)
  }catch(x){
@@ -1549,7 +1549,7 @@ async function seatFix(r,i){
  SEAT.busy=true;
  try{
   try{await seatVisit(e,mins,"s"+(e.ts||0)+"_"+e.roll)}catch(x){if(String(x&&x.message)!=="no login")throw x}
-  try{await DBH.doc("seatlog/"+r).delete()}catch(x){if(window.portalReport)window.portalReport("suppressed-catch",x&&x.message||String(x),x&&x.stack,"warning");else console.warn("Suppressed portal error",x)}
+  try{await DBH.doc("seatlog/"+r).delete()}catch(x){if(window.portalReport)window.portalReport("library-seatlog-cleanup",x&&x.message||String(x),x&&x.stack,"warning");else console.warn("Suppressed portal error",x)}
   await seatSync();await audit("earlier-day visit closed",(e.name||r)+" "+e.date,"",o,"library");
   seatSay("Saved: "+(e.name||r)+", "+e.date+", "+mins+" min added to library hours.",true)
  }catch(x){seatSay("Could not save the visit. It stays in the list; try again.")}
@@ -1675,15 +1675,23 @@ async function adminRestoreBackup(path){
 }
 (function(){
  const endpoint="https://edwrvyxrejhgafpylegu.supabase.co/functions/v1/portal-monitor";
- let last=0;
+ const lastBySource=new Map();
  function report(source,message,stack,severity){
-  const now=Date.now();if(now-last<8000)return;last=now;
+  const key=String(source||"unknown").slice(0,80),now=Date.now();
+  if(lastBySource.size>100)lastBySource.clear();
+  const previous=lastBySource.get(key)||0;if(now-previous<8000)return;lastBySource.set(key,now);
+  const scrub=value=>String(value??"").replace(/\bBearer\s+[A-Za-z0-9._~+\/-]+=*/gi,"Bearer [redacted]")
+   .replace(/\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b/g,"[jwt]")
+   .replace(/(authorization|access_token|refresh_token|id_token|password|passwd|secret|api[_-]?key)\s*[:=]\s*["']?[^&\s,"'}]+/gi,"$1=[redacted]")
+   .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi,"[email]")
+   .replace(/\b\d{10}\b/g,"[phone]");
   try{
    fetchWithTimeout(endpoint,{method:"POST",headers:{"Content-Type":"application/json","apikey":"sb_publishable_hgAymqe5ILW73fjK6v0CIQ_P74FGyJY"},
-    body:JSON.stringify({action:"report",source,message:String(message||"Unknown browser error").slice(0,1200),
-     stack:String(stack||"").slice(0,3000),route:location.pathname,severity:severity||"error"}),keepalive:true
-   }).catch(()=>{});
-  }catch(_){if(window.portalReport)window.portalReport("suppressed-catch",_&&_.message||String(_),_&&_.stack,"warning");else console.warn("Suppressed portal error",_)}
+    body:JSON.stringify({action:"report",source:key,message:scrub(message||"Unknown browser error").slice(0,1000),
+     stack:scrub(stack||"").slice(0,2000),route:location.pathname,severity:severity||"error"}),keepalive:true
+   }).then(response=>{if(!response.ok&&response.status!==429)console.warn("Portal monitoring returned HTTP",response.status)})
+    .catch(error=>console.warn("Portal monitoring unavailable:",error&&error.message||String(error)));
+  }catch(error){console.warn("Portal monitoring unavailable:",error&&error.message||String(error))}
  }
  window.portalReport=report;
  window.addEventListener("error",e=>report("window.error",e.message,e.error&&e.error.stack));
