@@ -12,7 +12,7 @@
 /* One clean page-open: nav + content stay hidden (spinner) until the first data (config, site text, notices) has arrived, then appear ONCE. Safety net: shows by itself after 3s. */
 (function(){var H=document.documentElement,need={cfg:1,site:1,upd:1},open=0,tm;
 H.classList.add("gate");
-function reveal(){try{RND_SOFT=1;render()}catch(e){}
+function reveal(){try{RND_SOFT=1;render()}catch(e){if(window.portalReport)window.portalReport("suppressed-catch",e&&e.message||String(e),e&&e.stack,"warning");else console.warn("Suppressed portal error",e)}
  var b=document.body;b.classList.add("boot");H.classList.remove("gate");
  setTimeout(function(){b.classList.remove("boot")},900)}
 function show(){if(open)return;open=1;clearTimeout(tm);
@@ -275,13 +275,14 @@ html.gate #tspdc-pill{visibility:hidden;animation:gSafeVis 0s 4s forwards}
 const API="https://edwrvyxrejhgafpylegu.supabase.co",KEY="sb_publishable_hgAymqe5ILW73fjK6v0CIQ_P74FGyJY",T="tspdc_docs",SK="tspdc_sb_session",POLL=15000;
 const enc=encodeURIComponent,copy=v=>JSON.parse(JSON.stringify(v));
 const perm=m=>Object.assign(new Error(m),{code:"permission-denied"});
+const fetchWithTimeout=(url,options={})=>{const controller=new AbortController(),timer=setTimeout(()=>controller.abort(new DOMException("Network request timed out","TimeoutError")),15000);return fetch(url,{...options,signal:controller.signal}).finally(()=>clearTimeout(timer))};
 let S=null;try{S=JSON.parse(localStorage.getItem(SK)||"null")}catch(e){S=null}
 let LV=null;
-const saveS=()=>{try{S?localStorage.setItem(SK,JSON.stringify(S)):localStorage.removeItem(SK)}catch(e){}drawPill()};
+const saveS=()=>{try{S?localStorage.setItem(SK,JSON.stringify(S)):localStorage.removeItem(SK)}catch(e){if(window.portalReport)window.portalReport("suppressed-catch",e&&e.message||String(e),e&&e.stack,"warning");else console.warn("Suppressed portal error",e)}drawPill()};
 async function gotrue(method,path,body,bearer){
  const h={apikey:KEY,"Content-Type":"application/json"};if(bearer)h.Authorization="Bearer "+bearer;
- const r=await fetch(API+"/auth/v1/"+path,{method,headers:h,body:method=="GET"||method=="DELETE"?undefined:JSON.stringify(body||{})});
- const tx=await r.text();let j={};try{j=tx?JSON.parse(tx):{}}catch(e){}
+ const r=await fetchWithTimeout(API+"/auth/v1/"+path,{method,headers:h,body:method=="GET"||method=="DELETE"?undefined:JSON.stringify(body||{})});
+ const tx=await r.text();let j={};try{j=tx?JSON.parse(tx):{}}catch(e){if(window.portalReport)window.portalReport("suppressed-catch",e&&e.message||String(e),e&&e.stack,"warning");else console.warn("Suppressed portal error",e)}
  if(!r.ok)throw new Error(j.error_description||j.msg||j.message||("Login failed ("+r.status+")"));return j}
 const authCall=(path,body,bearer)=>gotrue("POST",path,body,bearer);
 function aalOf(t){try{return JSON.parse(atob(String(t).split(".")[1].replace(/-/g,"+").replace(/_/g,"/"))).aal||"aal1"}catch(e){return"aal1"}}
@@ -291,13 +292,13 @@ let refreshing=null,LEVEL_ERR=false;
 async function token(){
  if(!S)return null;if(S.expires_at-Date.now()>60000)return S.access_token;
  if(!refreshing)refreshing=authCall("token?grant_type=refresh_token",{refresh_token:S.refresh_token}).then(adopt)
-  .catch(e=>{if(!(e instanceof TypeError)){S=null;LV=null;saveS()}}).finally(()=>{refreshing=null});
+  .catch(e=>{if(window.portalReport)window.portalReport("auth-token-refresh",e&&e.message||String(e),e&&e.stack,"warning");if(!(e instanceof TypeError)){S=null;LV=null;saveS()}}).finally(()=>{refreshing=null});
  await refreshing;return S&&S.expires_at-Date.now()>0?S.access_token:null}
 async function rest(method,qs,body,prefer,fn){
  const t=await token(),h={apikey:KEY,"Content-Type":"application/json"};if(t)h.Authorization="Bearer "+t;if(prefer)h.Prefer=prefer;
  const url=API+"/rest/v1/"+(fn?"rpc/"+fn:T+(qs?"?"+qs:""));
- const r=await fetch(url,{method,headers:h,body:body===undefined?undefined:JSON.stringify(body)});
- const tx=await r.text();let j=null;try{j=tx?JSON.parse(tx):null}catch(e){}
+ const r=await fetchWithTimeout(url,{method,headers:h,body:body===undefined?undefined:JSON.stringify(body)});
+ const tx=await r.text();let j=null;try{j=tx?JSON.parse(tx):null}catch(e){if(window.portalReport)window.portalReport("suppressed-catch",e&&e.message||String(e),e&&e.stack,"warning");else console.warn("Suppressed portal error",e)}
  if(!r.ok){const m=(j&&(j.message||j.hint))||("Database error "+r.status);
   if(r.status==401||r.status==403||(j&&j.code=="42501"))throw perm("permission-denied: "+m);throw new Error(m)}
  return j==null?[]:j}
@@ -363,7 +364,7 @@ async function myLevel(){
  for(let i=0;i<5;i++){
   const t=await token();
   if(!S){LV=0;return 0}
-  if(t){try{LV=Number(await rest("POST","",{},null,"tspdc_level"))||0;if(LEVEL_ERR){LEVEL_ERR=false;drawPill()}return LV}catch(e){}}
+  if(t){try{LV=Number(await rest("POST","",{},null,"tspdc_level"))||0;if(LEVEL_ERR){LEVEL_ERR=false;drawPill()}return LV}catch(e){if(window.portalReport)window.portalReport("suppressed-catch",e&&e.message||String(e),e&&e.stack,"warning");else console.warn("Suppressed portal error",e)}}
   await new Promise(r=>setTimeout(r,600*(i+1)))}
  LEVEL_ERR=true;drawPill();return 0}
 const user={async canEdit(){return(await myLevel())>=2},async can(){return(await myLevel())>=1},async me(){return{id:S?S.email:""}}};
@@ -371,7 +372,7 @@ const downloads={async save({filename,data}){const a=document.createElement("a")
 async function pushCall(action,body={},withAuth=false){
  const h={apikey:KEY,"Content-Type":"application/json"};
  if(withAuth){const t=await token();if(t)h.Authorization="Bearer "+t}
- const r=await fetch(API+"/functions/v1/push",{method:"POST",headers:h,body:JSON.stringify({action,...body})});
+ const r=await fetchWithTimeout(API+"/functions/v1/push",{method:"POST",headers:h,body:JSON.stringify({action,...body})});
  const j=await r.json().catch(()=>({}));
  if(!r.ok)throw new Error(j.error||("Push request failed ("+r.status+")"));
  return j
@@ -379,7 +380,7 @@ async function pushCall(action,body={},withAuth=false){
 const svc={db:{doc,collection:c=>col(c),rpc:(fn,a)=>rest("POST","",a||{},null,fn)},user,downloads,push:{call:pushCall}};
 /* ---- staff login (button at bottom right) ---- */
 async function signIn(email,pw){adopt(await authCall("token?grant_type=password",{email:String(email).trim(),password:pw}))}
-async function signOut(){const t=S&&S.access_token;try{if(t)await authCall("logout",{},t)}catch(e){}S=null;LV=null;saveS();location.reload()}
+async function signOut(){const t=S&&S.access_token;try{if(t)await authCall("logout",{},t)}catch(e){if(window.portalReport)window.portalReport("suppressed-catch",e&&e.message||String(e),e&&e.stack,"warning");else console.warn("Suppressed portal error",e)}S=null;LV=null;saveS();location.reload()}
 const INP="width:100%;padding:9px;border:1px solid #cbd5e1;border-radius:8px;box-sizing:border-box;font:inherit",LB="display:block;font-size:13px;margin-top:10px",BTN="padding:8px 14px;border:1px solid #cbd5e1;background:#fff;border-radius:8px;font:inherit;cursor:pointer",PRI="padding:8px 14px;border:0;background:#1c4e9f;color:#fff;border-radius:8px;font:inherit;cursor:pointer";
 const ERR='<div id="tspdc-er" role="alert" style="color:#b91c1c;font-size:13px;min-height:18px;margin-top:8px"></div>';
 const BTNS=(ok)=>'<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:6px"><button type="button" id="tspdc-cx" style="'+BTN+'">Cancel</button><button type="submit" id="tspdc-go" style="'+PRI+'">'+ok+'</button></div>';
@@ -418,7 +419,7 @@ function stepCode(fid){
  wire(w,"Verify",async()=>{await verify(fid,w.querySelector("#tspdc-cd").value);location.reload()})}
 async function stepEnroll(old){
  const t=await token();if(!t)throw new Error("Session expired. Sign in again.");
- for(const f of old){try{await gotrue("DELETE","factors/"+f.id,null,t)}catch(e){}}
+ for(const f of old){try{await gotrue("DELETE","factors/"+f.id,null,t)}catch(e){if(window.portalReport)window.portalReport("suppressed-catch",e&&e.message||String(e),e&&e.stack,"warning");else console.warn("Suppressed portal error",e)}}
  const en=await gotrue("POST","factors",{factor_type:"totp",friendly_name:"TSPDC "+Date.now(),issuer:"TSPDC Portal"},t);
  const w=modal();
  w.innerHTML=card('<h3 style="margin:0 0 4px">Set up 2-step verification</h3><p style="margin:0;color:#475569;font-size:13px">1. Install Google Authenticator, Microsoft Authenticator or Authy on your phone.<br>2. Scan this code, or type the key below into the app.<br>3. Enter the 6-digit code the app shows.</p><div style="text-align:center;margin:10px 0"><img id="tspdc-qr" alt="QR code for your authenticator app" width="180" height="180" style="background:#fff"></div><div style="font-size:12px;word-break:break-all;text-align:center;color:#475569">Key: <b id="tspdc-key"></b></div>'+CODE+ERR+BTNS("Verify and finish"));
@@ -436,7 +437,7 @@ function drawPill(){
 if(document.readyState=="loading")addEventListener("DOMContentLoaded",drawPill);else drawPill();
 async function staffAdmin(body){
  const t=await token();if(!t)throw new Error("Sign in again.");
- let r;try{r=await fetch(API+"/functions/v1/staff-admin",{method:"POST",headers:{apikey:KEY,Authorization:"Bearer "+t,"Content-Type":"application/json"},body:JSON.stringify(body)})}
+ let r;try{r=await fetchWithTimeout(API+"/functions/v1/staff-admin",{method:"POST",headers:{apikey:KEY,Authorization:"Bearer "+t,"Content-Type":"application/json"},body:JSON.stringify(body)})}
  catch(e){throw new Error("No internet connection.")}
  const j=await r.json().catch(()=>({}));
  if(r.status==404)throw new Error("The login service is not set up yet. Deploy the staff-admin function in Supabase.");
@@ -447,12 +448,12 @@ async function changeMyPassword(oldPw,newPw){
  if((await myLevel())>=2)throw new Error("The administrator password can only be changed directly in the database.");
  newPw=String(newPw);if(newPw.length<8||newPw.length>72)throw new Error("New password must be 8 to 72 characters.");
  const j=await authCall("token?grant_type=password",{email:S.email,password:String(oldPw)});
- try{await authCall("logout?scope=local",{},j.access_token)}catch(e){}
+ try{await authCall("logout?scope=local",{},j.access_token)}catch(e){if(window.portalReport)window.portalReport("suppressed-catch",e&&e.message||String(e),e&&e.stack,"warning");else console.warn("Suppressed portal error",e)}
  const t=await token();if(!t)throw new Error("Session expired. Sign in again.");
  try{await gotrue("PUT","user",{password:newPw},t)}
  catch(e){if(/reauthenticat|nonce/i.test(String(e.message)))throw new Error("For safety, sign out, sign in again, then change the password.");throw e}}
 async function studentPw(body){
- let r;try{r=await fetch(API+"/functions/v1/student-pw",{method:"POST",headers:{apikey:KEY,"Content-Type":"application/json"},body:JSON.stringify(body)})}
+ let r;try{r=await fetchWithTimeout(API+"/functions/v1/student-pw",{method:"POST",headers:{apikey:KEY,"Content-Type":"application/json"},body:JSON.stringify(body)})}
  catch(e){throw new Error("No internet connection.")}
  const j=await r.json().catch(()=>({}));
  if(r.status==404)throw new Error("Password change is not set up yet. Deploy the student-pw function in Supabase.");
@@ -484,11 +485,11 @@ function periodBlock(a){const m=monthly(a);return `<h3>Per week</h3><div class="
 function lecBase(){const log=[...data.lec].sort((a,b)=>b.d-a.d).slice(0,10);
  return `<h3>By subject</h3><div class="card">${subjTable(data.lec)}</div>${periodBlock(data.lec)}<h3>Recent lectures</h3><div class="card scroll"><table><tr><th>Date</th><th>Time</th><th>Subject</th><th>Status</th></tr>${log.map(x=>`<tr><td>${fd(x.d)}</td><td>${esc(x.time)}</td><td>${esc(x.sub)}</td><td class="${x.att?"ok":"bad"}">${x.att?"Present":"Absent"}</td></tr>`).join("")}</table></div>`}
 function pracBase(){return `<h3>Practicals by subject</h3><div class="card">${subjTable(data.prac)}</div>${periodBlock(data.prac)}`}
-function jr(){return `<h3>Practical journals</h3>${data.j.map(j=>`<div class="card"><b>${esc(j.sub)}</b> <span class="mu">${esc(j.done)} of ${esc(j.total)} experiments completed</span><div class="bar" style="margin:8px 0"><i style="width:${pct(j.done,j.total)}%;background:var(--pr)"></i></div>
- <div class="row"><div>Faculty signed<br><b>${esc(j.f)}/${esc(j.done)}</b></div><div>HOD signed<br><b>${esc(j.h)}/${esc(j.done)}</b></div><div>Principal signed<br><b>${esc(j.p)}/${esc(j.done)}</b></div></div></div>`).join("")}`}
-function lib(){const tot=data.vis.reduce((a,v)=>a+v.mins,0);
- return `<h3>Time in library</h3><div class="card"><div class="big">${Math.floor(tot/60)}h ${tot%60}m</div><div class="mu">across ${data.vis.length} visits</div></div><div class="card scroll"><table><tr><th>Date</th><th>Entry</th><th>Exit</th><th>Duration</th></tr>${data.vis.map(v=>`<tr><td>${fd(v.d)}</td><td>${ft(v.inn)}</td><td>${ft(v.out!=null?v.out:v.inn+v.mins)}</td><td>${esc(v.mins)} min</td></tr>`).join("")}</table></div>
- <h3>Books taken</h3><div class="card scroll"><table><tr><th>Book</th><th>Issued</th><th>Due</th><th>Status</th></tr>${data.books.map(b=>`<tr><td>${esc(b.t)}</td><td>${fd(b.d)}</td><td>${fd(b.due)}</td><td class="${b.ret?"ok":"wn"}">${b.ret?"Returned":"With you"}</td></tr>`).join("")}</table></div>`}
+
+
+
+
+
 
 let SEAT={total:null,closingTime:"",closingPeriod:"PM",occ:0,day:"",ts:0,ent:null,ld:false,msg:null,busy:false,sub:false},ADMS=null,CFG=null,DBH=null,isAdmin=false,draft=null,ac=null,msg="",backendStatus="Checking portal connection…",dbInitPromise=null;
 const esc=s=>String(s==null?"":s).replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/'/g,"&#39;").replace(/</g,"&lt;").replace(/>/g,"&gt;"),jq=s=>esc(JSON.stringify(String(s==null?"":s)));
@@ -527,11 +528,11 @@ dbInitPromise=(async()=>{
   backendStatus="Connecting to the college database…";
   const u=await TSPDC.use("user");isAdmin=!!(u&&await u.canEdit());
   try{staff=isAdmin||!!(u&&(await u.can("data.write"))===true)}catch(e){staff=isAdmin}
-  try{WHO=(await u.me()).id||"staff"}catch(e){}
+  try{WHO=(await u.me()).id||"staff"}catch(e){if(window.portalReport)window.portalReport("suppressed-catch",e&&e.message||String(e),e&&e.stack,"warning");else console.warn("Suppressed portal error",e)}
   nav();const db=await TSPDC.use("db");
   if(!db){backendStatus="Database service unavailable. Records cannot be read or saved.";render();window.gateOk&&gateOk();return}
   DBH=db;backendStatus="Connected to the college database.";subUpdates();try{const rs=await db.doc("staff/"+WHO).get();ROLE=rs.exists?rs.data():null}catch(e){ROLE=null}
-  db.doc("config/main").onSnapshot(s=>{if(s.exists){try{const c=JSON.parse(s.data().json);if(c.v>=2){applyCfg(c);if(tab!="admin")draft=null}}catch(e){}}
+  db.doc("config/main").onSnapshot(s=>{if(s.exists){try{const c=JSON.parse(s.data().json);if(c.v>=2){applyCfg(c);if(tab!="admin")draft=null}}catch(e){if(window.portalReport)window.portalReport("suppressed-catch",e&&e.message||String(e),e&&e.stack,"warning");else console.warn("Suppressed portal error",e)}}
    if(tab!="me")renderSoon();window.gateOk&&gateOk("cfg")},e=>{backendStatus="Database listener failed. Refresh or contact the portal administrator.";console.error("TSPDC config listener:",e);render();window.gateOk&&gateOk("cfg")});
   renderSoon()
  }catch(e){backendStatus="Portal connection failed. Check the hosted environment and database permissions.";console.error("TSPDC portal initialization:",e);render();window.gateOk&&gateOk()}
@@ -587,14 +588,14 @@ async function attLoad(){const A=AT;if(!DBH){A.msg="Records are not reachable ri
    if(A.batch==="ALL"){A.roster=all}else{const ix=Number(A.batch.slice(1))-1,range=A.batchRanges[ix];if(!range){A.batch="-";A.roster=[];A.existing=false;A.present=[];A.msg="";return render()}
    const from=Number(range.from),to=Number(range.to);A.roster=all.filter(u=>{const n=rollNumber(u.roll);return n!==null&&n>=from&&n<=to})}
   }else{A.batch="";A.batchRanges=null;A.batchConfigKey="";A.roster=all}
-  const ex=await DBH.doc("sessions/"+sessId(A)).get();A.existing=ex.exists;A.present=ex.exists?(ex.data().present||[]):A.roster.map(x=>x.roll);A.msg=""}catch(e){A.msg="Could not load the class list or batch settings."}render()}function libd(){if(!staff)return gate();const L=LB;
- let f="";if(L&&L.s){const d=L.doc;f=`<div class="card"><b>${esc(L.s.name)}</b> <span class="tag">${esc(L.roll)}</span> <span class="tag">${esc(L.s.course)}</span></div>
- <h3>Log a visit</h3><div class="card"><div class="row"><div><label>Date</label><input id="vd" type="date" value="${today()}"></div><div><label>Time in</label><input id="vi" type="time"></div><div><label>Time out</label><input id="vo" type="time"></div></div><button class="btn" onclick="libVisit()">Log visit</button></div>
- <h3>Issue a book</h3><div class="card"><label>Book title</label><input id="bt"><div class="row"><div><label>Issued on</label><input id="bd" type="date" value="${today()}"></div><div><label>Due on (blank = 14 days)</label><input id="bu" type="date"></div></div><button class="btn" onclick="libIssue()">Issue book</button></div>
- <h3>Books with this student</h3><div class="card scroll"><table><tr><th>Book</th><th>Issued</th><th>Due</th><th></th></tr>${(d.books||[]).map((b,i)=>`<tr><td>${esc(b.t)}</td><td>${esc(b.d)}</td><td>${esc(b.due)}</td><td>${b.ret?"Returned "+esc(b.rd||""):`<button class="btn g" style="margin:0" onclick="libRenew(${i})">Renew</button> <button class="btn g" style="margin:0" onclick="libReturn(${i})">Mark returned</button>`}</td></tr>`).join("")||"<tr><td colspan=4>No books issued yet.</td></tr>"}</table></div>`}
- return `<h2>Library desk</h2><div class="card"><label>Student roll number</label><input id="lr" value="${esc(L?L.roll:"")}"><button class="btn" onclick="libLoad()">Find student</button></div><div class="${libMsg.startsWith("Saved")?"ok":"bad"}">${esc(libMsg)}</div>${f}`}
-async function libLoad(){const r=$v("lr").trim().toUpperCase();if(!DBH){libMsg="Database is not connected.";return render()}if(!r){libMsg="Enter a student ID.";return render()}try{const sd=await DBH.doc("students/"+r).get();if(!sd.exists){LB=null;libMsg="No student with that roll number.";return render()}
- const ld=await DBH.doc("library/"+r).get();LB={roll:r,s:sd.data(),doc:ld.exists?ld.data():{visits:[],books:[]}};LB.doc.visits=LB.doc.visits||[];LB.doc.books=LB.doc.books||[];libMsg=""}catch(e){libMsg="Could not load this student."}render()}
+  const ex=await DBH.doc("sessions/"+sessId(A)).get();A.existing=ex.exists;A.present=ex.exists?(ex.data().present||[]):A.roster.map(x=>x.roll);A.msg=""}catch(e){A.msg="Could not load the class list or batch settings."}render()}
+
+
+
+
+
+
+
 const hm=t=>{const[a,b]=t.split(":").map(Number);return a*60+b};
 /* admin */
 function admin(){if(!isAdmin)return gate();const LO=`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px"><span class="mu" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Signed in as ${esc(TSPDC.email())}</span><button class="btn g" style="margin:0;width:auto;flex:none" onclick="TSPDC.signOut()">Log out</button></div>`;const S=[["tt","Timetables"],["st","Students"],["sl","All students"],["jr","Journals"],["up","Updates"],["rp","Reports"],["au","Audit"],["si","Website"],["rs","Results"],["fe","Fees"],["ex","Hall tickets"],["rl","Roles"],["ap","Approvals"],["ins","Insights"],["fl","Fee ledger"],["lr","Library report"],["at","Attendance"],["trn","Training & Bridge"],["ops","Backups & errors"]];
@@ -657,12 +658,12 @@ const seenTs=()=>{try{return +localStorage.getItem("tspdc_seen")||0}catch(e){ret
 const mine=u=>!cur||u.course=="All"||u.course==cur.course;
 function subUpdatesBase(){DBH.collection("updates").orderBy("ts","desc").limit(60).onSnapshot(q=>{
  UPD=q.docs.map(d=>d.data());
- if(!firstSnap)q.docChanges().forEach(c=>{if(c.type=="added"){const u=c.doc.data();if(mine(u)){try{if(window.Notification&&Notification.permission=="granted")new Notification("TSPDC: "+u.title,{body:u.detail||""})}catch(e){}}}});
+ if(!firstSnap)q.docChanges().forEach(c=>{if(c.type=="added"){const u=c.doc.data();if(mine(u)){try{if(window.Notification&&Notification.permission=="granted")new Notification("TSPDC: "+u.title,{body:u.detail||""})}catch(e){if(window.portalReport)window.portalReport("suppressed-catch",e&&e.message||String(e),e&&e.stack,"warning");else console.warn("Suppressed portal error",e)}}}});
  firstSnap=false;if(tab!="me"||!cur)renderSoon();else nav();window.gateOk&&gateOk("upd")},()=>{window.gateOk&&gateOk("upd")})}
-function nav(){const n=UPD.filter(u=>u.ts>seenTs()&&mine(u)).length,T=[...TABS.slice(0,-1),["updates","Updates"],["contact","Contact"],TABS[TABS.length-1]];if(can("att"))T.push(["att","Attendance"]);if(can("lib"))T.push(["libd","Library desk"]);if(can("jr"))T.push(["jrf","Journals"]);if(can("sp"))T.push(["spt","Sports desk"]);if(can("trn"))T.push(["trnd","Training & Bridge"]);if(staff||isAdmin)T.push(["myr","My role"]);if(staff&&ROLE&&ROLE.role=="faculty")T.push(["post","Post notice"]);if(isAdmin)T.push(["admin","Admin"]);
- $("#nav").innerHTML=T.filter(x=>PRIV.includes(x[0])?inside():true).map(([k,l])=>`<button class="${tab==k?"on":""}"${tab==k?' aria-current="page"':""} onclick="go('${k}')">${l}${k=="updates"&&n?`<span class="badge">${n}</span>`:""}</button>`).join("")}
+
+
 function updatesBase(){const seen=seenTs(),f=window.uf||"all",L=UPD.filter(u=>f=="all"||mine(u));
- try{localStorage.setItem("tspdc_seen",String(Date.now()))}catch(e){}setTimeout(nav,0);
+ try{localStorage.setItem("tspdc_seen",String(Date.now()))}catch(e){if(window.portalReport)window.portalReport("suppressed-catch",e&&e.message||String(e),e&&e.stack,"warning");else console.warn("Suppressed portal error",e)}setTimeout(nav,0);
  const permission=window.Notification?Notification.permission:"unsupported";
  const permissionCard=permission==="granted"?"":permission==="denied"?`<div class="hint notification-enter"><b>Notifications are blocked by your browser.</b><div class="mu">Allow notifications for this website in your browser or device settings, then return here and tap Check permission.</div><button class="btn g" style="margin:8px 0 0" onclick="refreshNotificationPermission()">Check permission</button></div>`:permission==="default"?`<div class="hint notification-enter"><b>Stay updated with college notices.</b><div class="mu">Allow notifications to receive important updates on this device.</div><button class="btn g" style="margin:8px 0 0" onclick="enableAlerts()">Enable notifications</button></div>`:`<div class="hint">This browser does not support notifications.</div>`;
  return `<h2>Updates</h2><div class="mu">Every change to timetables, extra lectures and notices, newest first.</div>
@@ -715,7 +716,7 @@ function refreshNotificationPermission(){
 async function notificationLoginSetup(){
  if(!('Notification' in window))return;
  if(Notification.permission==='default'){
-  try{const p=await Notification.requestPermission();if(p==='granted')await enableBackgroundPush();else if(p==='denied')PUSH_MSG='Notifications are blocked. You can allow them in browser or device settings.'}catch(e){}
+  try{const p=await Notification.requestPermission();if(p==='granted')await enableBackgroundPush();else if(p==='denied')PUSH_MSG='Notifications are blocked. You can allow them in browser or device settings.'}catch(e){if(window.portalReport)window.portalReport("suppressed-catch",e&&e.message||String(e),e&&e.stack,"warning");else console.warn("Suppressed portal error",e)}
  }else if(Notification.permission==='granted'){enableBackgroundPush()}
 }
 /* admin: post and review updates, auto change log on timetable save */
@@ -777,13 +778,13 @@ const STUDENT_IDLE_MS=30*24*60*60*1000,STUDENT_MAX_SESSION_MS=30*24*60*60*1000;
 function studentSessionDb(){return new Promise((resolve,reject)=>{const q=indexedDB.open("tspdc-student-session-v1",1);q.onupgradeneeded=()=>{if(!q.result.objectStoreNames.contains("session"))q.result.createObjectStore("session",{keyPath:"id"})};q.onsuccess=()=>resolve(q.result);q.onerror=()=>reject(q.error)})}
 async function studentSessionGet(){const db=await studentSessionDb();return new Promise((resolve,reject)=>{const q=db.transaction("session","readonly").objectStore("session").get("active");q.onsuccess=()=>resolve(q.result||null);q.onerror=()=>reject(q.error)})}
 async function studentSessionPut(value){const db=await studentSessionDb();return new Promise((resolve,reject)=>{const tx=db.transaction("session","readwrite");tx.objectStore("session").put(value);tx.oncomplete=()=>resolve(true);tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error)})}
-async function studentSessionClear(){try{const db=await studentSessionDb();await new Promise((resolve,reject)=>{const tx=db.transaction("session","readwrite");tx.objectStore("session").delete("active");tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error)})}catch(e){}studentPriv=null;studentSessionRoll=""}
+async function studentSessionClear(){try{const db=await studentSessionDb();await new Promise((resolve,reject)=>{const tx=db.transaction("session","readwrite");tx.objectStore("session").delete("active");tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error)})}catch(e){if(window.portalReport)window.portalReport("suppressed-catch",e&&e.message||String(e),e&&e.stack,"warning");else console.warn("Suppressed portal error",e)}studentPriv=null;studentSessionRoll=""}
 /* FIX: browsers cap setTimeout at 2147483647 ms (~24.8 days). A 30-day delay overflows and fires at once, which logged students out right after login. We now wait in chunks and re-check the real idle time. */
 let idleStamp=Date.now();
 function startIdle(){clearTimeout(idleT);idleStamp=Date.now();const MAX_WAIT=2147483000;const tick=()=>{if(!cur)return;const left=STUDENT_IDLE_MS-(Date.now()-idleStamp);if(left<=0){logout("30-day idle timeout");return}idleT=setTimeout(tick,Math.min(left,MAX_WAIT))};idleT=setTimeout(tick,Math.min(STUDENT_IDLE_MS,MAX_WAIT))}
 function touchStudentSession(){if(!cur||!studentPriv||!studentSessionRoll)return;startIdle();const now=Date.now();if(now-lastSessionTouch<15000)return;lastSessionTouch=now;studentSessionPut({id:"active",roll:studentSessionRoll,priv:studentPriv,savedAt:(window.__studentSessionSavedAt||now),lastActive:now}).catch(()=>{STUDENT_SESSION_WARNING="Your browser could not update the 30-day session. Keep this browser data; clearing site storage may require you to log in again."})}
 ["click","keydown","touchstart"].forEach(ev=>document.addEventListener(ev,()=>{if(cur)touchStudentSession()}));
-function logout(why){if(why!=="user"){try{LOGIN_NOTE="Signed out automatically ("+(why||"unexpected caller")+"). "+String((new Error()).stack||"").split("\n").slice(2,4).join(" | ").slice(0,200);console.warn("logout()",why,new Error().stack)}catch(e){}}else LOGIN_NOTE="";cur=data=null;clearTimeout(idleT);window.__studentSessionSavedAt=0;studentSessionClear();render()}
+function logout(why){if(why!=="user"){try{LOGIN_NOTE="Signed out automatically ("+(why||"unexpected caller")+"). "+String((new Error()).stack||"").split("\n").slice(2,4).join(" | ").slice(0,200);console.warn("logout()",why,new Error().stack)}catch(e){if(window.portalReport)window.portalReport("suppressed-catch",e&&e.message||String(e),e&&e.stack,"warning");else console.warn("Suppressed portal error",e)}}else LOGIN_NOTE="";cur=data=null;clearTimeout(idleT);window.__studentSessionSavedAt=0;studentSessionClear();render()}
 async function hydrateStudent(roll,priv){const ents=(await DBH.collection("vault").where("roll","==",roll).get()).docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>a.ts-b.ts),K={};let decryptFailures=0,firstDecryptError="";
  for(const e of ents){try{const o=await openWith(priv,e);if(o.t=="j"&&!((e.module=="journals"&&e.journalKind=="practical")||(!e.module&&e.id&&e.id.includes("__j_"))))continue;if(o.t=="jh"&&!(e.module=="journals"&&e.journalKind=="hod-index"))continue;if(o.t=="jp"&&!(e.module=="journals"&&e.journalKind=="principal-index"))continue;K[o.key]=o}catch(x){decryptFailures++;if(!firstDecryptError)firstDecryptError=x&&x.name?String(x.name):"DecryptionError"}}
  const all=Object.values(K),D=x=>new Date(x+"T00:00:00"),p=all.find(o=>o.t=="p");if(!p){const e=new Error(ents.length?"Student profile could not be decrypted.":"No encrypted student records were returned.");e.code=ents.length?"PROFILE_DECRYPT_FAILED":"VAULT_EMPTY";e.decryptFailures=decryptFailures;e.vaultRows=ents.length;e.decryptError=firstDecryptError;throw e}STUDENT_DATA_WARNING=decryptFailures?decryptFailures+" encrypted record(s) could not be opened. Your profile loaded, but some sections may be incomplete. Contact the college office; do not reset your password.":"";
@@ -796,16 +797,16 @@ async function hydrateStudent(roll,priv){const ents=(await DBH.collection("vault
 }
 async function restoreStudentSession(){if(!DBH||cur)return;try{const saved=await studentSessionGet();if(!saved)return;const now=Date.now();if(!saved.priv||!saved.roll||!saved.savedAt||now-saved.savedAt>STUDENT_MAX_SESSION_MS||now-(saved.lastActive||saved.savedAt)>STUDENT_IDLE_MS){await studentSessionClear();return}
  window.__studentSessionSavedAt=saved.savedAt;await hydrateStudent(saved.roll,saved.priv);touchStudentSession()
- }catch(e){console.warn("Student session restore temporarily failed; saved session has been preserved for retry.",e);if(!cur){const code=String(e&&(e.code||e.message)||"");LOGIN_NOTE=/PROFILE_DECRYPT_FAILED|OperationError|decrypt/i.test(code)?"Your saved session could not decrypt the student profile. Contact the college office; do not reset your password yet.":"College records are temporarily unavailable. Your saved 30-day session was kept; reconnect and refresh to retry.";try{render()}catch(_){}}}}
+ }catch(e){console.warn("Student session restore temporarily failed; saved session has been preserved for retry.",e);if(!cur){const code=String(e&&(e.code||e.message)||"");LOGIN_NOTE=/PROFILE_DECRYPT_FAILED|OperationError|decrypt/i.test(code)?"Your saved session could not decrypt the student profile. Contact the college office; do not reset your password yet.":"College records are temporarily unavailable. Your saved 30-day session was kept; reconnect and refresh to retry.";try{render()}catch(_){if(window.portalReport)window.portalReport("suppressed-catch",_&&_.message||String(_),_&&_.stack,"warning");else console.warn("Suppressed portal error",_)}}}}
 async function doLogin(){const r=$v("r").trim().toUpperCase(),pw=$v("pw"),m=$("#m"),bad="Student ID or password is incorrect.";if(/[\/\\]/.test(r)||r.length>60){m.textContent=bad;return}
  if(Date.now()<lockUntil){m.textContent="Too many attempts. Wait "+Math.ceil((lockUntil-Date.now())/1000)+" seconds and try again.";return}
- if(!DBH){m.textContent="Connecting to college records…";try{if(dbInitPromise)await dbInitPromise}catch(e){}if(!DBH){m.textContent=(backendStatus&&backendStatus!=="Checking portal connection…")?backendStatus:"College records are still connecting. Please wait a moment and tap Log in again.";return}}
- let stage="account-check";STUDENT_SESSION_WARNING="";STUDENT_DATA_WARNING="";try{const ad=await DBH.doc("auth/"+r).get();if(!ad.exists||!ad.data().pub||!ad.data().salt||!ad.data().iv||!ad.data().wrapped){m.textContent=bad;return}let priv=null;if(pw){try{priv=await unlock(pw,ad.data())}catch(e){}}
+ if(!DBH){m.textContent="Connecting to college records…";try{if(dbInitPromise)await dbInitPromise}catch(e){if(window.portalReport)window.portalReport("database-initialization",e&&e.message||String(e),e&&e.stack,"warning");else console.warn("Suppressed portal error",e)}if(!DBH){m.textContent=(backendStatus&&backendStatus!=="Checking portal connection…")?backendStatus:"College records are still connecting. Please wait a moment and tap Log in again.";return}}
+ let stage="account-check";STUDENT_SESSION_WARNING="";STUDENT_DATA_WARNING="";try{const ad=await DBH.doc("auth/"+r).get();if(!ad.exists||!ad.data().pub||!ad.data().salt||!ad.data().iv||!ad.data().wrapped){m.textContent=bad;return}let priv=null;if(pw){try{priv=await unlock(pw,ad.data())}catch(e){if(window.portalReport)window.portalReport("student-password-unlock",e&&e.message||String(e),e&&e.stack,"warning");else console.warn("Suppressed portal error",e)}}
   if(!priv){if(++fails>=5){lockUntil=Date.now()+30000;fails=0}m.textContent=bad;return}
   fails=0;m.textContent="Unlocking your record...";stage="student-record-load";await hydrateStudent(r,priv);stage="session-save";window.__studentSessionSavedAt=Date.now();studentPriv=priv;studentSessionRoll=r;lastSessionTouch=Date.now();
-  try{await studentSessionPut({id:"active",roll:r,priv:priv,savedAt:window.__studentSessionSavedAt,lastActive:Date.now()})}catch(e){console.warn("This browser cannot persist the secure student session.",e);STUDENT_SESSION_WARNING="Your browser could not save the 30-day session. Keep this browser data; clearing site storage may require you to log in again."}
+  try{await studentSessionPut({id:"active",roll:r,priv:priv,savedAt:window.__studentSessionSavedAt,lastActive:Date.now()})}catch(e){console.warn("This browser cannot persist the secure student session.",e);if(window.portalReport)window.portalReport("student-session-persist",e&&e.message||String(e),e&&e.stack,"warning");STUDENT_SESSION_WARNING="Your browser could not save the 30-day session. Keep this browser data; clearing site storage may require you to log in again."}
   LOGIN_NOTE="";startIdle();stage="dashboard-render";render();setTimeout(notificationLoginSetup,0)
- }catch(e){console.error("Student login failed at "+stage,e);cur=null;data=null;studentPriv=null;studentSessionRoll="";tab="me";const code=e&&e.code?String(e.code):"LOAD_FAILED",detail=String(e&&e.message||"");const friendly=code==="PROFILE_DECRYPT_FAILED"||/decrypt|OperationError/i.test(detail)?"Your encrypted student profile could not be decrypted. Contact the college office; do not reset your password yet.":code==="VAULT_EMPTY"?"No encrypted student profile was found for this ID. Contact the college office.":/fetch|network|timeout|503|502|temporarily unavailable/i.test(detail)?"The college database is temporarily unavailable. Check your internet connection and retry; your saved session has not been deleted.":/42501|permission denied/i.test(detail)?"The database denied access to this student record. Contact the college administrator.":"Student records could not be loaded completely. Retry once; if it continues, share reference "+code+" with the college office.";LOGIN_NOTE=friendly;try{render()}catch(renderError){console.error("Student login recovery render failed.",renderError)}const msg=$("#m");if(msg)msg.textContent=friendly}}
+ }catch(e){console.error("Student login failed at "+stage,e);if(window.portalReport)window.portalReport("student-login-failed","Stage: "+stage+" · "+String(e&&e.message||e),e&&e.stack,"error");cur=null;data=null;studentPriv=null;studentSessionRoll="";tab="me";const code=e&&e.code?String(e.code):"LOAD_FAILED",detail=String(e&&e.message||"");const friendly=code==="PROFILE_DECRYPT_FAILED"||/decrypt|OperationError/i.test(detail)?"Your encrypted student profile could not be decrypted. Contact the college office; do not reset your password yet.":code==="VAULT_EMPTY"?"No encrypted student profile was found for this ID. Contact the college office.":/fetch|network|timeout|503|502|temporarily unavailable/i.test(detail)?"The college database is temporarily unavailable. Check your internet connection and retry; your saved session has not been deleted.":/42501|permission denied/i.test(detail)?"The database denied access to this student record. Contact the college administrator.":"Student records could not be loaded completely. Retry once; if it continues, share reference "+code+" with the college office.";LOGIN_NOTE=friendly;try{render()}catch(renderError){console.error("Student login recovery render failed.",renderError)}const msg=$("#m");if(msg)msg.textContent=friendly}}
 async function rebuildVaultBase(r,n,c,pub){const P=(id,o)=>putVault(r,id,pub,o);await P("p",{t:"p",name:n,course:c});
  for(const d of (await DBH.collection("sessions").where("course","==",c).get()).docs){const x=d.data();if(x.batch&&!(x.roster||[]).includes(r))continue;await P("s_"+sessId({date:x.date,type:x.type,course:x.course,subject:x.subject,time:x.time,grp:x.grp,batch:x.batch}),{t:"s",ty:x.type,sub:x.subject,date:x.date,time:x.time,att:(x.present||[]).includes(r)})}
  const jd=await DBH.doc("journals/"+r).get();if(jd.exists){const it=jd.data().items||{};for(const sb of Object.keys(it)){const x=it[sb],ix=x.index||{};await P("j_"+slug(sb),{t:"j",sub:sb,total:x.total,done:x.done,f:x.f,st:x.st,rm:x.rm,by:x.by,at:x.at,practicals:Array.isArray(x.practicals)?x.practicals:[]});await P("jh_"+slug(sb),{t:"jh",sub:sb,index:{hod:ix.hod||{signed:false}}});await P("jp_"+slug(sb),{t:"jp",sub:sb,index:{principal:ix.principal||{signed:false}}})}}
@@ -816,11 +817,11 @@ async function stSaveBase(r,n,c,phone,isNew,firstName){if(!isAdmin)return;r=Stri
  const ex=await DBH.doc("students/"+r).get();if(isNew&&ex.exists)throw new Error(r+" already exists. Use Reset password instead.");
  const first=String(firstName||"").trim().toLowerCase().replace(/[^a-z0-9]/g,"");if(first.length<2)throw new Error("Enter the actual first name (at least 2 English letters or digits).");const pw=first+phone,idn=await newIdentity(pw);await DBH.doc("auth/"+r).set(idn.auth);await DBH.doc("students/"+r).set({roll:r,name:n,firstName:String(firstName).trim(),phone,course:c,pub:idn.pub,...(ex.exists&&ex.data().cls?{cls:ex.data().cls}:{})});await rebuildVault(r,n,c,idn.pub);return r+", "+n+", "+phone+", "+pw}
 async function libWriteBase(ok,extra){if(!staff)return;try{await DBH.doc("library/"+LB.roll).set(LB.doc);if(extra)await extra();libMsg=ok}catch(e){libMsg="Could not save. You may not have permission."}render()}
-function libVisit(){const d=$v("vd"),i=$v("vi"),o=$v("vo");if(!d||!i||!o||hm(o)<=hm(i)){libMsg="Enter a date, a time in, and a later time out.";return render()}
- const v={id:"v"+Date.now(),date:d,inn:hm(i),mins:hm(o)-hm(i)};LB.doc.visits.push(v);libWrite("Saved: visit logged.",()=>putVault(LB.roll,"v_"+v.id,LB.s.pub,{t:"v",date:v.date,inn:v.inn,mins:v.mins}))}
-function libIssue(){const t=$v("bt").trim(),d=$v("bd"),due=$v("bu")||addDays(d,14);if(!LB||!LB.s){libMsg="Find a student first.";return render()}if(!t||!d||due<d){libMsg="Enter a book title, a valid issue date, and a due date on or after the issue date.";return render()}
- const b={id:"b"+Date.now(),t,d,due,ret:false};LB.doc.books.push(b);libWrite("Saved: book issued.",()=>putVault(LB.roll,"b_"+b.id,LB.s.pub,{t:"b",id:b.id,title:b.t,d:b.d,due:b.due,ret:false}))}
-function libReturn(i){if(!LB||!LB.doc||!LB.doc.books||!LB.doc.books[i]){libMsg="That book record is no longer available. Reload the student.";return render()}const b=LB.doc.books[i];b.id=b.id||"L"+i;b.ret=true;libWrite("Saved: book marked as returned.",()=>putVault(LB.roll,"b_"+b.id,LB.s.pub,{t:"b",id:b.id,title:b.t,d:b.d,due:b.due,ret:true}))}
+
+
+
+
+
 async function jrSaveBase(){if(!isAdmin)return;const r=$v("jr").trim().toUpperCase(),sb=$v("js").trim(),t=Math.max(1,+$v("jt")||0),d=Math.min(t,+$v("jd")||0),f=Math.min(d,+$v("jf")||0),h=Math.min(f,+$v("jh")||0),p=Math.min(h,+$v("jp")||0);
  try{if(!r||!sb)throw new Error("Enter a roll number and subject.");const sd=await DBH.doc("students/"+r).get();if(!sd.exists)throw new Error("No student with that roll number.");
   const ref=DBH.doc("journals/"+r),ex=await ref.get(),items=(ex.exists&&ex.data().items)||{};items[sb]={...(items[sb]||{}),total:t,done:d,f,h,p};await ref.set({items});const x=items[sb],ix=x.index||{};await putVault(r,"j_"+slug(sb),sd.data().pub,{t:"j",sub:sb,total:x.total,done:x.done,f:x.f,st:x.st,rm:x.rm,by:x.by,at:x.at,practicals:Array.isArray(x.practicals)?x.practicals:[]});await putVault(r,"jh_"+slug(sb),sd.data().pub,{t:"jh",sub:sb,index:{hod:ix.hod||{signed:false}}});await putVault(r,"jp_"+slug(sb),sd.data().pub,{t:"jp",sub:sb,index:{principal:ix.principal||{signed:false}}});
@@ -828,8 +829,8 @@ async function jrSaveBase(){if(!isAdmin)return;const r=$v("jr").trim().toUpperCa
 
 /* ===== audit, validation, safe deletion ===== */
 let WHO="staff",AUL=[],AUDIT_WARN=false;
-async function auLoad(){try{AUL=(await DBH.collection("audit").orderBy("ts","desc").limit(50).get()).docs.map(d=>d.data())}catch(e){AUL=[]}render()}
-function adminAu(){return `<h2>Audit log</h2><div class="mu">Who changed what. The latest 50 actions.</div><button class="btn g" onclick="auLoad()">Load latest</button><div class="card scroll"><table><tr><th>When</th><th>Who</th><th>Action</th><th>Details</th></tr>${AUL.map(x=>`<tr><td>${new Date(x.ts).toLocaleString("en-IN",{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"})}</td><td>${esc(String(x.who).slice(0,10))}</td><td>${esc(x.a)}</td><td>${esc(x.d)}</td></tr>`).join("")||"<tr><td colspan=4>Press Load latest.</td></tr>"}</table></div>`}
+
+
 function validateCfg(c){if(!c.slots.length||c.slots.some(x=>!String(x).trim()))return "Every lecture time slot needs a value.";
  for(const k of Object.keys(c.courses)){const C=c.courses[k];if(!k.trim()||k.length>40)return "Course names must be 1 to 40 characters.";if(!C.subs.length)return k+" needs at least one subject.";
   const seen={};for(const r of C.prac){if(!String(r[0]).trim()||!String(r[2]).trim())return k+": every practical needs a subject and a time.";if(!DAYS.includes(r[1]))return k+": practical day must be one of "+DAYS.join(", ")+".";const key=r.join("|");if(seen[key])return k+": duplicate practical "+r[0]+".";seen[key]=1}}
@@ -897,7 +898,7 @@ function defSite(){return{
  facilities:[["Library","Book issue and a reading space. Students can see their library time and books in the portal."],["Computer labs","Practical labs used in batches (see Timetables)."],["Sports","See the Sports timetable."]],
  calendar:[],downloads:[],contact:{address:"",phone:"",email:"",hours:""}}}
 SITE=defSite();
-function subSite(){DBH.doc("site/main").onSnapshot(s=>{if(s.exists){try{SITE={...defSite(),...JSON.parse(s.data().json)}}catch(e){}}if(tab!="me"&&tab!="admin")renderSoon();window.gateOk&&gateOk("site")},()=>{window.gateOk&&gateOk("site")})}
+function subSite(){DBH.doc("site/main").onSnapshot(s=>{if(s.exists){try{SITE={...defSite(),...JSON.parse(s.data().json)}}catch(e){if(window.portalReport)window.portalReport("suppressed-catch",e&&e.message||String(e),e&&e.stack,"warning");else console.warn("Suppressed portal error",e)}}if(tab!="me"&&tab!="admin")renderSoon();window.gateOk&&gateOk("site")},()=>{window.gateOk&&gateOk("site")})}
 function subUpdates(){subUpdatesBase();subSite();subSeats()}
 const ph=(v,m)=>v&&String(v).trim()?esc(v):`<span class="mu">${m}</span>`;
 const badges=()=>`<div style="display:flex;flex-wrap:wrap;gap:8px;margin:10px 0"><span class="tag">Affiliated to University of Mumbai</span><span class="tag">Approved by Govt. of Maharashtra</span><span class="tag">Institute Code 1235</span></div>`;
@@ -907,7 +908,7 @@ function faculty(){return `<h2>Faculty and staff</h2>${SITE.faculty.map(f=>`<div
 function contact(){const c=SITE.contact||{},tel=String(c.phone||"").replace(/[^\d+]/g,"");
  return `<h2>Contact</h2><div class="card"><label>Address</label>${ph(c.address,"To be added by the college.")}<label>Phone</label>${tel?`<a href="tel:${esc(tel)}">${esc(c.phone)}</a>`:ph("","To be added.")}<label>Email</label>${c.email?`<a href="mailto:${esc(c.email)}">${esc(c.email)}</a>`:ph("","To be added.")}<label>Office hours</label>${ph(c.hours,"To be added.")}</div>`}
 function footer(){return `<div class="foot"><b>TSPDC · Thakur Specialized Degree College</b><br>Affiliated to University of Mumbai · Approved by Govt. of Maharashtra · Institute Code 1235</div>`}
-var RND_H="",RND_SOFT=0;function render(){var soft=RND_SOFT;RND_SOFT=0;nav();const h=({home,tt,sports,me,admin,att,libd,jrf,spt,trnd:trainingDesk,myr,post,sa,updates,about,courses,admissions,faculty,contact,calendar})[tab]()+footer();if(soft&&h===RND_H)return;RND_H=h;$("#app").innerHTML=h}
+var RND_H="",RND_SOFT=0;function render(){var soft=RND_SOFT;RND_SOFT=0;nav();const h=({home,tt,sports,me,admin,att,libd,jrf,spt,trnd:typeof trainingDesk==="function"?trainingDesk:()=>gate(),myr,post,sa,updates,about,courses,admissions,faculty,contact,calendar})[tab]()+footer();if(soft&&h===RND_H)return;RND_H=h;$("#app").innerHTML=h}
 function home(){const L=inside()?UPD.slice(0,3):[];
  return `<div class="hero"><div style="font-size:13px;opacity:.85">Thakur Specialized Degree College</div><h2>Welcome to TSPDC</h2><p>Courses, admissions, timetables, attendance and notices in one place.</p><div style="margin-top:12px"><button class="btn" onclick="go('courses')">Explore courses</button> <button class="btn g" onclick="go('me')">Student login</button></div></div>${badges()}${seatHtml()}
  <div class="home-links">${[["🎓","Courses","Programmes offered","courses"],["📝","Admissions","How to apply","admissions"],["📅","My timetable","After student login","tt"],["✅","My attendance","Student login","me"],["👩‍🏫","Faculty","Principal and teachers","faculty"],["📞","Contact","Reach the college","contact"]].map(t=>`<div class="card tile home-link" tabindex="0" role="button" onclick="go('${t[3]}')" onkeydown="if(event.key=='Enter')go('${t[3]}')"><div class="ico">${t[0]}</div><div class="home-link-copy"><b class="home-link-title">${t[1]}</b><div class="mu home-link-desc">${t[2]}</div></div></div>`).join("")}</div>
@@ -932,8 +933,8 @@ function admissions(){const D=SITE.downloads.filter(r=>r[0]);
  return `<h2>Admissions</h2><div class="card" style="white-space:pre-line">${ph(SITE.admissions,"Admission dates, eligibility and documents will be published by the college office.")}</div>
  ${D.length?`<h3>Forms and downloads</h3>${D.map(r=>`<div class="card">${/^https?:\/\//i.test(r[1]||"")?`<a href="${esc(r[1])}" target="_blank" rel="noopener noreferrer">${esc(r[0])}</a>`:esc(r[0])}</div>`).join("")}`:""}
  <button class="btn" onclick="go('contact')">Contact the college</button>`}
-function resTab(){const L=data.res||[];if(!L.length)return `<h3>Results</h3><div class="card mu">No marks have been published for you yet.</div>`;const g={};L.forEach(x=>(g[x.exam]=g[x.exam]||[]).push(x));
- return `<h3>Results and marks</h3>${Object.keys(g).map(ex=>{const r=g[ex],t=r.reduce((a,x)=>a+x.marks,0),m=r.reduce((a,x)=>a+x.max,0);return `<div class="card scroll"><b>${esc(ex)}</b> <span class="tag">${pct(t,m)}% overall</span><table><tr><th>Subject</th><th>Marks</th><th>Out of</th><th>%</th></tr>${r.map(x=>`<tr><td>${esc(x.sub)}</td><td>${esc(x.marks)}</td><td>${esc(x.max)}</td><td><b style="color:${col(pct(x.marks,x.max))}">${pct(x.marks,x.max)}%</b></td></tr>`).join("")}</table></div>`}).join("")}`}
+
+
 function adminRs(){return `<h2>Results and marks</h2><div class="card"><label>Student ID</label><input id="mr"><label>Exam (include the semester, for example Semester I Internal)</label><input id="me2"><label>Subject</label><input id="ms"><div class="row"><div><label>Marks obtained</label><input id="mm" type="number" step="0.5"></div><div><label>Out of</label><input id="mx" type="number" value="100"></div></div><button class="btn" onclick="rsSave()">Save marks</button></div>${amsgH()}`}
 async function rsSave(){if(!isAdmin)return;const r=$v("mr").trim().toUpperCase(),ex=$v("me2").trim(),sj=$v("ms").trim(),m=Number($v("mm")),x=Number($v("mx"));
  try{if(!r||!ex||!sj||$v("mm").trim()===""||$v("mx").trim()===""||!Number.isFinite(m)||!Number.isFinite(x)||x<=0||m<0||m>x)throw new Error("Check the student ID, exam, subject and marks. Marks cannot exceed the maximum.");
@@ -1042,7 +1043,7 @@ const say=(t,ok)=>{smsg=t;smok=!!ok;render()};
 const vs=v=>({date:v.date,in:ft(v.inn),out:ft(v.inn+v.mins)});
 const tstamp=t=>new Date(t).toLocaleString("en-IN",{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"});
 async function audit(a,d,o,n,m){try{if(!DBH)throw new Error("Database unavailable");await DBH.doc("audit/"+uid()).set({ts:Date.now(),who:WHO,nm:wnm(),role:isAdmin?"admin":(ROLE&&ROLE.role)||"",mod:m||"",a,d:String(d||"").slice(0,200),o:o==null?"":String(o).slice(0,400),n:n==null?"":String(n).slice(0,400)});return true}catch(e){AUDIT_WARN=true;console.error("TSPDC audit write failed:",e);return false}}
-function adminAu(){return `<h2>Audit log</h2><div class="mu">Who changed what, when, with old and new values. Latest 50.</div><button class="btn g" onclick="auLoad()">Load latest</button><div class="card scroll"><table><tr><th>When</th><th>Who</th><th>Module</th><th>Action</th><th>Before → After</th></tr>${AUL.map(x=>`<tr><td>${tstamp(x.ts)}</td><td>${esc(x.nm||String(x.who).slice(0,10))}<div class="mu">${esc(x.role||"")}</div></td><td>${esc(x.mod||"")}</td><td>${esc(x.a)}<div class="mu">${esc(x.d)}</div></td><td>${x.o||x.n?esc(x.o)+" → "+esc(x.n):""}</td></tr>`).join("")||"<tr><td colspan=5>Press Load latest.</td></tr>"}</table></div>`}
+
 /* library desk: password + librarian only */
 function lockDesk(){DESK_OK=false;LIS=null;SEAT.ent=null;SEAT.msg=null;clearTimeout(deskT);LB=null;render()}
 function deskLogin(){return `<h2>Library desk</h2><div class="card"><label>Library desk password</label><input id="dp" type="password" autocomplete="off"><button class="btn" onclick="deskUnlock()">Unlock desk</button></div><div class="hint">Student library records are private. Only the librarian with the desk password can open them. The desk locks itself after 5 minutes.</div>${smHt()}`}
@@ -1072,7 +1073,7 @@ async function libIssue(){
  say(vaultOk?"Book issued successfully: "+book.title+". One copy has been deducted from available stock.":"Book issued and stock updated, but the encrypted student copy did not sync. Ask the administrator to rebuild this student’s vault.",true);
  }catch(e){const m=String(e&&e.message||"");say(m.includes("LIBRARY_BOOK_OUT_OF_STOCK")?"This copy was just issued to another student. Refresh the catalogue and select another available book.":m.includes("LIBRARY_PERMISSION_DENIED")?"Only the administrator or an authorized librarian can issue catalogue books.":"Book was not issued. No stock was deducted; check the student record and try again.")}
 }
-function libReturn(i){const b=LB&&LB.doc.books[i];if(!b)return say("That book record is no longer available. Reload the student.");b.id=b.id||"L"+i;b.ret=true;b.by=wnm();b.at=Date.now();libSave("Saved: book marked as returned.",()=>putVault(LB.roll,"b_"+b.id,LB.s.pub,{t:"b",id:b.id,title:b.t,d:b.d,due:b.due,ret:true}),"book returned",b.t,"with student","returned")}
+
 /* journals: faculty scoped by course, subject, year, semester, division */
 const JST={pending:"Pending",verified:"Verified",certified:"Certified",rejected:"Rejected"};
 function scopeOk(s,sub){if(isAdmin)return true;const c=s.cls||{};return((ROLE&&ROLE.asg)||[]).some(a=>a.c==s.course&&a.s==sub&&(!a.y||a.y==c.y)&&(!a.m||a.m==c.m)&&(!a.d||a.d==c.d))}
@@ -1110,29 +1111,29 @@ async function rlLoad(){if(!isAdmin)return;try{STF=(await DBH.collection("staff"
 async function rlRevoke(id){if(!isAdmin||!confirm("Revoke this staff role?"))return;try{const ex=await DBH.doc("staff/"+id).get();await DBH.doc("staff/"+id).delete();await audit("role revoked",ex.exists?ex.data().name:id,ex.exists?ex.data().role:"","","roles");STF=(STF||[]).filter(s=>s.id!=id);say("Role revoked.",true)}catch(e){say("Could not revoke.")}}
 async function mfaReset(em){if(!isAdmin||!confirm("Remove the authenticator of "+em+"? They will set up 2-step verification again at their next login."))return;try{const r=await TSPDC.staffAdmin({action:"resetmfa",email:String(em).toLowerCase()});await audit("2-step reset",em,"","","roles");say(r.removed?"2-step verification reset for "+em+".":em+" had no authenticator set up.",true)}catch(e){say("Could not reset: "+e.message)}}
 async function admLoad(){if(!isAdmin)return;try{ADMS=(await TSPDC.staffAdmin({action:"admins"})).admins||[]}catch(e){ADMS=null;return say("Could not load administrators: "+e.message)}render()}
-async function admSave(){if(!isAdmin)return;const em=$v("ad_e").trim().toLowerCase(),pw=$v("ad_p");if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em))return say("Enter the administrator's email address.");if(pw&&(pw.length<8||pw.length>72))return say("Password must be 8 to 72 characters.");if(pw&&await admPwBlocked(em))return say(ADM_PW_MSG);try{await TSPDC.staffAdmin({action:"save",email:em,password:pw||undefined,admin:true});await audit("administrator added",em,"","","roles");try{ADMS=(await TSPDC.staffAdmin({action:"admins"})).admins}catch(e){}say("Saved: "+em+" is an administrator"+(pw?" with the new password.":"."),true)}catch(e){say("Could not save: "+e.message)}}
+async function admSave(){if(!isAdmin)return;const em=$v("ad_e").trim().toLowerCase(),pw=$v("ad_p");if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em))return say("Enter the administrator's email address.");if(pw&&(pw.length<8||pw.length>72))return say("Password must be 8 to 72 characters.");if(pw&&await admPwBlocked(em))return say(ADM_PW_MSG);try{await TSPDC.staffAdmin({action:"save",email:em,password:pw||undefined,admin:true});await audit("administrator added",em,"","","roles");try{ADMS=(await TSPDC.staffAdmin({action:"admins"})).admins}catch(e){if(window.portalReport)window.portalReport("admin-list-refresh",e&&e.message||String(e),e&&e.stack,"warning");else console.warn("Suppressed portal error",e)}say("Saved: "+em+" is an administrator"+(pw?" with the new password.":"."),true)}catch(e){say("Could not save: "+e.message)}}
 async function admRemove(em){if(!isAdmin||!confirm("Remove administrator "+em+"? Their login will be deleted."))return;try{await TSPDC.staffAdmin({action:"remove",email:em});await audit("administrator removed",em,"","","roles");ADMS=(ADMS||[]).filter(x=>x!=em);say("Administrator removed.",true)}catch(e){say("Could not remove: "+e.message)}}
-async function clsSave(){if(!isAdmin)return;const L=$v("rl_c").split("\n").map(l=>l.split(",").map(x=>x.trim())).filter(p=>p[0]);let n=0;try{for(const p of L){const r=p[0].toUpperCase(),ref=DBH.doc("students/"+r),sd=await ref.get();if(!sd.exists)throw new Error("No student "+r);await ref.update({cls:{y:p[1]||"",m:p[2]||"",d:p[3]||""}});n++}await audit("student class set",n+" student(s)","","","roles");say("Saved "+n+" student class record(s).",true)}catch(e){say((e.message||"Could not save")+" (saved "+n+").")}}
+
 async function deskSet(){if(!isAdmin)return;const pw=$v("rl_dp");if(pw.length<6)return say("Use at least 6 characters.");try{const salt=hex(16),h=await pbk(pw,salt);await DBH.doc("desk/library").set({salt,h,by:WHO,ts:Date.now()});await audit("desk password changed","library","","","library");say("Library desk password saved.",true)}catch(e){say("Could not save the password.")}}
 /* ===== student-only timetable, sports and notices; faculty notice approvals; insights; issued books ===== */
 const PRIV=["tt","sports","updates"],inside=()=>!!cur;
 const needLogin=t=>`<h2>${t}</h2><div class="card">This section is available after student login.</div><button class="btn" onclick="go('me')">Student login</button>`;
-function tt(){if(!inside())return needLogin("Timetables");if(cur){window.tc=cur.course;return ttBase().replace(/<label>Course<\/label><select[\s\S]*?<\/select>/,"")}return ttBase()}
+
 function sports(){if(!inside())return needLogin("Sports timetable");const c=cur&&cur.course;return `<h2>Sports timetable</h2>${c?`<div class="mu">Rows for ${esc(c)} are highlighted.</div>`:""}<div class="card scroll"><table><tr><th>Sport</th><th>Days</th><th>Time</th><th>Venue</th></tr>${CFG.sports.map(r=>{const hit=c&&r.some(x=>String(x).toLowerCase().includes(c.toLowerCase()));return `<tr${hit?' style="background:var(--pr);color:#fff"':""}>${r.map(x=>`<td>${esc(x)}</td>`).join("")}</tr>`}).join("")}</table></div>`}
 function updates(){return inside()?updatesBase():needLogin("Updates")}
 /* faculty proposes, admin approves */
 var PRP=null,INS=null,LIS=null;
-function post(){if(!(staff&&ROLE&&ROLE.role=="faculty")&&!isAdmin)return gate();return `<h2>Post a notice or extra lecture</h2><div class="hint">Your post goes to the administrator. Students see it only after approval.</div><div class="card"><div class="row"><div><label>Type</label><select id="pp_t"><option value="extra">Extra lecture</option><option value="cancel">Cancelled</option><option value="time">Time change</option><option value="notice">Notice</option></select></div><div><label>Course</label><select id="pp_c"><option>All</option>${copts()}</select></div></div><label>Title</label><input id="pp_h" maxlength="120"><label>Details (date, time, room)</label><textarea id="pp_d" rows="3"></textarea><button class="btn" onclick="ppSend()">Send for approval</button></div>${smHt()}`}
-async function ppSend(){if(!staff)return;const h=$v("pp_h").trim(),d=$v("pp_d").trim().slice(0,500);if(!h||h.length>120)return say("Enter a title of up to 120 characters.");try{const id=uid();await DBH.doc("proposals/"+id).set({id,ts:Date.now(),by:WHO,nm:wnm(),type:$v("pp_t"),course:$v("pp_c"),title:h,detail:d,st:"pending"});await audit("notice proposed",h,"","pending","notices");say("Sent to the administrator for approval.",true)}catch(e){say("Could not send.")}}
-function adminAp(){return `<h2>Faculty notices awaiting approval</h2><button class="btn g" onclick="apLoad()">Load pending</button>${(PRP||[]).map(p=>`<div class="card"><b>${esc(p.title)}</b> <span class="tag">${esc((TYPES[p.type]||TYPES.notice)[0])}</span> <span class="tag">${esc(p.course)}</span><div class="mu">${esc(p.detail)}</div><div class="mu">From ${esc(p.nm)} · ${tstamp(p.ts)}</div><button class="btn" onclick="apDo(${jq(p.id)},true)">Approve and publish</button> <button class="btn g" onclick="apDo(${jq(p.id)},false)">Reject</button></div>`).join("")||"<div class='card mu'>Nothing pending. Press Load pending.</div>"}${smHt()}`}
+
+
+
 async function apLoad(){if(!isAdmin)return;try{PRP=(await DBH.collection("proposals").where("st","==","pending").get()).docs.map(d=>d.data())}catch(e){PRP=[]}render()}
-async function apDo(id,ok){if(!isAdmin)return;const p=(PRP||[]).find(x=>x.id==id);if(!p)return;try{if(ok)await addUpdate({type:p.type,course:p.course,title:p.title,detail:p.detail+" (by "+p.nm+")"});await DBH.doc("proposals/"+id).delete();await audit(ok?"notice approved":"notice rejected",p.title,"pending",ok?"published":"rejected","notices");PRP=PRP.filter(x=>x.id!=id);say(ok?"Published to students.":"Rejected.",true)}catch(e){say("Could not complete.")}}
+
 /* admin insights: attendance % by course, fees paid or pending */
-async function insLoad(){if(!isAdmin)return;try{const C={};(await DBH.collection("sessions").get()).docs.forEach(d=>{const x=d.data(),c=C[x.course]=C[x.course]||{p:0,t:0};c.p+=(x.present||[]).length;c.t+=x.total||0});const st={};(await DBH.collection("students").get()).docs.forEach(d=>{const u=d.data();st[u.roll]=u});const F={};(await DBH.collection("fees").get()).docs.forEach(d=>{F[d.id]=Object.values(d.data().items||{})});const fees=Object.keys(st).sort().map(r=>{const f=F[r]||[],due=f.filter(x=>x.kind=="charge").reduce((a,x)=>a+x.amount,0),paid=f.filter(x=>x.kind!="charge").reduce((a,x)=>a+x.amount,0);return{r,n:st[r].name,c:st[r].course,due,paid,pend:Math.max(0,due-paid)}});INS={C,fees}}catch(e){INS={C:{},fees:[]}}render()}
-function adminIns(){const I=INS;return `<h2>Insights</h2><button class="btn g" onclick="insLoad()">Load latest</button>${I?`<h3>Attendance by course</h3><div class="card">${Object.keys(I.C).length?bars(Object.entries(I.C).map(([k,c])=>({l:k,p:pct(c.p,c.t)}))):"No attendance saved yet."}</div><h3>Fees</h3><div class="mu">${I.fees.filter(x=>x.pend>0).length} of ${I.fees.length} students have pending fees.</div><div class="card scroll"><table><tr><th>Roll</th><th>Name</th><th>Course</th><th>Due</th><th>Paid</th><th>Status</th></tr>${I.fees.map(x=>`<tr><td>${esc(x.r)}</td><td>${esc(x.n)}</td><td>${esc(x.c)}</td><td>${rupee(x.due)}</td><td>${rupee(x.paid)}</td><td style="color:${x.due==0?"inherit":x.pend>0?"var(--rd)":"var(--ok)"}"><b>${x.due==0?"No dues":x.pend>0?"Pending "+rupee(x.pend):"Paid"}</b></td></tr>`).join("")}</table></div>`:""}`}
+
+
 /* librarian: all books currently out with fine (Rs 5 per day after due date) */
-async function libIssuedLoad(){if(!can("lib")||(!isAdmin&&!DESK_OK))return;try{const st={};(await DBH.collection("students").get()).docs.forEach(d=>{const u=d.data();st[u.roll]=u});if(FINE==null)await fineLoad();const rows=[],T=new Date(today()+"T00:00:00"),dd=x=>Math.max(0,Math.round((T-new Date(x+"T00:00:00"))/864e5));(await DBH.collection("library").get()).docs.forEach(d=>{const u=st[d.id]||{};(d.data().books||[]).forEach(b=>{if(b.ret)return;const late=dd(b.due);rows.push({t:b.t,n:u.name||"",r:d.id,c:u.course||"",d:b.d,days:dd(b.d),late,fine:late*(FINE||0)})})});rows.sort((a,b)=>b.late-a.late);LIS=rows}catch(e){LIS=[]}render()}
-function libIssuedHtml(){return `${isAdmin?`<div class="card"><label for="fn">Fine per overdue day (₹)</label><input id="fn" type="number" min="0" max="1000" value="${FINE||""}"><button class="btn g" onclick="fineSave()">Save fine rate</button></div>`:""}<button class="btn g" onclick="libIssuedLoad()">Show all issued books</button>${LIS?`<h3>Books out (${LIS.length})</h3><div class="mu">${FINE?"Fine: "+rupee(FINE)+" per day after the due date.":"Fine rate is not set. The administrator can set it above."}</div><div class="card scroll"><table><tr><th>Book</th><th>Student</th><th>Roll</th><th>Course</th><th>Issued</th><th>Days out</th><th>Fine</th></tr>${LIS.map(x=>`<tr><td>${esc(x.t)}</td><td>${esc(x.n)}</td><td>${esc(x.r)}</td><td>${esc(x.c)}</td><td>${esc(x.d)}</td><td>${x.days}</td><td style="color:${x.fine?"var(--rd)":"inherit"}"><b>${x.fine?rupee(x.fine):"—"}</b></td></tr>`).join("")||"<tr><td colspan=7>No books are out.</td></tr>"}</table></div>`:""}`}
+
+
 /* ===== Phase 3: attendance calendar, clearer graphs, admin attendance analytics ===== */
 function grTab(){return grTabBase()+(G.view=="pie"?`<div class="hint">This pie chart shows the share of classes you attended and missed out of all the classes shown. It is not the attendance percentage of one subject.</div>`:"")}
 var CAL={m:"",t:"all",s:"All",f:"",o:"",day:""};
@@ -1181,7 +1182,7 @@ const pwMsg=(id,t,ok)=>{const e=document.getElementById(id);if(e){e.textContent=
 function pwCheck(o,n,c){if(!o)return"Enter your current password.";if(n.length<PWMIN||n.length>PWMAX)return"New password must be "+PWMIN+" to "+PWMAX+" characters.";if(n!==c)return"The two new passwords do not match.";if(n===o)return"The new password must be different from the current one.";return""}
 function pwFields(p,fn){return`<h3>Change password</h3><div class="card"><label for="${p}o">Current password</label><input id="${p}o" type="password" autocomplete="current-password"><label for="${p}n">New password (${PWMIN} to ${PWMAX} characters)</label><input id="${p}n" type="password" autocomplete="new-password"><label for="${p}c">Confirm new password</label><input id="${p}c" type="password" autocomplete="new-password"><div id="${p}m" role="status" class="bad"></div><button class="btn" id="${p}b" onclick="${fn}">Change password</button></div>`}
 function pwTab(){return pwFields("cpw_","stPwChange()")+`<div class="mu">Keep your password private. If you forget it, the college office can reset it.</div>`}
-async function admPwBlocked(em){if(!ADMS){try{ADMS=(await TSPDC.staffAdmin({action:"admins"})).admins||[]}catch(e){}}em=String(em).toLowerCase();return(ADMS||[]).map(x=>String(x).toLowerCase()).includes(em)||em==String(WHO).toLowerCase()}
+async function admPwBlocked(em){if(!ADMS){try{ADMS=(await TSPDC.staffAdmin({action:"admins"})).admins||[]}catch(e){if(window.portalReport)window.portalReport("admin-list-load",e&&e.message||String(e),e&&e.stack,"warning");else console.warn("Suppressed portal error",e)}}em=String(em).toLowerCase();return(ADMS||[]).map(x=>String(x).toLowerCase()).includes(em)||em==String(WHO).toLowerCase()}
 async function stRewrap(oldPw,newPw,a){requireSecureCrypto();const raw=await crypto.subtle.decrypt({name:"AES-GCM",iv:ub(a.iv)},await pwKey(oldPw,ub(a.salt)),ub(a.wrapped)),salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12)),w=await crypto.subtle.encrypt({name:"AES-GCM",iv},await pwKey(newPw,salt),raw);return{salt:b64(salt),iv:b64(iv),wrapped:b64(w),pub:a.pub}}
 async function stPwChange(){const b=$("#cpw_b"),o=$v("cpw_o"),n=$v("cpw_n"),c=$v("cpw_c"),e=pwCheck(o,n,c);if(!cur||!cur.roll)return;if(e)return pwMsg("cpw_m",e);
  if(Date.now()<lockUntil)return pwMsg("cpw_m","Too many attempts. Wait "+Math.ceil((lockUntil-Date.now())/1000)+" seconds and try again.");
@@ -1194,7 +1195,7 @@ async function stPwChange(){const b=$("#cpw_b"),o=$v("cpw_o"),n=$v("cpw_n"),c=$v
  }catch(x){pwMsg("cpw_m",String(x.message||x));if(b)b.disabled=false}}
 async function stfPwChange(){const b=$("#fpw_b"),o=$v("fpw_o"),n=$v("fpw_n"),c=$v("fpw_c"),e=pwCheck(o,n,c);if(isAdmin)return pwMsg("fpw_m",ADM_PW_MSG);if(e)return pwMsg("fpw_m",e);
  b.disabled=true;pwMsg("fpw_m","Please wait…",true);
- try{await TSPDC.changeMyPassword(o,n);try{await audit("password changed",WHO,"","","self")}catch(x){}
+ try{await TSPDC.changeMyPassword(o,n);try{await audit("password changed",WHO,"","","self")}catch(x){if(window.portalReport)window.portalReport("audit-password-change",x&&x.message||String(x),x&&x.stack,"warning");else console.warn("Suppressed portal error",x)}
   ["fpw_o","fpw_n","fpw_c"].forEach(i=>{const el=document.getElementById(i);if(el)el.value=""});pwMsg("fpw_m","Password changed. Use the new password next time you sign in.",true)}
  catch(x){pwMsg("fpw_m",/invalid login|invalid_credentials/i.test(String(x.message))?"Current password is wrong.":String(x.message||x))}
  finally{if(b)b.disabled=false}}
@@ -1246,12 +1247,12 @@ async function libraryCatalogueSave(){
  if(!Number.isInteger(total)||total<1||total>5000){CAT.msg="Total copies must be a whole number between 1 and 5000.";CAT.ok=false;return render()}
  if(cover&&!/^https:\/\/[^\s]+$/i.test(cover)){CAT.msg="Book cover URL must start with https://.";CAT.ok=false;return render()}
  const id=CAT.editId||("BK"+Date.now().toString(36)+Math.random().toString(36).slice(2,10)),editing=!!CAT.editId,item={title,author:String(d.author||"").trim(),subject:String(d.subject||"").trim(),isbn:String(d.isbn||"").trim(),publisher:String(d.publisher||"").trim(),edition:String(d.edition||"").trim(),shelf:String(d.shelf||"").trim(),totalCopies:total,coverUrl:cover};
- try{await DBH.doc("library_catalogue/"+id).set(item);await audit(editing?"library catalogue book updated":"library catalogue book added",title,editing?"existing book":"",total+" copies","library");libraryCatalogueResetForm();CAT.msg=editing?"Book details updated.":"Book added to the catalogue.";CAT.ok=true;CAT.loaded=false;CAT.bookReady=false;CAT.stockReady=false;CAT.loading=false;CAT.subs.forEach(u=>{try{u()}catch(e){}});CAT.subs=[];catalogueWatch();render()}
+ try{await DBH.doc("library_catalogue/"+id).set(item);await audit(editing?"library catalogue book updated":"library catalogue book added",title,editing?"existing book":"",total+" copies","library");libraryCatalogueResetForm();CAT.msg=editing?"Book details updated.":"Book added to the catalogue.";CAT.ok=true;CAT.loaded=false;CAT.bookReady=false;CAT.stockReady=false;CAT.loading=false;CAT.subs.forEach(u=>{try{u()}catch(e){if(window.portalReport)window.portalReport("suppressed-catch",e&&e.message||String(e),e&&e.stack,"warning");else console.warn("Suppressed portal error",e)}});CAT.subs=[];catalogueWatch();render()}
  catch(e){const m=String(e&&e.message||"");CAT.msg=m.includes("LIBRARY_TOTAL_CANNOT_BE_BELOW_ISSUED")?"Total copies cannot be lower than the number of books currently issued.":m.includes("LIBRARY_PERMISSION_DENIED")?"Only the administrator or an authorized librarian can change the catalogue.":"Could not save this book. Check the details and your library permissions.";CAT.ok=false;render()}
 }
 async function libraryCatalogueDelete(id){
  if(!can("lib")||(!isAdmin&&!DESK_OK))return;const b=(CAT.books||[]).find(x=>x.id===id);if(!b)return;if(!confirm('Delete "'+b.title+'" from the library catalogue?'))return;
- try{await DBH.doc("library_catalogue/"+id).delete();await audit("library catalogue book deleted",b.title,"catalogue book","deleted","library");CAT.msg="Book removed from the catalogue.";CAT.ok=true;CAT.loaded=false;CAT.bookReady=false;CAT.stockReady=false;CAT.loading=false;CAT.subs.forEach(u=>{try{u()}catch(e){}});CAT.subs=[];catalogueWatch();render()}
+ try{await DBH.doc("library_catalogue/"+id).delete();await audit("library catalogue book deleted",b.title,"catalogue book","deleted","library");CAT.msg="Book removed from the catalogue.";CAT.ok=true;CAT.loaded=false;CAT.bookReady=false;CAT.stockReady=false;CAT.loading=false;CAT.subs.forEach(u=>{try{u()}catch(e){if(window.portalReport)window.portalReport("suppressed-catch",e&&e.message||String(e),e&&e.stack,"warning");else console.warn("Suppressed portal error",e)}});CAT.subs=[];catalogueWatch();render()}
  catch(e){const m=String(e&&e.message||"");CAT.msg=m.includes("LIBRARY_BOOK_HAS_ISSUED_COPIES")?"This book cannot be deleted while any copies are issued. Record the returns first.":"Could not delete this book. Check the connection and permissions.";CAT.ok=false;render()}
 }
 function libraryCatalogueDeskHtml(){
@@ -1285,9 +1286,9 @@ async function libReturn(i){
  }catch(e){const m=String(e&&e.message||"");say(m.includes("LIBRARY_STOCK_OUT_OF_SYNC")?"The stock record needs administrator review. The return was not saved.":"Return was not saved. The book remains issued; reload the student record and try again.")}
 }
 function libRenew(i){const b=LB&&LB.doc.books[i];if(!b||b.ret)return say("This book is not with the student.");const n=Math.round(+prompt("Renew for how many days from today?","14"));if(!(n>=1&&n<=90))return say("Renewal not changed. Enter 1 to 90 days.");b.id=b.id||"L"+i;const o=b.due;b.due=addDays(today(),n);b.rn=(b.rn||0)+1;b.by=wnm();b.at=Date.now();libSave("Saved: renewed until "+b.due+".",()=>putVault(LB.roll,"b_"+b.id,LB.s.pub,{t:"b",id:b.id,title:b.t,d:b.d,due:b.due,ret:false,rn:b.rn}),"book renewed",b.t,"due "+o,"due "+b.due)}
-async function libIssuedLoad(){if(!can("lib")||(!isAdmin&&!DESK_OK))return;try{if(FINE==null)await fineLoad();const st={},dn=s=>Date.parse(s+"T00:00:00Z"),T=dn(today()),dd=(a,b)=>Math.max(0,Math.round((a-b)/864e5)),rows=[];(await DBH.collection("students").get()).docs.forEach(d=>{const u=d.data();st[u.roll]=u});(await DBH.collection("library").get()).docs.forEach(d=>{const u=st[d.id]||{};(d.data().books||[]).forEach(b=>{const late=b.ret?(b.late||0):dd(T,dn(b.due));rows.push({t:b.t,n:u.name||"",r:d.id,c:u.course||"",d:b.d,due:b.due,ret:!!b.ret,rd:b.rd||"",rn:b.rn||0,days:b.ret&&b.rd?dd(dn(b.rd),dn(b.d)):dd(T,dn(b.d)),late,fine:b.ret?(b.fine||0):late*(FINE||0)})})});rows.sort((a,b)=>b.late-a.late);LIS=rows}catch(e){LIS=[]}render()}
-function libIssuedHtml(){const F=LF,q=F.q.toLowerCase(),R=(LIS||[]).filter(x=>(F.s=="all"||(F.s=="active"&&!x.ret)||(F.s=="overdue"&&!x.ret&&x.late>0)||(F.s=="returned"&&x.ret))&&(!q||[x.t,x.n,x.r,x.c].some(v=>String(v).toLowerCase().includes(q)))),tf=R.reduce((a,x)=>a+x.fine,0),o=(v,l)=>`<option value="${v}" ${F.s==v?"selected":""}>${l}</option>`;
- return `${isAdmin?`<div class="card"><label for="fn">Fine per overdue day (₹)</label><input id="fn" type="number" min="0" max="1000" value="${FINE||""}"><button class="btn g" onclick="fineSave()">Save fine rate</button></div>`:""}<button class="btn g" onclick="libIssuedLoad()">${LIS?"Reload":"Show"} all book records</button>${LIS?`<div class="card"><div class="row"><div><label for="lf_s">Show</label><select id="lf_s" onchange="LF.s=this.value;render()">${o("active","Issued, not returned")}${o("overdue","Overdue")}${o("returned","Returned")}${o("all","All records")}</select></div><div><label for="lf_q">Search book, student, roll or course</label><input id="lf_q" value="${esc(F.q)}" onchange="LF.q=this.value;render()"></div></div></div><h3>${R.length} book record${R.length==1?"":"s"}</h3><div class="mu">${FINE?"Fine: "+rupee(FINE)+" per day after the due date.":"Fine rate is not set. The administrator can set it above."} Fine total shown: ${rupee(tf)}</div><div class="card scroll"><table><tr><th>Book</th><th>Student</th><th>Roll</th><th>Course</th><th>Issued</th><th>Due</th><th>Returned / days out</th><th>Fine</th></tr>${R.map(x=>`<tr><td>${esc(x.t)}${x.rn?` <span class="mu">(renewed ${x.rn}×)</span>`:""}</td><td>${esc(x.n)}</td><td>${esc(x.r)}</td><td>${esc(x.c)}</td><td>${esc(x.d)}</td><td>${esc(x.due)}</td><td>${x.ret?"Returned "+esc(x.rd):x.days+" days"+(x.late?` <b style="color:var(--rd)">(${x.late} overdue)</b>`:"")}</td><td style="color:${x.fine?"var(--rd)":"inherit"}"><b>${x.fine?rupee(x.fine):"—"}</b></td></tr>`).join("")||"<tr><td colspan=8>No records match.</td></tr>"}</table></div>`:""}`}
+
+
+
 /* notices: faculty drafts, admin approves, rejects or requests changes */
 var MYP=null,PPE=null;
 const PST={pending:"Waiting for approval",approved:"Approved and published",rejected:"Rejected",changes:"Changes requested"};
@@ -1375,7 +1376,7 @@ function tspdcRestoreFormAfterError(root,snapshot){
     else el.value=v.value;
    }else if(el.type==="checkbox"||el.type==="radio")el.checked=v.checked;
    else el.value=v.value;
-  }catch(e){}
+  }catch(e){if(window.portalReport)window.portalReport("suppressed-catch",e&&e.message||String(e),e&&e.stack,"warning");else console.warn("Suppressed portal error",e)}
  });
  const msg=Array.from(root.querySelectorAll(".bad,[role=alert],.form-error")).map(function(el){return String(el.textContent||"")}).join(" ");
  const rules=[
@@ -1399,7 +1400,7 @@ function tspdcRestoreFormAfterError(root,snapshot){
 }
 var _aid=0;const a11y=()=>{document.querySelectorAll("label:not([for])").forEach(l=>{const n=l.nextElementSibling;if(n&&/^(INPUT|SELECT|TEXTAREA)$/.test(n.tagName)){if(!n.id)n.id="a"+(++_aid);l.setAttribute("for",n.id)}})};
 window.renderSoon=(()=>{let t=0,n=0;const run=()=>{const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA)$/.test(a.tagName)&&!/^(checkbox|radio|button|submit)$/.test(a.type||"")&&a.closest&&a.closest("#app")&&n<20){n++;t=setTimeout(run,1500);return}n=0;t=0;RND_SOFT=1;render()};return()=>{if(t)return;t=setTimeout(run,200)}})();
-{const r0=render;window.render=function(){const nv=document.getElementById("nav"),ap=document.getElementById("app"),pt=tab,nl=nv?nv.scrollLeft:0,ss=ap?[...ap.querySelectorAll(".sub,.scroll")].map(e=>e.scrollLeft):[],formSnapshot=tspdcFormSnapshot(ap);r0.apply(this,arguments);a11y();try{const ap2=document.getElementById("app");if(typeof smsg!=="undefined"&&smsg==="Loading…"&&ap2&&!ap2.querySelector(".skel-card")){const sk=document.createElement("div");sk.className="skel-card tspdc-global-skeleton";sk.setAttribute("role","status");sk.setAttribute("aria-label","Loading data");sk.innerHTML='<div class="skel-line wide"></div><div class="skel-line mid"></div><div class="skel-row"><div class="skel-block"></div><div class="skel-block"></div><div class="skel-block"></div></div><div class="skel-line short"></div>';ap2.insertBefore(sk,ap2.firstChild)}else if(ap2){const sk=ap2.querySelector(".tspdc-global-skeleton");if(sk)sk.remove()}if(tspdcHasValidationError(ap2))tspdcRestoreFormAfterError(ap2,formSnapshot);const nv2=document.getElementById("nav");if(nv2)nv2.scrollLeft=nl;if(tab===pt){const l=document.getElementById("app")?[...document.getElementById("app").querySelectorAll(".sub,.scroll")]:[];if(l.length===ss.length)l.forEach((e,i)=>{e.scrollLeft=ss[i]})}}catch(e){}}}
+{const r0=render;window.renderWithFormRestore=function(){const nv=document.getElementById("nav"),ap=document.getElementById("app"),pt=tab,nl=nv?nv.scrollLeft:0,ss=ap?[...ap.querySelectorAll(".sub,.scroll")].map(e=>e.scrollLeft):[],formSnapshot=tspdcFormSnapshot(ap);r0.apply(this,arguments);a11y();try{const ap2=document.getElementById("app");if(typeof smsg!=="undefined"&&smsg==="Loading…"&&ap2&&!ap2.querySelector(".skel-card")){const sk=document.createElement("div");sk.className="skel-card tspdc-global-skeleton";sk.setAttribute("role","status");sk.setAttribute("aria-label","Loading data");sk.innerHTML='<div class="skel-line wide"></div><div class="skel-line mid"></div><div class="skel-row"><div class="skel-block"></div><div class="skel-block"></div><div class="skel-block"></div></div><div class="skel-line short"></div>';ap2.insertBefore(sk,ap2.firstChild)}else if(ap2){const sk=ap2.querySelector(".tspdc-global-skeleton");if(sk)sk.remove()}if(tspdcHasValidationError(ap2))tspdcRestoreFormAfterError(ap2,formSnapshot);const nv2=document.getElementById("nav");if(nv2)nv2.scrollLeft=nl;if(tab===pt){const l=document.getElementById("app")?[...document.getElementById("app").querySelectorAll(".sub,.scroll")]:[];if(l.length===ss.length)l.forEach((e,i)=>{e.scrollLeft=ss[i]})}}catch(e){if(window.portalReport)window.portalReport("suppressed-catch",e&&e.message||String(e),e&&e.stack,"warning");else console.warn("Suppressed portal error",e)}}}
 /* ===== Admin students: add courses here, change a student's course or name ===== */
 const amsgSet=(t,ok)=>{amsg=t;amsgOk=!!ok;render()};
 function adminSt(){return adminStBase().replace("<h3>Add many at once</h3>",`<h3>Add a course</h3><div class="card"><div class="mu">A course must exist before students can be added to it. Courses now: ${Object.keys(COURSES).map(esc).join(", ")||"none"}.</div><label for="nc2">Course name</label><input id="nc2" placeholder="for example BSc IT"><label for="ns2">Subjects (comma separated)</label><input id="ns2"><button class="btn g" onclick="stAddCourse()">Add course</button></div><h3>Change a student's course or name</h3><div class="card"><label for="ec_r">Student ID</label><input id="ec_r"><label for="ec_n">New name (leave blank to keep)</label><input id="ec_n"><label for="ec_c">Course</label><select id="ec_c">${copts()}</select><button class="btn g" onclick="stEdit()">Save change</button><div class="mu">Attendance moves to the new course. Library, fees, results and journals stay with the student. The password does not change. The student sees the change after logging in again.</div></div><h3>Add many at once</h3>`)}
@@ -1431,7 +1432,7 @@ const seatClock=ts=>{const d=new Date(ts);return ft(d.getHours()*60+d.getMinutes
 const seatOcc=()=>SEAT.day===today()?SEAT.occ:0;
 const seatCol=p=>p>=30?"var(--ok)":p>=10?"var(--wn)":"var(--rd)";
 const seatAuth=()=>!!(cur||staff||isAdmin);
-function seatStop(){if(SEAT.un){SEAT.un.forEach(f=>{try{f()}catch(e){}});SEAT.un=null;SEAT.sub=false;SEAT.total=null;SEAT.occ=0;SEAT.ent=null}}
+function seatStop(){if(SEAT.un){SEAT.un.forEach(f=>{try{f()}catch(e){if(window.portalReport)window.portalReport("suppressed-catch",e&&e.message||String(e),e&&e.stack,"warning");else console.warn("Suppressed portal error",e)}});SEAT.un=null;SEAT.sub=false;SEAT.total=null;SEAT.occ=0;SEAT.ent=null}}
 function seatHtml(){
  if(!seatAuth()){seatStop();return""}
  if(!SEAT.sub&&DBH)setTimeout(subSeats,0);
@@ -1493,7 +1494,7 @@ async function seatIn(){
    }
   }
   if(!x||x.ok!==true){
-   try{await seatSync()}catch(_){}
+   try{await seatSync()}catch(_){if(window.portalReport)window.portalReport("library-seat-sync",_&&_.message||String(_),_&&_.stack,"warning");else console.warn("Suppressed portal error",_)}
    const c=x&&x.code,nm=(x&&x.name)||r;
    if(c==="NO_STUDENT")return seatSay("No student with that ID. Only students created by the administrator can be added.");
    if(c==="ALREADY_INSIDE")return seatSay(nm+" is already inside"+(x.inn!=null?" since "+ft(x.inn):"")+". Mark the exit first, or check the ID.");
@@ -1502,7 +1503,7 @@ async function seatIn(){
    if(c==="CLOSED")return seatSay("The library is closed. New entries stop at "+(x.closingTime||SEAT.closingTime||"the configured closing time")+" "+(x.closingPeriod||SEAT.closingPeriod||"PM")+".");
    if(c==="NOT_CONFIGURED")return seatSay("Library seat capacity has not been configured. Ask the administrator to set the total seats before recording entries.");
    return seatSay("Could not record the entry.")}
-  try{await seatSync()}catch(_){}
+  try{await seatSync()}catch(_){if(window.portalReport)window.portalReport("library-seat-sync",_&&_.message||String(_),_&&_.stack,"warning");else console.warn("Suppressed portal error",_)}
   const e=x.entry||{},T=parseInt(x.total)||0,av=Math.max(0,T-(parseInt(x.occ)||0));
   seatSay("Entry recorded: "+(e.name||r)+" at "+ft(e.inn)+"."+(T?(av?" Seats available now: "+av+".":" The library is now full."):""),true)
  }catch(x){
@@ -1548,7 +1549,7 @@ async function seatFix(r,i){
  SEAT.busy=true;
  try{
   try{await seatVisit(e,mins,"s"+(e.ts||0)+"_"+e.roll)}catch(x){if(String(x&&x.message)!=="no login")throw x}
-  try{await DBH.doc("seatlog/"+r).delete()}catch(x){}
+  try{await DBH.doc("seatlog/"+r).delete()}catch(x){if(window.portalReport)window.portalReport("library-seatlog-cleanup",x&&x.message||String(x),x&&x.stack,"warning");else console.warn("Suppressed portal error",x)}
   await seatSync();await audit("earlier-day visit closed",(e.name||r)+" "+e.date,"",o,"library");
   seatSay("Saved: "+(e.name||r)+", "+e.date+", "+mins+" min added to library hours.",true)
  }catch(x){seatSay("Could not save the visit. It stays in the list; try again.")}
@@ -1595,7 +1596,7 @@ document.addEventListener("pointerdown",function(e){var b=e.target.closest&&e.ta
 <script>
 /* taps never get lost to a background redraw: while a button/tile is held down, page redraws wait until release (never longer than 1.5 s) */
 (function(){try{
-var orig=window.render,down=0,pend=0,soft=1,tm=0;
+var orig=window.renderWithFormRestore,down=0,pend=0,soft=1,tm=0;
 if(typeof orig!=="function")return;
 function holding(){return down&&Date.now()-down<1500}
 function flush(){tm=0;if(!pend||holding())return;pend=0;window.RND_SOFT=soft?1:0;soft=1;window.render()}
@@ -1606,7 +1607,7 @@ function up(){if(!down)return;down=0;if(pend){clearTimeout(tm);tm=setTimeout(flu
 document.addEventListener("pointerdown",function(e){var t=e.target;if(t&&t.closest&&t.closest("button,.tile,[onclick]"))down=Date.now()},true);
 ["pointerup","pointercancel","touchend","touchcancel","mouseup","dragend"].forEach(function(n){document.addEventListener(n,up,true)});
 window.addEventListener("blur",up);
-}catch(e){}})();
+}catch(e){if(window.portalReport)window.portalReport("suppressed-catch",e&&e.message||String(e),e&&e.stack,"warning");else console.warn("Suppressed portal error",e)}})();
 </script>
 <script>
 if ("serviceWorker" in navigator) {
@@ -1674,16 +1675,25 @@ async function adminRestoreBackup(path){
 }
 (function(){
  const endpoint="https://edwrvyxrejhgafpylegu.supabase.co/functions/v1/portal-monitor";
- let last=0;
+ const lastBySource=new Map();
  function report(source,message,stack,severity){
-  const now=Date.now();if(now-last<8000)return;last=now;
+  const key=String(source||"unknown").slice(0,80),now=Date.now();
+  if(lastBySource.size>100)lastBySource.clear();
+  const previous=lastBySource.get(key)||0;if(now-previous<8000)return;lastBySource.set(key,now);
+  const scrub=value=>String(value??"").replace(/\bBearer\s+[A-Za-z0-9._~+\/-]+=*/gi,"Bearer [redacted]")
+   .replace(/\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b/g,"[jwt]")
+   .replace(/(authorization|access_token|refresh_token|id_token|password|passwd|secret|api[_-]?key)\s*[:=]\s*["']?[^&\s,"'}]+/gi,"$1=[redacted]")
+   .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi,"[email]")
+   .replace(/\b\d{10}\b/g,"[phone]");
   try{
-   fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json","apikey":"sb_publishable_hgAymqe5ILW73fjK6v0CIQ_P74FGyJY"},
-    body:JSON.stringify({action:"report",source,message:String(message||"Unknown browser error").slice(0,1200),
-     stack:String(stack||"").slice(0,3000),route:location.pathname,severity:severity||"error"}),keepalive:true
-   }).catch(()=>{});
-  }catch(_){}
+   fetchWithTimeout(endpoint,{method:"POST",headers:{"Content-Type":"application/json","apikey":"sb_publishable_hgAymqe5ILW73fjK6v0CIQ_P74FGyJY"},
+    body:JSON.stringify({action:"report",source:key,message:scrub(message||"Unknown browser error").slice(0,1000),
+     stack:scrub(stack||"").slice(0,2000),route:location.pathname,severity:severity||"error"}),keepalive:true
+   }).then(response=>{if(!response.ok&&response.status!==429)console.warn("Portal monitoring returned HTTP",response.status)})
+    .catch(error=>console.warn("Portal monitoring unavailable:",error&&error.message||String(error)));
+  }catch(error){console.warn("Portal monitoring unavailable:",error&&error.message||String(error))}
  }
+ window.portalReport=report;
  window.addEventListener("error",e=>report("window.error",e.message,e.error&&e.error.stack));
  window.addEventListener("unhandledrejection",e=>{
   const x=e.reason;report("unhandledrejection",x&&x.message||String(x),x&&x.stack);
@@ -1904,10 +1914,10 @@ function trainingDesk(){
  window.nav=function(){oldNav();if(staff&&ROLE&&!can("jr")&&((ROLE.mods||[]).includes("jhod")||(ROLE.mods||[]).includes("jprincipal"))){const n=document.getElementById("nav");if(n&&!n.querySelector('[data-journal-approval]')){const b=document.createElement("button");b.dataset.journalApproval="1";b.textContent="Journal approvals";b.className=tab=="jrf"?"on":"";b.onclick=()=>go("jrf");n.appendChild(b)}}};
  const ps=it=>Array.isArray(it&&it.practicals)?it.practicals:[];
  const ix=it=>({hod:(it&&it.index&&it.index.hod)||{signed:false},principal:(it&&it.index&&it.index.principal)||{signed:false}});
- window.adminJr=function(){return '<h2>Practical journal setup</h2><div class="hint">Create the student’s subject journal and enter practical titles, one per line. Faculty records marks and signs each practical separately. HOD and Principal approvals apply only to the index.</div><div class="card"><label>Student roll number</label><input id="jr"><label>Subject</label><input id="js"><label>Practical list (one practical per line)</label><textarea id="jr_practicals" rows="7" placeholder="Practical 1 — Title&#10;Practical 2 — Title&#10;Practical 3 — Title"></textarea><button class="btn" onclick="jrSave()">Save practical journal</button></div>'+amsgH()};
- window.jrSave=async function(){if(!isAdmin)return;const r=$v("jr").trim().toUpperCase(),sb=$v("js").trim(),lines=$v("jr_practicals").split(/\r?\n/).map(x=>x.trim()).filter(Boolean);try{if(!r||!sb)throw Error("Enter the student roll number and subject.");if(sb.length>100)throw Error("Subject name is too long.");const sd=await DBH.doc("students/"+r).get();if(!sd.exists)throw Error("No student with that roll number.");const ref=DBH.doc("journals/"+r),ex=await ref.get(),items=(ex.exists&&ex.data().items)||{},old=items[sb]||{},practicals=ps(old),seen=new Set(practicals.map(x=>String(x.title||"").trim().toLowerCase()));for(const title of lines){if(title.length>160)throw Error("Each practical title must be 160 characters or fewer.");if(!seen.has(title.toLowerCase())){practicals.push({id:"p"+Date.now().toString(36)+Math.random().toString(36).slice(2,7),title,marks:null,signed:false});seen.add(title.toLowerCase())}}if(!practicals.length)throw Error("Enter at least one practical title.");const n={...old,total:practicals.length,done:practicals.filter(x=>x.signed).length,f:practicals.filter(x=>x.signed).length,practicals,index:ix(old)};items[sb]=n;await ref.set({items});await putVault(r,"j_"+slug(sb),sd.data().pub,{t:"j",sub:sb,total:n.total,done:n.done,f:n.f,practicals:n.practicals});await putVault(r,"jh_"+slug(sb),sd.data().pub,{t:"jh",sub:sb,index:{hod:n.index.hod}});await putVault(r,"jp_"+slug(sb),sd.data().pub,{t:"jp",sub:sb,index:{principal:n.index.principal}});await audit("practical journal setup",r+" · "+sb,"",JSON.stringify({practicals:practicals.length}),"journals");amsg="Saved "+sb+" journal: "+practicals.length+" practical(s). Existing marks and signatures were preserved.";amsgOk=true}catch(e){amsg=e.message||"Could not save the practical journal.";amsgOk=false}render()};
+ const renderAdminJrBase=function(){return '<h2>Practical journal setup</h2><div class="hint">Create the student’s subject journal and enter practical titles, one per line. Faculty records marks and signs each practical separately. HOD and Principal approvals apply only to the index.</div><div class="card"><label>Student roll number</label><input id="jr"><label>Subject</label><input id="js"><label>Practical list (one practical per line)</label><textarea id="jr_practicals" rows="7" placeholder="Practical 1 — Title&#10;Practical 2 — Title&#10;Practical 3 — Title"></textarea><button class="btn" onclick="jrSave()">Save practical journal</button></div>'+amsgH()};
+ 
  function access(){return isAdmin||can("jr")||can("jhod")||can("jprincipal")}
- window.jrf=function(){if(!access())return gate();const faculty=!isAdmin&&can("jr")&&!can("jhod")&&!can("jprincipal"),subs=faculty?[...new Set(((ROLE&&ROLE.asg)||[]).map(a=>a.s).filter(Boolean))]:[...new Set(Object.values(COURSES).flat())];let detail="";
+ const renderJournalFinderBase=function(){if(!access())return gate();const faculty=!isAdmin&&can("jr")&&!can("jhod")&&!can("jprincipal"),subs=faculty?[...new Set(((ROLE&&ROLE.asg)||[]).map(a=>a.s).filter(Boolean))]:[...new Set(Object.values(COURSES).flat())];let detail="";
  if(JFX){const it=JFX.it,list=ps(it),status=ix(it),edit=isAdmin||(can("jr")&&scopeOk(JFX.s,JFX.sub)),hod=!!(staff&&ROLE&&(ROLE.mods||[]).includes("jhod")),principal=isAdmin||!!(staff&&ROLE&&(ROLE.mods||[]).includes("jprincipal"));
  const rows=list.map((p,i)=>{const val=p.marks==null?"":String(p.marks);return '<tr><td>'+(i+1)+'</td><td>'+esc(p.title||"Untitled practical")+'</td><td>'+(edit?'<input id="jpm_'+esc(p.id)+'" type="number" min="0" max="100" step="0.01" value="'+esc(val)+'" placeholder="0–100">':(val===""?"—":esc(val)+" / 100"))+'</td><td><span class="tag" style="background:'+(p.signed?"var(--ok)":"var(--wn)")+';color:#fff">'+(p.signed?"Signed":"Pending")+'</span>'+(p.signedBy?'<div class="mu">'+esc(p.signedBy)+(p.signedAt?" · "+esc(new Date(p.signedAt).toLocaleDateString("en-IN")):"")+'</div>':"")+'</td><td>'+(edit?'<button class="btn g" style="margin:0" onclick="jrPracticalSave(&quot;'+esc(p.id)+'&quot;)">'+(p.signed?"Update marks & sign":"Save marks & sign")+'</button>':"—")+'</td></tr>'}).join("");
  detail='<div class="card"><b>'+esc(JFX.s.name)+'</b> <span class="tag">'+esc(JFX.r)+'</span> <span class="tag">'+esc(JFX.s.course)+'</span><div class="mu">'+esc(JFX.sub)+' · '+list.filter(x=>x.signed).length+'/'+list.length+' practicals signed</div></div><h3>Practical-wise marks and signatures</h3><div class="card scroll"><table><tr><th>#</th><th>Practical</th><th>Marks (out of 100)</th><th>Faculty signature</th><th>Action</th></tr>'+rows+'</table>'+(list.length?"":"<div class=\"mu\">No practicals added yet.</div>")+'</div>'+
@@ -1915,7 +1925,7 @@ function trainingDesk(){
  (edit?'<button class="btn g" onclick="jrCertificationSave()">Update journal certification / remarks</button>':"")+'<h3>Index signature approvals</h3><div class="card"><div class="mu">HOD and Principal sign the index only, separately from practical-wise faculty signatures.</div><div class="row"><div><b>HOD index signature</b><div class="tag" style="margin:6px 0;background:'+(status.hod.signed?"var(--ok)":"var(--wn)")+';color:#fff">'+(status.hod.signed?"Signed":"Not signed")+'</div>'+(status.hod.by?'<div class="mu">By '+esc(status.hod.by)+' · '+esc(status.hod.at?new Date(status.hod.at).toLocaleString("en-IN"):"")+'</div>':"")+(hod?'<label class="chk"><input type="checkbox" '+(status.hod.signed?"checked":"")+' onchange="jrIndexSave(&quot;hod&quot;,this.checked)"> Mark HOD index as signed</label>':"")+'</div><div><b>Principal index signature</b><div class="tag" style="margin:6px 0;background:'+(status.principal.signed?"var(--ok)":"var(--wn)")+';color:#fff">'+(status.principal.signed?"Signed":"Not signed")+'</div>'+(status.principal.by?'<div class="mu">Marked by '+esc(status.principal.by)+' · '+esc(status.principal.at?new Date(status.principal.at).toLocaleString("en-IN"):"")+'</div>':"")+(principal?'<label class="chk"><input type="checkbox" '+(status.principal.signed?"checked":"")+' onchange="jrIndexSave(&quot;principal&quot;,this.checked)"> Mark Principal index as signed</label>':"")+'</div></div></div>';
  }
  return '<h2>Practical journal & index approvals</h2>'+(faculty&&subs.length?'<div class="mu">Your assigned subjects: '+((ROLE&&ROLE.asg)||[]).map(a=>esc([a.c,a.s,a.y,a.m,a.d].filter(Boolean).join(" · "))).join("; ")+'</div>':"")+'<div class="card"><label for="jf_roll">Student roll number</label><input id="jf_roll" oninput="window.JFR=this.value" value="'+esc(JFX?JFX.r:(window.JFR||""))+'"><label for="jf_sub">Subject</label><select id="jf_sub" '+(subs.length?"":"disabled")+'>'+subs.map(x=>'<option '+(JFX&&JFX.sub==x?"selected":"")+'>'+esc(x)+'</option>').join("")+'</select><button class="btn" onclick="jfLoad()" '+(subs.length?"":"disabled")+'>'+(faculty?"Find student journal":"Find student index")+'</button></div>'+smHt()+detail};
- window.jfLoad=async function(){if(!access())return;const r=$v("jf_roll").trim().toUpperCase(),subject=$v("jf_sub");if(!r)return say("Enter a student roll number.");if(!subject)return say("Select a subject.");try{const sd=await DBH.doc("students/"+r).get();if(!sd.exists){JFX=null;return say("No student with that roll number.")}const student=sd.data();if(!isAdmin&&can("jr")&&!can("jhod")&&!can("jprincipal")&&!scopeOk(student,subject)){JFX=null;return say("This student or subject is outside your assigned faculty scope.")}const jd=await DBH.doc("journals/"+r).get(),it=jd.exists&&(jd.data().items||{})[subject];if(!it){JFX=null;return say("No journal exists for this subject yet. Ask Admin to create the practical list.")}JFX={r,s:student,sub:subject,it};smsg="";render()}catch(e){say("Could not load this journal.")}};
+ 
  window.jrAddPractical=async function(){if(!JFX||!(isAdmin||can("jr")))return say("Only assigned faculty or Admin can add practicals.");if(!isAdmin&&!scopeOk(JFX.s,JFX.sub))return say("Outside your assigned faculty scope.");const title=$v("jr_new_title").trim();if(!title||title.length>160)return say("Enter a practical title (maximum 160 characters).");try{const ref=DBH.doc("journals/"+JFX.r),ex=await ref.get(),items=(ex.exists&&ex.data().items)||{},old=items[JFX.sub];if(!old)return say("Journal not found.");const list=ps(old);if(list.some(x=>String(x.title||"").trim().toLowerCase()===title.toLowerCase()))return say("This practical title already exists.");const n={...old,practicals:[...list,{id:"p"+Date.now().toString(36)+Math.random().toString(36).slice(2,7),title,marks:null,signed:false}],index:ix(old)};n.total=n.practicals.length;n.done=n.practicals.filter(x=>x.signed).length;n.f=n.done;items[JFX.sub]=n;await ref.set({items});await putVault(JFX.r,"j_"+slug(JFX.sub),JFX.s.pub,{t:"j",sub:JFX.sub,total:n.total,done:n.done,f:n.f,st:n.st,rm:n.rm,by:n.by,at:n.at,practicals:n.practicals});await audit("practical added",JFX.r+" · "+JFX.sub,title,"pending","journals");JFX.it=n;say("Practical added.",true)}catch(e){say("Could not add the practical.")}};
  window.jrPracticalSave=async function(id){if(!JFX||!(isAdmin||can("jr")))return say("Only assigned faculty or Admin can sign practicals.");if(!isAdmin&&!scopeOk(JFX.s,JFX.sub))return say("Outside your assigned faculty scope.");const raw=$v("jpm_"+id).trim(),marks=Number(raw);if(raw===""||!Number.isFinite(marks)||marks<0||marks>100)return say("Marks must be a number from 0 to 100.");try{const ref=DBH.doc("journals/"+JFX.r),ex=await ref.get(),items=(ex.exists&&ex.data().items)||{},old=items[JFX.sub];if(!old)return say("Journal not found.");const list=ps(old),p=list.find(x=>String(x.id)===String(id));if(!p)return say("This practical no longer exists. Reload the journal.");const before=JSON.stringify({marks:p.marks,signed:!!p.signed});p.marks=Math.round(marks*100)/100;p.signed=true;p.signedBy=wnm();p.signedAt=Date.now();const n={...old,practicals:list,index:ix(old)};n.total=list.length;n.done=list.filter(x=>x.signed).length;n.f=n.done;items[JFX.sub]=n;await ref.set({items});await putVault(JFX.r,"j_"+slug(JFX.sub),JFX.s.pub,{t:"j",sub:JFX.sub,total:n.total,done:n.done,f:n.f,practicals:n.practicals});await audit("practical signed",JFX.r+" · "+JFX.sub+" · "+p.title,before,JSON.stringify({marks:p.marks,signed:true}),"journals");JFX.it=n;say("Marks saved and practical signed.",true)}catch(e){say("Could not save marks or signature.")}};
  window.jrCertificationSave=async function(){
@@ -1945,11 +1955,11 @@ function trainingDesk(){
   function courseSubjectOptions(course,selected){const allowed=facultySubjects(course);return allowed.map(x=>'<option value="'+esc(x)+'" '+(x===selected?'selected':'')+'>'+esc(x)+'</option>').join("")}
   function facultySubjects(course){const all=COURSES[course]||[];return isAdmin||!can("jr")?all:[...new Set(((ROLE&&ROLE.asg)||[]).filter(a=>a.c===course).map(a=>a.s))].filter(x=>all.includes(x))}
   window.jrCourseChanged=function(){const c=$v("jr_course"),el=document.getElementById("js");if(el)el.innerHTML=courseSubjectOptions(c,"")};
-  const oldAdminJr=window.adminJr;
+  const oldAdminJr=renderAdminJrBase;
   window.adminJr=function(){let h=oldAdminJr();const courses=Object.keys(COURSES),c=courses[0]||"",opts=courses.map(x=>'<option value="'+esc(x)+'">'+esc(x)+'</option>').join("");const card='<div class="card"><label for="jr_course">Course</label><select id="jr_course" onchange="jrCourseChanged()">'+opts+'</select><div class="row"><div><label for="jr_from">Roll number from</label><input id="jr_from" type="number" min="0" max="999" inputmode="numeric" placeholder="e.g. 1"></div><div><label for="jr_to">Roll number to</label><input id="jr_to" type="number" min="0" max="999" inputmode="numeric" placeholder="e.g. 60"></div></div><label for="js">Subject</label><select id="js">'+courseSubjectOptions(c,"")+'</select><label for="jr_practicals">Practical list (one practical per line)</label><textarea id="jr_practicals" rows="7" placeholder="Practical 1 — Title&#10;Practical 2 — Title&#10;Practical 3 — Title"></textarea><div class="mu">Only students belonging to the selected course and roll-number range will receive this journal. Existing marks and signatures will be preserved.</div><button class="btn" onclick="jrSave()">Save practical journal for range</button></div>';return h.replace(/<div class="card"><label>Student roll number<\/label>[\s\S]*?<\/div>/,card)};
   window.jrSave=async function(){if(!isAdmin)return;const course=$v("jr_course"),from=rollNum($v("jr_from")),to=rollNum($v("jr_to")),sb=$v("js"),lines=$v("jr_practicals").split(/\r?\n/).map(x=>x.trim()).filter(Boolean);try{if(!course||!COURSES[course])throw Error("Select a valid course.");if(!Number.isInteger(from)||!Number.isInteger(to)||from<0||to>999||from>to)throw Error("Enter a valid roll-number range (0–999).");if(!sb||!COURSES[course].includes(sb))throw Error("Select a subject from the selected course.");if(!lines.length)throw Error("Enter at least one practical title.");if(lines.some(x=>x.length>160))throw Error("Each practical title must be 160 characters or fewer.");const docs=(await DBH.collection("students").get()).docs.map(d=>({roll:d.id,s:d.data()})).filter(x=>x.s.course===course&&rollNum(x.roll)>=from&&rollNum(x.roll)<=to).sort((a,b)=>rollNum(a.roll)-rollNum(b.roll));if(!docs.length)throw Error("No students found in this course and roll-number range.");if(docs.length>250)throw Error("This range includes more than 250 students. Split it into smaller ranges.");let saved=0,failed=[];for(const u of docs){try{if(!u.s.pub)throw Error("Missing student encryption key");const ref=DBH.doc("journals/"+u.roll),ex=await ref.get(),items=(ex.exists&&ex.data().items)||{},old=items[sb]||{},practicals=ps(old),seen=new Set(practicals.map(x=>String(x.title||"").trim().toLowerCase()));for(const title of lines){if(!seen.has(title.toLowerCase())){practicals.push({id:"p"+Date.now().toString(36)+Math.random().toString(36).slice(2,7),title,marks:null,signed:false});seen.add(title.toLowerCase())}}if(!practicals.length)throw Error("No practicals");const n={...old,total:practicals.length,done:practicals.filter(x=>x.signed).length,f:practicals.filter(x=>x.signed).length,practicals,index:ix(old)};items[sb]=n;await ref.set({items});await putVault(u.roll,"j_"+slug(sb),u.s.pub,{t:"j",sub:sb,total:n.total,done:n.done,f:n.f,st:n.st,rm:n.rm,by:n.by,at:n.at,practicals:n.practicals});await putVault(u.roll,"jh_"+slug(sb),u.s.pub,{t:"jh",sub:sb,index:{hod:n.index.hod}});await putVault(u.roll,"jp_"+slug(sb),u.s.pub,{t:"jp",sub:sb,index:{principal:n.index.principal}});saved++}catch(e){failed.push(u.roll)}}await audit("bulk practical journal setup",course+" · "+sb+" · "+from+"–"+to,"",JSON.stringify({saved,failed}),"journals");amsg="Journal saved for "+saved+" of "+docs.length+" students in "+course+" ("+sb+"). Existing marks and signatures were preserved."+(failed.length?" Failed roll numbers: "+failed.join(", "):"");amsgOk=failed.length===0}catch(e){amsg=e.message||"Could not save practical journals.";amsgOk=false}render()};
   let JFR_LIST=[];
-  const oldJrf=window.jrf;
+  const oldJrf=renderJournalFinderBase;
   window.jrf=function(){let h=oldJrf();const courses=isAdmin?Object.keys(COURSES):[...new Set(((ROLE&&ROLE.asg)||[]).map(a=>a.c).filter(c=>COURSES[c]))],current=JFX&&JFX.s.course&&courses.includes(JFX.s.course)?JFX.s.course:(courses[0]||""),subs=facultySubjects(current),selected=JFX&&subs.includes(JFX.sub)?JFX.sub:(subs[0]||""),opts=courses.map(c=>'<option value="'+esc(c)+'" '+(c===current?'selected':'')+'>'+esc(c)+'</option>').join(""),subjectHtml=courseSubjectOptions(current,selected),card='<div class="card"><label for="jf_course">Course</label><select id="jf_course" onchange="jfCourseChanged()">'+opts+'</select><div class="row"><div><label for="jf_from">Roll number from</label><input id="jf_from" type="number" min="0" max="999" inputmode="numeric" placeholder="e.g. 1"></div><div><label for="jf_to">Roll number to</label><input id="jf_to" type="number" min="0" max="999" inputmode="numeric" placeholder="e.g. 60"></div></div><label for="jf_sub">Subject</label><select id="jf_sub" '+(subs.length?"":"disabled")+'>'+subjectHtml+'</select><button class="btn" onclick="jfLoad()" '+(subs.length?"":"disabled")+'>'+(facultyJournalUser()?"Find journals in range":"Find journals in range")+'</button></div>';h=h.replace(/<div class="card"><label for="jf_roll">Student roll number<\/label>[\s\S]*?<\/div>/,card);const rows=JFR_LIST.map(x=>'<tr><td>'+esc(x.roll)+'</td><td>'+esc(x.name||"")+'</td><td>'+esc(x.course||"")+'</td><td><button class="btn g" style="margin:0" onclick="jfPick(\''+esc(x.roll)+'\')">Open journal</button></td></tr>').join("");const list=JFR_LIST.length?'<h3>Matching student journals ('+JFR_LIST.length+')</h3><div class="card scroll"><table><tr><th>Roll no.</th><th>Student</th><th>Course</th><th></th></tr>'+rows+'</table></div>':"";return h.replace("</button></div>","</button></div>"+list)};
   function facultyJournalUser(){return !isAdmin&&can("jr")&&!can("jhod")&&!can("jprincipal")}
   window.jfCourseChanged=function(){const c=$v("jf_course"),el=document.getElementById("jf_sub"),subs=facultySubjects(c);if(el){el.innerHTML=courseSubjectOptions(c,"");el.disabled=!subs.length}JFR_LIST=[]};
