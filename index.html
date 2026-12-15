@@ -484,10 +484,6 @@ function periodBlock(a){const m=monthly(a);return `<h3>Per week</h3><div class="
 function lecBase(){const log=[...data.lec].sort((a,b)=>b.d-a.d).slice(0,10);
  return `<h3>By subject</h3><div class="card">${subjTable(data.lec)}</div>${periodBlock(data.lec)}<h3>Recent lectures</h3><div class="card scroll"><table><tr><th>Date</th><th>Time</th><th>Subject</th><th>Status</th></tr>${log.map(x=>`<tr><td>${fd(x.d)}</td><td>${esc(x.time)}</td><td>${esc(x.sub)}</td><td class="${x.att?"ok":"bad"}">${x.att?"Present":"Absent"}</td></tr>`).join("")}</table></div>`}
 function pracBase(){return `<h3>Practicals by subject</h3><div class="card">${subjTable(data.prac)}</div>${periodBlock(data.prac)}`}
-</b> <span class="mu">${esc(j.done)} of ${esc(j.total)} experiments completed</span><div class="bar" style="margin:8px 0"><i style="width:${pct(j.done,j.total)}%;background:var(--pr)"></i></div>
- <div class="row"><div>Faculty signed<br><b>${esc(j.f)}/${esc(j.done)}</b></div><div>HOD signed<br><b>${esc(j.h)}/${esc(j.done)}</b></div><div>Principal signed<br><b>${esc(j.p)}/${esc(j.done)}</b></div></div></div>`).join("")}`}
-h ${tot%60}m</div><div class="mu">across ${data.vis.length} visits</div></div><div class="card scroll"><table><tr><th>Date</th><th>Entry</th><th>Exit</th><th>Duration</th></tr>${data.vis.map(v=>`<tr><td>${fd(v.d)}</td><td>${ft(v.inn)}</td><td>${ft(v.out!=null?v.out:v.inn+v.mins)}</td><td>${esc(v.mins)} min</td></tr>`).join("")}</table></div>
- <h3>Books taken</h3><div class="card scroll"><table><tr><th>Book</th><th>Issued</th><th>Due</th><th>Status</th></tr>${data.books.map(b=>`<tr><td>${esc(b.t)}</td><td>${fd(b.d)}</td><td>${fd(b.due)}</td><td class="${b.ret?"ok":"wn"}">${b.ret?"Returned":"With you"}</td></tr>`).join("")}</table></div>`}
 
 let SEAT={total:null,closingTime:"",closingPeriod:"PM",occ:0,day:"",ts:0,ent:null,ld:false,msg:null,busy:false,sub:false},ADMS=null,CFG=null,DBH=null,isAdmin=false,draft=null,ac=null,msg="",backendStatus="Checking portal connection…",dbInitPromise=null;
 const esc=s=>String(s==null?"":s).replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/'/g,"&#39;").replace(/</g,"&lt;").replace(/>/g,"&gt;"),jq=s=>esc(JSON.stringify(String(s==null?"":s)));
@@ -586,11 +582,7 @@ async function attLoad(){const A=AT;if(!DBH){A.msg="Records are not reachable ri
    if(A.batch==="ALL"){A.roster=all}else{const ix=Number(A.batch.slice(1))-1,range=A.batchRanges[ix];if(!range){A.batch="-";A.roster=[];A.existing=false;A.present=[];A.msg="";return render()}
    const from=Number(range.from),to=Number(range.to);A.roster=all.filter(u=>{const n=rollNumber(u.roll);return n!==null&&n>=from&&n<=to})}
   }else{A.batch="";A.batchRanges=null;A.batchConfigKey="";A.roster=all}
-  const ex=await DBH.doc("sessions/"+sessId(A)).get();A.existing=ex.exists;A.present=ex.exists?(ex.data().present||[]):A.roster.map(x=>x.roll);A.msg=""}catch(e){A.msg="Could not load the class list or batch settings."}render()}</span> <span class="tag">${esc(L.s.course)}</span></div>
- <h3>Log a visit</h3><div class="card"><div class="row"><div><label>Date</label><input id="vd" type="date" value="${today()}"></div><div><label>Time in</label><input id="vi" type="time"></div><div><label>Time out</label><input id="vo" type="time"></div></div><button class="btn" onclick="libVisit()">Log visit</button></div>
- <h3>Issue a book</h3><div class="card"><label>Book title</label><input id="bt"><div class="row"><div><label>Issued on</label><input id="bd" type="date" value="${today()}"></div><div><label>Due on (blank = 14 days)</label><input id="bu" type="date"></div></div><button class="btn" onclick="libIssue()">Issue book</button></div>
- <h3>Books with this student</h3><div class="card scroll"><table><tr><th>Book</th><th>Issued</th><th>Due</th><th></th></tr>${(d.books||[]).map((b,i)=>`<tr><td>${esc(b.t)}</td><td>${esc(b.d)}</td><td>${esc(b.due)}</td><td>${b.ret?"Returned "+esc(b.rd||""):`<button class="btn g" style="margin:0" onclick="libRenew(${i})">Renew</button> <button class="btn g" style="margin:0" onclick="libReturn(${i})">Mark returned</button>`}</td></tr>`).join("")||"<tr><td colspan=4>No books issued yet.</td></tr>"}</table></div>`}
- return `<h2>Library desk</h2><div class="card"><label>Student roll number</label><input id="lr" value="${esc(L?L.roll:"")}"><button class="btn" onclick="libLoad()">Find student</button></div><div class="${libMsg.startsWith("Saved")?"ok":"bad"}">${esc(libMsg)}</div>${f}`}
+  const ex=await DBH.doc("sessions/"+sessId(A)).get();A.existing=ex.exists;A.present=ex.exists?(ex.data().present||[]):A.roster.map(x=>x.roll);A.msg=""}catch(e){A.msg="Could not load the class list or batch settings."}render()}
 
 const hm=t=>{const[a,b]=t.split(":").map(Number);return a*60+b};
 /* admin */
@@ -655,7 +647,6 @@ function subUpdatesBase(){DBH.collection("updates").orderBy("ts","desc").limit(6
  UPD=q.docs.map(d=>d.data());
  if(!firstSnap)q.docChanges().forEach(c=>{if(c.type=="added"){const u=c.doc.data();if(mine(u)){try{if(window.Notification&&Notification.permission=="granted")new Notification("TSPDC: "+u.title,{body:u.detail||""})}catch(e){}}}});
  firstSnap=false;if(tab!="me"||!cur)renderSoon();else nav();window.gateOk&&gateOk("upd")},()=>{window.gateOk&&gateOk("upd")})}
-"${tab==k?' aria-current="page"':""} onclick="go('${k}')">${l}${k=="updates"&&n?`<span class="badge">${n}</span>`:""}</button>`).join("")}
 function updatesBase(){const seen=seenTs(),f=window.uf||"all",L=UPD.filter(u=>f=="all"||mine(u));
  try{localStorage.setItem("tspdc_seen",String(Date.now()))}catch(e){}setTimeout(nav,0);
  const permission=window.Notification?Notification.permission:"unsupported";
@@ -822,7 +813,6 @@ async function jrSaveBase(){if(!isAdmin)return;const r=$v("jr").trim().toUpperCa
 /* ===== audit, validation, safe deletion ===== */
 let WHO="staff",AUL=[],AUDIT_WARN=false;
 
-</td><td>${esc(String(x.who).slice(0,10))}</td><td>${esc(x.a)}</td><td>${esc(x.d)}</td></tr>`).join("")||"<tr><td colspan=4>Press Load latest.</td></tr>"}</table></div>`}
 function validateCfg(c){if(!c.slots.length||c.slots.some(x=>!String(x).trim()))return "Every lecture time slot needs a value.";
  for(const k of Object.keys(c.courses)){const C=c.courses[k];if(!k.trim()||k.length>40)return "Course names must be 1 to 40 characters.";if(!C.subs.length)return k+" needs at least one subject.";
   const seen={};for(const r of C.prac){if(!String(r[0]).trim()||!String(r[2]).trim())return k+": every practical needs a subject and a time.";if(!DAYS.includes(r[1]))return k+": practical day must be one of "+DAYS.join(", ")+".";const key=r.join("|");if(seen[key])return k+": duplicate practical "+r[0]+".";seen[key]=1}}
@@ -924,7 +914,6 @@ function admissions(){const D=SITE.downloads.filter(r=>r[0]);
  return `<h2>Admissions</h2><div class="card" style="white-space:pre-line">${ph(SITE.admissions,"Admission dates, eligibility and documents will be published by the college office.")}</div>
  ${D.length?`<h3>Forms and downloads</h3>${D.map(r=>`<div class="card">${/^https?:\/\//i.test(r[1]||"")?`<a href="${esc(r[1])}" target="_blank" rel="noopener noreferrer">${esc(r[0])}</a>`:esc(r[0])}</div>`).join("")}`:""}
  <button class="btn" onclick="go('contact')">Contact the college</button>`}
-% overall</span><table><tr><th>Subject</th><th>Marks</th><th>Out of</th><th>%</th></tr>${r.map(x=>`<tr><td>${esc(x.sub)}</td><td>${esc(x.marks)}</td><td>${esc(x.max)}</td><td><b style="color:${col(pct(x.marks,x.max))}">${pct(x.marks,x.max)}%</b></td></tr>`).join("")}</table></div>`}).join("")}`}
 function adminRs(){return `<h2>Results and marks</h2><div class="card"><label>Student ID</label><input id="mr"><label>Exam (include the semester, for example Semester I Internal)</label><input id="me2"><label>Subject</label><input id="ms"><div class="row"><div><label>Marks obtained</label><input id="mm" type="number" step="0.5"></div><div><label>Out of</label><input id="mx" type="number" value="100"></div></div><button class="btn" onclick="rsSave()">Save marks</button></div>${amsgH()}`}
 async function rsSave(){if(!isAdmin)return;const r=$v("mr").trim().toUpperCase(),ex=$v("me2").trim(),sj=$v("ms").trim(),m=Number($v("mm")),x=Number($v("mx"));
  try{if(!r||!ex||!sj||$v("mm").trim()===""||$v("mx").trim()===""||!Number.isFinite(m)||!Number.isFinite(x)||x<=0||m<0||m>x)throw new Error("Check the student ID, exam, subject and marks. Marks cannot exceed the maximum.");
@@ -1033,7 +1022,6 @@ const say=(t,ok)=>{smsg=t;smok=!!ok;render()};
 const vs=v=>({date:v.date,in:ft(v.inn),out:ft(v.inn+v.mins)});
 const tstamp=t=>new Date(t).toLocaleString("en-IN",{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"});
 async function audit(a,d,o,n,m){try{if(!DBH)throw new Error("Database unavailable");await DBH.doc("audit/"+uid()).set({ts:Date.now(),who:WHO,nm:wnm(),role:isAdmin?"admin":(ROLE&&ROLE.role)||"",mod:m||"",a,d:String(d||"").slice(0,200),o:o==null?"":String(o).slice(0,400),n:n==null?"":String(n).slice(0,400)});return true}catch(e){AUDIT_WARN=true;console.error("TSPDC audit write failed:",e);return false}}
-</td><td>${esc(x.nm||String(x.who).slice(0,10))}<div class="mu">${esc(x.role||"")}</div></td><td>${esc(x.mod||"")}</td><td>${esc(x.a)}<div class="mu">${esc(x.d)}</div></td><td>${x.o||x.n?esc(x.o)+" → "+esc(x.n):""}</td></tr>`).join("")||"<tr><td colspan=5>Press Load latest.</td></tr>"}</table></div>`}
 /* library desk: password + librarian only */
 function lockDesk(){DESK_OK=false;LIS=null;SEAT.ent=null;SEAT.msg=null;clearTimeout(deskT);LB=null;render()}
 function deskLogin(){return `<h2>Library desk</h2><div class="card"><label>Library desk password</label><input id="dp" type="password" autocomplete="off"><button class="btn" onclick="deskUnlock()">Unlock desk</button></div><div class="hint">Student library records are private. Only the librarian with the desk password can open them. The desk locks itself after 5 minutes.</div>${smHt()}`}
@@ -1108,17 +1096,13 @@ function sports(){if(!inside())return needLogin("Sports timetable");const c=cur&
 function updates(){return inside()?updatesBase():needLogin("Updates")}
 /* faculty proposes, admin approves */
 var PRP=null,INS=null,LIS=null;
-</select></div></div><label>Title</label><input id="pp_h" maxlength="120"><label>Details (date, time, room)</label><textarea id="pp_d" rows="3"></textarea><button class="btn" onclick="ppSend()">Send for approval</button></div>${smHt()}`}
 
-</b> <span class="tag">${esc((TYPES[p.type]||TYPES.notice)[0])}</span> <span class="tag">${esc(p.course)}</span><div class="mu">${esc(p.detail)}</div><div class="mu">From ${esc(p.nm)} · ${tstamp(p.ts)}</div><button class="btn" onclick="apDo(${jq(p.id)},true)">Approve and publish</button> <button class="btn g" onclick="apDo(${jq(p.id)},false)">Reject</button></div>`).join("")||"<div class='card mu'>Nothing pending. Press Load pending.</div>"}${smHt()}`}
 async function apLoad(){if(!isAdmin)return;try{PRP=(await DBH.collection("proposals").where("st","==","pending").get()).docs.map(d=>d.data())}catch(e){PRP=[]}render()}
 
 /* admin insights: attendance % by course, fees paid or pending */
 
-</div><h3>Fees</h3><div class="mu">${I.fees.filter(x=>x.pend>0).length} of ${I.fees.length} students have pending fees.</div><div class="card scroll"><table><tr><th>Roll</th><th>Name</th><th>Course</th><th>Due</th><th>Paid</th><th>Status</th></tr>${I.fees.map(x=>`<tr><td>${esc(x.r)}</td><td>${esc(x.n)}</td><td>${esc(x.c)}</td><td>${rupee(x.due)}</td><td>${rupee(x.paid)}</td><td style="color:${x.due==0?"inherit":x.pend>0?"var(--rd)":"var(--ok)"}"><b>${x.due==0?"No dues":x.pend>0?"Pending "+rupee(x.pend):"Paid"}</b></td></tr>`).join("")}</table></div>`:""}`}
 /* librarian: all books currently out with fine (Rs 5 per day after due date) */
 
-"><button class="btn g" onclick="fineSave()">Save fine rate</button></div>`:""}<button class="btn g" onclick="libIssuedLoad()">Show all issued books</button>${LIS?`<h3>Books out (${LIS.length})</h3><div class="mu">${FINE?"Fine: "+rupee(FINE)+" per day after the due date.":"Fine rate is not set. The administrator can set it above."}</div><div class="card scroll"><table><tr><th>Book</th><th>Student</th><th>Roll</th><th>Course</th><th>Issued</th><th>Days out</th><th>Fine</th></tr>${LIS.map(x=>`<tr><td>${esc(x.t)}</td><td>${esc(x.n)}</td><td>${esc(x.r)}</td><td>${esc(x.c)}</td><td>${esc(x.d)}</td><td>${x.days}</td><td style="color:${x.fine?"var(--rd)":"inherit"}"><b>${x.fine?rupee(x.fine):"—"}</b></td></tr>`).join("")||"<tr><td colspan=7>No books are out.</td></tr>"}</table></div>`:""}`}
 /* ===== Phase 3: attendance calendar, clearer graphs, admin attendance analytics ===== */
 function grTab(){return grTabBase()+(G.view=="pie"?`<div class="hint">This pie chart shows the share of classes you attended and missed out of all the classes shown. It is not the attendance percentage of one subject.</div>`:"")}
 var CAL={m:"",t:"all",s:"All",f:"",o:"",day:""};
@@ -1272,8 +1256,6 @@ async function libReturn(i){
 }
 function libRenew(i){const b=LB&&LB.doc.books[i];if(!b||b.ret)return say("This book is not with the student.");const n=Math.round(+prompt("Renew for how many days from today?","14"));if(!(n>=1&&n<=90))return say("Renewal not changed. Enter 1 to 90 days.");b.id=b.id||"L"+i;const o=b.due;b.due=addDays(today(),n);b.rn=(b.rn||0)+1;b.by=wnm();b.at=Date.now();libSave("Saved: renewed until "+b.due+".",()=>putVault(LB.roll,"b_"+b.id,LB.s.pub,{t:"b",id:b.id,title:b.t,d:b.d,due:b.due,ret:false,rn:b.rn}),"book renewed",b.t,"due "+o,"due "+b.due)}
 
-" ${F.s==v?"selected":""}>${l}</option>`;
- return `${isAdmin?`<div class="card"><label for="fn">Fine per overdue day (₹)</label><input id="fn" type="number" min="0" max="1000" value="${FINE||""}"><button class="btn g" onclick="fineSave()">Save fine rate</button></div>`:""}<button class="btn g" onclick="libIssuedLoad()">${LIS?"Reload":"Show"} all book records</button>${LIS?`<div class="card"><div class="row"><div><label for="lf_s">Show</label><select id="lf_s" onchange="LF.s=this.value;render()">${o("active","Issued, not returned")}${o("overdue","Overdue")}${o("returned","Returned")}${o("all","All records")}</select></div><div><label for="lf_q">Search book, student, roll or course</label><input id="lf_q" value="${esc(F.q)}" onchange="LF.q=this.value;render()"></div></div></div><h3>${R.length} book record${R.length==1?"":"s"}</h3><div class="mu">${FINE?"Fine: "+rupee(FINE)+" per day after the due date.":"Fine rate is not set. The administrator can set it above."} Fine total shown: ${rupee(tf)}</div><div class="card scroll"><table><tr><th>Book</th><th>Student</th><th>Roll</th><th>Course</th><th>Issued</th><th>Due</th><th>Returned / days out</th><th>Fine</th></tr>${R.map(x=>`<tr><td>${esc(x.t)}${x.rn?` <span class="mu">(renewed ${x.rn}×)</span>`:""}</td><td>${esc(x.n)}</td><td>${esc(x.r)}</td><td>${esc(x.c)}</td><td>${esc(x.d)}</td><td>${esc(x.due)}</td><td>${x.ret?"Returned "+esc(x.rd):x.days+" days"+(x.late?` <b style="color:var(--rd)">(${x.late} overdue)</b>`:"")}</td><td style="color:${x.fine?"var(--rd)":"inherit"}"><b>${x.fine?rupee(x.fine):"—"}</b></td></tr>`).join("")||"<tr><td colspan=8>No records match.</td></tr>"}</table></div>`:""}`}
 /* notices: faculty drafts, admin approves, rejects or requests changes */
 var MYP=null,PPE=null;
 const PST={pending:"Waiting for approval",approved:"Approved and published",rejected:"Rejected",changes:"Changes requested"};
