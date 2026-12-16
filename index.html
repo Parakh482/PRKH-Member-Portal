@@ -12,14 +12,14 @@
 /* One clean page-open: nav + content stay hidden (spinner) until the first data (config, site text, notices) has arrived, then appear ONCE. Safety net: shows by itself after 3s. */
 (function(){var H=document.documentElement,need={cfg:1,site:1,upd:1},open=0,tm;
 H.classList.add("gate");
-function reveal(){/* Initial content is already rendered by database initialization; only reveal it here. Avoid a second full render during page startup. */
+function reveal(){console.info("[TSPDC startup-diag] gate reveal",{at:performance.now(),url:location.href});/* Initial content is already rendered by database initialization; only reveal it here. Avoid a second full render during page startup. */
  var b=document.body;b.classList.add("boot");H.classList.remove("gate");
  setTimeout(function(){b.classList.remove("boot")},900)}
 function show(){if(open)return;open=1;clearTimeout(tm);
  var f=document.fonts&&document.fonts.ready,d=0,go=function(){if(d)return;d=1;reveal()};
  if(f&&f.then){f.then(go,go);setTimeout(go,700)}else go()}
 window.gateOk=function(k){if(open)return;if(k)delete need[k];else need={};for(var x in need)return;show()};
-tm=setTimeout(show,3000)})();
+tm=setTimeout(show,3000);window.addEventListener("pageshow",function(e){var n=performance.getEntriesByType&&performance.getEntriesByType("navigation")[0];console.info("[TSPDC startup-diag] pageshow",{at:performance.now(),persisted:e.persisted,navigationType:n&&n.type,url:location.href})});window.addEventListener("pagehide",function(e){console.info("[TSPDC startup-diag] pagehide",{at:performance.now(),persisted:e.persisted,url:location.href})})})();
 </script>
 <style>
 :root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
@@ -1434,6 +1434,7 @@ window.renderSoon=(()=>{let t=0,n=0;const run=()=>{const a=document.activeElemen
 function holding(){return down&&Date.now()-down<1500}
 function flush(){tm=0;if(!pend||holding())return;pend=0;window.RND_SOFT=soft?1:0;soft=1;window.render()}
 window.render=function(){
+ console.info("[TSPDC startup-diag] render",{at:performance.now(),tab:tab,soft:!!window.RND_SOFT,stack:(new Error()).stack});
  if(holding()){soft=pend?(soft&&!!window.RND_SOFT):!!window.RND_SOFT;pend=1;window.RND_SOFT=0;clearTimeout(tm);tm=setTimeout(function(){down=0;flush()},1600);return}
  const nv=document.getElementById("nav"),ap=document.getElementById("app"),pt=tab,nl=nv?nv.scrollLeft:0,ss=ap?[...ap.querySelectorAll(".sub,.scroll")].map(e=>e.scrollLeft):[],formSnapshot=tspdcFormSnapshot(ap);
  r0.apply(this,arguments);a11y();
