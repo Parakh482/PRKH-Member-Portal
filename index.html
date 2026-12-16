@@ -590,8 +590,8 @@ dbInitPromise=(async()=>{
   if(!db){backendStatus="Database service unavailable. Records cannot be read or saved.";render();window.gateOk&&gateOk();return}
   DBH=db;backendStatus="Connected to the college database.";subUpdates();try{const rs=await db.doc("staff/"+WHO).get();ROLE=rs.exists?rs.data():null}catch(e){ROLE=null}
   db.doc("config/main").onSnapshot(s=>{if(s.exists){try{const c=JSON.parse(s.data().json);if(c.v>=2){applyCfg(c);if(tab!="admin")draft=null}}catch(e){}}
-   if(tab!="me")renderSoon();window.gateOk&&gateOk("cfg")},e=>{backendStatus="Database listener failed. Refresh or contact the portal administrator.";console.error("TSPDC config listener:",e);render();window.gateOk&&gateOk("cfg")});
-  renderSoon()
+   if(tab!="me")renderSoon("CONFIG_LISTENER");window.gateOk&&gateOk("cfg")},e=>{backendStatus="Database listener failed. Refresh or contact the portal administrator.";console.error("TSPDC config listener:",e);render();window.gateOk&&gateOk("cfg")});
+  renderSoon("CONFIG_INIT")
  }catch(e){backendStatus="Portal connection failed. Check the hosted environment and database permissions.";console.error("TSPDC portal initialization:",e);render();window.gateOk&&gateOk()}
 })();
 dbInitPromise.then(()=>{if(staff||isAdmin){setTimeout(notificationLoginSetup,0);return}return restoreStudentSession()}).catch(e=>console.warn("Student session restore skipped.",e));
@@ -709,7 +709,7 @@ const mine=u=>!cur||u.course=="All"||u.course==cur.course;
 function subUpdatesBase(){DBH.collection("updates").orderBy("ts","desc").limit(60).onSnapshot(q=>{
  UPD=q.docs.map(d=>d.data());
  if(!firstSnap)q.docChanges().forEach(c=>{if(c.type=="added"){const u=c.doc.data();if(mine(u)){try{if(window.Notification&&Notification.permission=="granted")new Notification("TSPDC: "+u.title,{body:u.detail||""})}catch(e){}}}});
- firstSnap=false;if(tab!="me"||!cur)renderSoon();else nav();window.gateOk&&gateOk("upd")},()=>{window.gateOk&&gateOk("upd")})}
+ firstSnap=false;if(tab!="me"||!cur)renderSoon("UPDATES_LISTENER");else nav();window.gateOk&&gateOk("upd")},()=>{window.gateOk&&gateOk("upd")})}
 function updatesBase(){const seen=seenTs(),f=window.uf||"all",L=UPD.filter(u=>f=="all"||mine(u));
  try{localStorage.setItem("tspdc_seen",String(Date.now()))}catch(e){}setTimeout(nav,0);
  const permission=window.Notification?Notification.permission:"unsupported";
@@ -942,7 +942,7 @@ function defSite(){return{
  facilities:[["Library","Book issue and a reading space. Students can see their library time and books in the portal."],["Computer labs","Practical labs used in batches (see Timetables)."],["Sports","See the Sports timetable."]],
  calendar:[],downloads:[],contact:{address:"",phone:"",email:"",hours:""}}}
 SITE=defSite();
-function subSite(){DBH.doc("site/main").onSnapshot(s=>{if(s.exists){try{SITE={...defSite(),...JSON.parse(s.data().json)}}catch(e){}}if(tab!="me"&&tab!="admin")renderSoon();window.gateOk&&gateOk("site")},()=>{window.gateOk&&gateOk("site")})}
+function subSite(){DBH.doc("site/main").onSnapshot(s=>{if(s.exists){try{SITE={...defSite(),...JSON.parse(s.data().json)}}catch(e){}}if(tab!="me"&&tab!="admin")renderSoon("SITE_LISTENER");window.gateOk&&gateOk("site")},()=>{window.gateOk&&gateOk("site")})}
 function subUpdates(){subUpdatesBase();subSite();subSeats()}
 const ph=(v,m)=>v&&String(v).trim()?esc(v):`<span class="mu">${m}</span>`;
 const badges=()=>`<div style="display:flex;flex-wrap:wrap;gap:8px;margin:10px 0"><span class="tag">Affiliated to University of Mumbai</span><span class="tag">Approved by Govt. of Maharashtra</span><span class="tag">Institute Code 1235</span></div>`;
@@ -1429,7 +1429,7 @@ function tspdcRestoreFormAfterError(root,snapshot){
  }
 }
 var _aid=0;const a11y=()=>{document.querySelectorAll("label:not([for])").forEach(l=>{const n=l.nextElementSibling;if(n&&/^(INPUT|SELECT|TEXTAREA)$/.test(n.tagName)){if(!n.id)n.id="a"+(++_aid);l.setAttribute("for",n.id)}})};
-window.renderSoon=(()=>{let t=0,n=0;const run=()=>{const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA)$/.test(a.tagName)&&!/^(checkbox|radio|button|submit)$/.test(a.type||"")&&a.closest&&a.closest("#app")&&n<20){n++;t=setTimeout(run,1500);return}n=0;t=0;RND_SOFT=1;render()};return()=>{console.info("[TSPDC startup-diag] renderSoon requested",{at:performance.now(),stack:(new Error()).stack});if(t)return;t=setTimeout(run,200)}})();
+window.renderSoon=(()=>{let t=0,n=0,pendingSources=[];const run=()=>{const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA)$/.test(a.tagName)&&!/^(checkbox|radio|button|submit)$/.test(a.type||"")&&a.closest&&a.closest("#app")&&n<20){n++;t=setTimeout(run,1500);return}n=0;t=0;const sources=pendingSources.splice(0);console.info("[TSPDC startup-diag] renderSoon executing",{at:performance.now(),sources});RND_SOFT=1;render()};return(source)=>{const label=source||"UNLABELLED";pendingSources.push(label);console.info("[TSPDC startup-diag] renderSoon requested",{at:performance.now(),source:label,coalesced:!!t,stack:(new Error()).stack});if(t)return;t=setTimeout(run,200)}})();
 {const r0=render;var down=0,pend=0,soft=1,tm=0;
 function holding(){return down&&Date.now()-down<1500}
 function flush(){tm=0;if(!pend||holding())return;pend=0;window.RND_SOFT=soft?1:0;soft=1;window.render()}
