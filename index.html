@@ -1429,7 +1429,7 @@ function tspdcRestoreFormAfterError(root,snapshot){
  }
 }
 var _aid=0;const a11y=()=>{document.querySelectorAll("label:not([for])").forEach(l=>{const n=l.nextElementSibling;if(n&&/^(INPUT|SELECT|TEXTAREA)$/.test(n.tagName)){if(!n.id)n.id="a"+(++_aid);l.setAttribute("for",n.id)}})};
-window.renderSoon=(()=>{let t=0,n=0;const run=()=>{const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA)$/.test(a.tagName)&&!/^(checkbox|radio|button|submit)$/.test(a.type||"")&&a.closest&&a.closest("#app")&&n<20){n++;t=setTimeout(run,1500);return}n=0;t=0;RND_SOFT=1;render()};return()=>{if(t)return;t=setTimeout(run,200)}})();
+window.renderSoon=(()=>{let t=0,n=0;const run=()=>{const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA)$/.test(a.tagName)&&!/^(checkbox|radio|button|submit)$/.test(a.type||"")&&a.closest&&a.closest("#app")&&n<20){n++;t=setTimeout(run,1500);return}n=0;t=0;RND_SOFT=1;render()};return()=>{console.info("[TSPDC startup-diag] renderSoon requested",{at:performance.now(),stack:(new Error()).stack});if(t)return;t=setTimeout(run,200)}})();
 {const r0=render;var down=0,pend=0,soft=1,tm=0;
 function holding(){return down&&Date.now()-down<1500}
 function flush(){tm=0;if(!pend||holding())return;pend=0;window.RND_SOFT=soft?1:0;soft=1;window.render()}
