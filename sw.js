@@ -1,14 +1,14 @@
-/* TSPDC service worker: shows push notifications even when the portal is closed.
+/* PRKH service worker: shows push notifications even when the portal is closed.
    Host this file in the SAME folder as index.html (same address, HTTPS). It does not cache anything. */
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (e) => e.waitUntil(self.clients.claim()));
 
 self.addEventListener("push", (e) => {
   let d = {};
-  try { d = e.data ? e.data.json() : {}; } catch (_) { d = { t: "TSPDC", b: e.data ? e.data.text() : "" }; }
-  e.waitUntil(self.registration.showNotification(String(d.t || "TSPDC").slice(0, 80), {
+  try { d = e.data ? e.data.json() : {}; } catch (_) { d = { t: "PRKH", b: e.data ? e.data.text() : "" }; }
+  e.waitUntil(self.registration.showNotification(String(d.t || "PRKH").slice(0, 80), {
     body: String(d.b || "").slice(0, 200),
-    tag: d.g || "tspdc",
+    tag: d.g || "prkh",
     renotify: true,
     data: { u: d.u || "./" },
   }));
