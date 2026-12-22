@@ -314,6 +314,7 @@ html.gate #tspdc-pill{visibility:hidden;animation:gSafeVis 0s 4s forwards}
 .site-photo-preview{width:84px;height:84px;object-fit:cover;border-radius:13px;background:var(--pr-t);display:block}
 .site-photo-placeholder{width:84px;height:84px;border-radius:13px;background:var(--pr-t);display:grid;place-items:center;color:var(--mu);font-size:12px;text-align:center;padding:6px}
 .site-photo-editor-fields{min-width:0}
+.site-order-actions{display:flex;gap:7px;flex-wrap:wrap;margin:8px 0}.site-order-actions .btn{margin:0;padding:7px 12px;font-size:13px}
 .site-photo-editor-fields input[type=file]{font-size:12px;padding:7px}
 @media(max-width:520px){.site-gallery{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.site-faculty-grid{grid-template-columns:1fr}.site-photo-editor-row{grid-template-columns:68px minmax(0,1fr);gap:9px}.site-photo-preview,.site-photo-placeholder{width:68px;height:68px}}
 
@@ -1198,10 +1199,14 @@ function collegeGallery(){
  if(!g.length)return "";
  return '<section><h3>College in pictures</h3><div class="site-gallery">'+g.map(x=>'<figure><div class="site-noise-reveal site-noise-gallery" data-noise-reveal><img class="site-noise-image" loading="lazy" crossorigin="anonymous" src="'+esc(sitePhotoUrl(x.path))+'" alt="'+esc(x.caption||"College photo")+'"></div>'+(x.caption?'<figcaption>'+esc(x.caption)+'</figcaption>':'')+'</figure>').join("")+'</div></section>'
 }
+window.siteMoveFaculty=function(from,to){
+ if(!isAdmin||!Array.isArray(SD.faculty)||from<0||to<0||from>=SD.faculty.length||to>=SD.faculty.length||Math.abs(from-to)!==1)return;
+ const item=SD.faculty.splice(from,1)[0];SD.faculty.splice(to,0,item);render();
+};
 function siteFacultyEditor(){
  SD.faculty=Array.isArray(SD.faculty)?SD.faculty:[];
  SD.faculty.forEach((r,i)=>{if(!Array.isArray(r))SD.faculty[i]=["",""]});
- return '<div class="card">'+SD.faculty.map((r,i)=>'<div class="site-photo-editor-row">'+(r[2]?'<img class="site-photo-preview" src="'+esc(sitePhotoUrl(r[2]))+'" alt="'+esc(r[0]||"Faculty photo")+'">':'<div class="site-photo-placeholder">No photo</div>')+'<div class="site-photo-editor-fields"><label>Faculty name</label><input value="'+esc(r[0]||"")+'" oninput="SD.faculty['+i+'][0]=this.value"><label>Role or subject</label><input value="'+esc(r[1]||"")+'" oninput="SD.faculty['+i+'][1]=this.value"><label>Faculty photo</label><input type="file" accept="image/jpeg,image/png,image/webp" onchange="siteUploadPhoto(\'faculty\','+i+',this)"><div class="mu">JPEG, PNG or WebP. Photo is automatically resized.</div>'+(r[2]?'<button class="btn g" type="button" onclick="siteRemoveFacultyPhoto('+i+')">Remove photo</button>':'')+'<button class="btn g" type="button" onclick="siteRemoveFaculty('+i+')">Remove faculty</button></div></div>').join("")+'<button class="btn g" type="button" onclick="SD.faculty.push([\'\',\'\']);render()">Add faculty member</button></div>'
+ return '<div class="card"><div class="mu">Use ↑ / ↓ to change the display order. Finish any photo upload before reordering, then save the website content.</div>'+SD.faculty.map((r,i)=>'<div class="site-photo-editor-row">'+(r[2]?'<img class="site-photo-preview" src="'+esc(sitePhotoUrl(r[2]))+'" alt="'+esc(r[0]||"Faculty photo")+'">':'<div class="site-photo-placeholder">No photo</div>')+'<div class="site-photo-editor-fields"><label>Faculty name</label><input value="'+esc(r[0]||"")+'" oninput="SD.faculty['+i+'][0]=this.value"><label>Role or subject</label><input value="'+esc(r[1]||"")+'" oninput="SD.faculty['+i+'][1]=this.value"><label>Faculty photo</label><input type="file" accept="image/jpeg,image/png,image/webp" onchange="siteUploadPhoto(\'faculty\','+i+',this)"><div class="mu">JPEG, PNG or WebP. Photo is automatically resized.</div>'+(r[2]?'<button class="btn g" type="button" onclick="siteRemoveFacultyPhoto('+i+')">Remove photo</button>':'')+'<div class="site-order-actions"><button class="btn g" type="button" '+(i===0?'disabled':'')+' onclick="siteMoveFaculty('+i+','+(i-1)+')" aria-label="Move '+esc(r[0]||"faculty member")+' up">↑ Move up</button><button class="btn g" type="button" '+(i===SD.faculty.length-1?'disabled':'')+' onclick="siteMoveFaculty('+i+','+(i+1)+')" aria-label="Move '+esc(r[0]||"faculty member")+' down">↓ Move down</button></div><button class="btn g" type="button" onclick="siteRemoveFaculty('+i+')">Remove faculty</button></div></div>').join("")+'<button class="btn g" type="button" onclick="SD.faculty.push([\'\',\'\']);render()">Add faculty member</button></div>'
 }
 function siteGalleryEditor(){
  SD.gallery=Array.isArray(SD.gallery)?SD.gallery:[];
