@@ -2324,4 +2324,50 @@ function trainingDesk(){
 
 })();
 </script>
+
+<style id="prkh-lumencinch-footer-style">
+#prkh-lumencinch-footer{position:relative;width:100%;height:clamp(280px,42vw,440px);min-height:280px;overflow:hidden;background:#090b10;isolation:isolate;border-top:1px solid rgba(115,155,220,.16)}
+#prkh-lumencinch-footer canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#prkh-lumencinch-footer .prkh-footer-caption{display:none}
+#prkh-lumencinch-footer .prkh-footer-sub{position:absolute;bottom:22px;left:0;right:0;text-align:center;color:rgba(196,211,235,.55);font:500 10px/1.4 system-ui,sans-serif;letter-spacing:.32em;text-transform:uppercase;pointer-events:none}
+</style>
+<section id="prkh-lumencinch-footer" aria-label="PRKH animated light and interactive text">
+ <canvas id="prkh-lumencinch-canvas" aria-hidden="true"></canvas>
+ <div class="prkh-footer-sub">PRKH MEMBERS</div>
+</section>
+<script id="prkh-lumencinch-footer-script">
+(()=>{
+ const root=document.getElementById("prkh-lumencinch-footer"),canvas=document.getElementById("prkh-lumencinch-canvas");
+ if(!root||!canvas||root.dataset.ready)return;root.dataset.ready="1";
+ const ctx=canvas.getContext("2d",{alpha:false});if(!ctx)return;
+ const reduced=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+ let w=0,h=0,dpr=1,raf=0,last=0,t=0,px=-9999,py=-9999,inside=false;
+ const resize=()=>{const r=root.getBoundingClientRect();w=Math.max(1,r.width);h=Math.max(1,r.height);dpr=Math.min(devicePixelRatio||1,1.5);canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);draw(0)};
+ const pointer=e=>{const r=root.getBoundingClientRect();px=e.clientX-r.left;py=e.clientY-r.top;inside=px>=0&&py>=0&&px<=w&&py<=h;if(!reduced)wake()};
+ const leave=()=>{inside=false;px=-9999;py=-9999;if(!reduced)wake()};
+ const wake=()=>{if(!raf){last=0;raf=requestAnimationFrame(frame)}};
+ function draw(){
+  ctx.fillStyle="#090b10";ctx.fillRect(0,0,w,h);
+  const cx=w*.5,mid=h*.5,phase=t*(reduced?0:.7),hover=inside&&!reduced?1:0;
+  const glow=ctx.createRadialGradient(cx,mid,5,cx,mid,w*.58);glow.addColorStop(0,"rgba(23,54,100,.22)");glow.addColorStop(1,"rgba(4,7,13,0)");ctx.fillStyle=glow;ctx.fillRect(0,0,w,h);
+  const count=Math.max(34,Math.min(86,Math.floor(w/11)));
+  for(let i=0;i<count;i++){
+   const u=(i/(count-1))*2-1,base=Math.abs(u),spread=16+base*w*.47,sway=Math.sin(phase+i*.19)*(.9+hover*2.5);
+   ctx.beginPath();
+   for(let j=0;j<=44;j++){const v=j/44,y=v*h,pinch=.22+.78*Math.pow(Math.abs(v-.5)*2,1.15),flow=Math.sin(v*7.2+phase*1.6+i*.34)*(.8+base*5)+Math.sin(v*13-phase+i)*1.3;let x=cx+u*spread*pinch+flow+sway;const dist=Math.hypot(x-px,y-py),influence=hover*Math.max(0,1-dist/135);if(influence)x+=Math.sin((y+x)*.045+phase*3)*influence*20;if(j===0)ctx.moveTo(x,y);else ctx.lineTo(x,y)}
+   const alpha=.08+(1-base)*.22;ctx.strokeStyle=i%7===0?"rgba(151,195,255,"+(alpha+.13)+")":"rgba(73,139,235,"+alpha+")";ctx.lineWidth=i%9===0?1.5:.65;ctx.shadowBlur=i%7===0?12:5;ctx.shadowColor="rgba(85,155,255,.7)";ctx.stroke();
+  }
+  ctx.shadowBlur=0;
+  for(let i=0;i<Math.floor(w/8);i++){const seed=i*12.9898,u=Math.sin(seed)*.92,v=((i*.6180339887+phase*.075)%1+1)%1,y=v*h,pinch=.22+.78*Math.pow(Math.abs(v-.5)*2,1.15),x=cx+u*(16+Math.abs(u)*w*.47)*pinch+Math.sin(v*8+phase+i)*4,a=.2+.55*(.5+.5*Math.sin(phase*2+i));ctx.fillStyle="rgba(190,218,255,"+a+")";ctx.beginPath();ctx.arc(x,y,i%5===0?1.5:.8,0,Math.PI*2);ctx.fill()}
+  const letters="PRKH",font=Math.min(176,w*.19),gap=font*.76,total=gap*3+font*.55,start=cx-total/2;
+  ctx.textBaseline="middle";ctx.textAlign="center";
+  for(let i=0;i<letters.length;i++){const x=start+i*gap+font*.28,y=mid,dist=Math.hypot(px-x,py-y),force=inside&&!reduced?Math.max(0,1-dist/155):0,jitter=force?Math.sin(t*18+i*2.2)*force*15:0;ctx.save();ctx.translate(x+(force?(px<x?-1:1)*force*14:0),y+jitter);ctx.rotate(force?Math.sin(t*13+i)*force*.16:0);ctx.font="700 "+font+"px system-ui,sans-serif";const grad=ctx.createLinearGradient(0,-font*.5,0,font*.5);grad.addColorStop(0,"#fff");grad.addColorStop(.52,"#a9ccff");grad.addColorStop(1,"#4c82d0");ctx.fillStyle=grad;ctx.shadowColor="rgba(88,157,255,.8)";ctx.shadowBlur=force?32:18;ctx.fillText(letters[i],0,0);if(force){ctx.globalAlpha=.28*force;ctx.shadowBlur=0;ctx.fillStyle="#80baff";ctx.fillText(letters[i],(px<x?-1:1)*force*10,-force*7)}ctx.restore()}
+ }
+ function frame(now){raf=0;if(!last)last=now;const dt=Math.min(.04,(now-last)/1000);last=now;t+=dt;if(!reduced)draw();if(!reduced&&(inside||document.visibilityState!=="hidden"))raf=requestAnimationFrame(frame)}
+ root.addEventListener("pointermove",pointer,{passive:true});root.addEventListener("pointerleave",leave);root.addEventListener("pointerdown",pointer,{passive:true});
+ document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&!reduced)wake()});
+ if(typeof ResizeObserver==="function")new ResizeObserver(resize).observe(root);else window.addEventListener("resize",resize,{passive:true});
+ resize();if(!reduced)wake();
+})();
+</script>
 </body></html>
