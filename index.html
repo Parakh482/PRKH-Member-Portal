@@ -316,6 +316,21 @@ html.gate #tspdc-pill{visibility:hidden;animation:gSafeVis 0s 4s forwards}
 .site-photo-editor-fields{min-width:0}
 .site-photo-editor-fields input[type=file]{font-size:12px;padding:7px}
 @media(max-width:520px){.site-gallery{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.site-faculty-grid{grid-template-columns:1fr}.site-photo-editor-row{grid-template-columns:68px minmax(0,1fr);gap:9px}.site-photo-preview,.site-photo-placeholder{width:68px;height:68px}}
+
+/* NoiseReveal port: scroll-triggered WebGL dissolve for public photos */
+.site-noise-reveal{position:relative;display:block;width:100%;overflow:hidden;background:var(--pr-t);isolation:isolate}
+.site-noise-image{display:block;width:100%;height:100%;object-fit:cover;transition:opacity .24s ease}
+.site-noise-canvas{position:absolute;inset:0;display:block;width:100%;height:100%;opacity:1;pointer-events:none;transition:opacity .24s ease}
+.site-noise-reveal.noise-running .site-noise-image{opacity:0}
+.site-noise-reveal.noise-finished .site-noise-image,.site-noise-reveal.noise-fallback .site-noise-image{opacity:1}
+.site-noise-reveal.noise-finished .site-noise-canvas{opacity:0}
+.site-noise-gallery{aspect-ratio:16/10}
+.site-noise-avatar{width:76px;height:76px;flex:none;border-radius:50%}
+.site-noise-avatar .site-noise-image{aspect-ratio:1;border-radius:50%}
+.site-noise-avatar .site-noise-canvas{border-radius:50%}
+@media(max-width:520px){.site-noise-avatar{width:68px;height:68px}}
+@media(prefers-reduced-motion:reduce){.site-noise-image,.site-noise-canvas{transition:none!important}}
+
 </style></head><body>
 <header><div class="brand"><div><b>Student Portal</b><span>Attendance · Timetables · Library</span></div></div> </header>
 <nav id="nav" aria-label="Main"></nav><main id="app" aria-live="polite"></main><div id="printarea" aria-hidden="true"></div>
@@ -971,12 +986,217 @@ function defSite(){return{
  calendar:[],downloads:[],contact:{address:"",phone:"",email:"",hours:""}}}
 SITE=defSite();
 
+/* NoiseReveal WebGL port for this non-React portal.
+   Dissolve mask adapted from fancy-ui NoiseReveal; Perlin cnoise by Stefan Gustavson (MIT, webgl-noise). */
+let SITE_NOISE_OBSERVER=null;
+const SITE_NOISE_JOBS=new Set(),SITE_NOISE_SEEN=new Set();
+function siteNoiseReset(){
+ if(SITE_NOISE_OBSERVER){SITE_NOISE_OBSERVER.disconnect();SITE_NOISE_OBSERVER=null}
+ [...SITE_NOISE_JOBS].forEach(fn=>{try{fn()}catch(e){}});
+ SITE_NOISE_JOBS.clear()
+}
+function siteNoiseFallback(box,img){
+ box.classList.remove("noise-running");box.classList.add("noise-fallback");
+ img.style.opacity="1";
+ const c=box.querySelector(".site-noise-canvas");if(c)c.remove()
+}
+function siteNoiseShader(gl,type,source){
+ const shader=gl.createShader(type);if(!shader)throw new Error("WebGL shader allocation failed");
+ gl.shaderSource(shader,source);gl.compileShader(shader);
+ if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS)){const log=gl.getShaderInfoLog(shader)||"Shader compile failed";gl.deleteShader(shader);throw new Error(log)}
+ return shader
+}
+const SITE_NOISE_VERTEX=`
+attribute vec2 position;
+attribute vec2 uv;
+uniform float uProgress;
+varying vec2 vUv;
+void main(){
+ vec2 p=position;
+ float distanceToCenter=distance(vec2(0.5),uv);
+ float wave=(1.0-uProgress)*sin(distanceToCenter*20.0-uProgress*5.0);
+ p+=normalize(position+vec2(0.0001))*wave*0.012;
+ gl_Position=vec4(p,0.0,1.0);
+ vUv=uv;
+}`;
+const SITE_NOISE_FRAGMENT=`
+precision mediump float;
+uniform sampler2D uTexture;
+uniform float uTime;
+uniform float uProgress;
+uniform vec2 uRes;
+uniform vec2 uImageRes;
+varying vec2 vUv;
+vec4 permute(vec4 x){return mod(((x*34.0)+1.0)*x,289.0);}
+vec4 taylorInvSqrt(vec4 r){return 1.79284291400159-0.85373472095314*r;}
+vec3 fade(vec3 t){return t*t*t*(t*(t*6.0-15.0)+10.0);}
+float cnoise(vec3 P){
+ vec3 Pi0=floor(P),Pi1=Pi0+vec3(1.0);
+ Pi0=mod(Pi0,289.0);Pi1=mod(Pi1,289.0);
+ vec3 Pf0=fract(P),Pf1=Pf0-vec3(1.0);
+ vec4 ix=vec4(Pi0.x,Pi1.x,Pi0.x,Pi1.x);
+ vec4 iy=vec4(Pi0.yy,Pi1.yy);
+ vec4 iz0=Pi0.zzzz,iz1=Pi1.zzzz;
+ vec4 ixy=permute(permute(ix)+iy);
+ vec4 ixy0=permute(ixy+iz0),ixy1=permute(ixy+iz1);
+ vec4 gx0=ixy0/7.0,gy0=fract(floor(gx0)/7.0)-0.5;
+ gx0=fract(gx0);
+ vec4 gz0=vec4(0.5)-abs(gx0)-abs(gy0),sz0=step(gz0,vec4(0.0));
+ gx0-=sz0*(step(0.0,gx0)-0.5);gy0-=sz0*(step(0.0,gy0)-0.5);
+ vec4 gx1=ixy1/7.0,gy1=fract(floor(gx1)/7.0)-0.5;
+ gx1=fract(gx1);
+ vec4 gz1=vec4(0.5)-abs(gx1)-abs(gy1),sz1=step(gz1,vec4(0.0));
+ gx1-=sz1*(step(0.0,gx1)-0.5);gy1-=sz1*(step(0.0,gy1)-0.5);
+ vec3 g000=vec3(gx0.x,gy0.x,gz0.x),g100=vec3(gx0.y,gy0.y,gz0.y);
+ vec3 g010=vec3(gx0.z,gy0.z,gz0.z),g110=vec3(gx0.w,gy0.w,gz0.w);
+ vec3 g001=vec3(gx1.x,gy1.x,gz1.x),g101=vec3(gx1.y,gy1.y,gz1.y);
+ vec3 g011=vec3(gx1.z,gy1.z,gz1.z),g111=vec3(gx1.w,gy1.w,gz1.w);
+ vec4 norm0=taylorInvSqrt(vec4(dot(g000,g000),dot(g010,g010),dot(g100,g100),dot(g110,g110)));
+ g000*=norm0.x;g010*=norm0.y;g100*=norm0.z;g110*=norm0.w;
+ vec4 norm1=taylorInvSqrt(vec4(dot(g001,g001),dot(g011,g011),dot(g101,g101),dot(g111,g111)));
+ g001*=norm1.x;g011*=norm1.y;g101*=norm1.z;g111*=norm1.w;
+ float n000=dot(g000,Pf0),n100=dot(g100,vec3(Pf1.x,Pf0.yz));
+ float n010=dot(g010,vec3(Pf0.x,Pf1.y,Pf0.z)),n110=dot(g110,vec3(Pf1.xy,Pf0.z));
+ float n001=dot(g001,vec3(Pf0.xy,Pf1.z)),n101=dot(g101,vec3(Pf1.x,Pf0.y,Pf1.z));
+ float n011=dot(g011,vec3(Pf0.x,Pf1.yz)),n111=dot(g111,Pf1);
+ vec3 fade_xyz=fade(Pf0);
+ vec4 n_z=mix(vec4(n000,n100,n010,n110),vec4(n001,n101,n011,n111),fade_xyz.z);
+ vec2 n_yz=mix(n_z.xy,n_z.zw,fade_xyz.y);
+ float n_xyz=mix(n_yz.x,n_yz.y,fade_xyz.x);
+ return 2.2*n_xyz;
+}
+vec2 CoverUV(vec2 u,vec2 s,vec2 i){
+ float rs=s.x/s.y,ri=i.x/i.y;
+ vec2 st=rs<ri?vec2(i.x*s.y/i.y,s.y):vec2(s.x,i.y*s.x/i.x);
+ vec2 o=(rs<ri?vec2((st.x-s.x)/2.0,0.0):vec2(0.0,(st.y-s.y)/2.0))/st;
+ return u*s/st+o;
+}
+void main(){
+ vec2 newUv=CoverUV(vUv,uRes,uImageRes);
+ vec2 displacedUv=vUv+cnoise(vec3(vUv*5.0,uTime*0.1));
+ float strength=cnoise(vec3(displacedUv*5.0,uTime*0.2));
+ float radialGradient=distance(vUv,vec2(0.5))*12.5-7.0*uProgress;
+ strength+=radialGradient;
+ strength=clamp(strength,0.0,1.0);strength=1.0-strength;
+ vec3 textureColor=texture2D(uTexture,newUv).rgb;
+ float opacityProgress=smoothstep(0.0,0.7,uProgress);
+ gl_FragColor=vec4(textureColor,strength*opacityProgress);
+}`;
+function siteNoiseBuildGeometry(gl){
+ const n=32,verts=new Float32Array((n+1)*(n+1)*4),idx=new Uint16Array(n*n*6);
+ let v=0,k=0;
+ for(let y=0;y<=n;y++)for(let x=0;x<=n;x++){
+  const u=x/n,w=y/n;
+  verts[v++]=u*2-1;verts[v++]=w*2-1;verts[v++]=u;verts[v++]=w
+ }
+ for(let y=0;y<n;y++)for(let x=0;x<n;x++){
+  const a=y*(n+1)+x,b=a+1,c=a+n+1,d=c+1;
+  idx[k++]=a;idx[k++]=b;idx[k++]=c;idx[k++]=b;idx[k++]=d;idx[k++]=c
+ }
+ const vb=gl.createBuffer(),ib=gl.createBuffer();if(!vb||!ib)throw new Error("WebGL buffers unavailable");
+ gl.bindBuffer(gl.ARRAY_BUFFER,vb);gl.bufferData(gl.ARRAY_BUFFER,verts,gl.STATIC_DRAW);
+ gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,idx,gl.STATIC_DRAW);
+ return {vb,ib,count:idx.length}
+}
+function siteNoiseRun(box,img){
+ if(!img.naturalWidth||!img.naturalHeight){siteNoiseFallback(box,img);return}
+ const key=img.currentSrc||img.src;
+ if(SITE_NOISE_SEEN.has(key))return;
+ if(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+ let canvas=null,gl=null,program=null,texture=null,geometry=null,raf=0,timer=0,resizeObserver=null,disposed=false,resizeHandler=null;
+ const cleanup=()=>{
+  if(disposed)return;disposed=true;
+  if(raf)cancelAnimationFrame(raf);if(timer)clearTimeout(timer);
+  if(resizeObserver)resizeObserver.disconnect();
+  if(resizeHandler)window.removeEventListener("resize",resizeHandler);
+  if(gl){if(texture)gl.deleteTexture(texture);if(geometry){gl.deleteBuffer(geometry.vb);gl.deleteBuffer(geometry.ib)}if(program)gl.deleteProgram(program)}
+  if(canvas)canvas.remove();
+  SITE_NOISE_JOBS.delete(cleanup)
+ };
+ SITE_NOISE_JOBS.add(cleanup);
+ try{
+  canvas=document.createElement("canvas");canvas.className="site-noise-canvas";canvas.setAttribute("aria-hidden","true");
+  box.appendChild(canvas);
+  gl=canvas.getContext("webgl",{alpha:true,antialias:false,premultipliedAlpha:false,depth:false,stencil:false});
+  if(!gl)throw new Error("WebGL is unavailable");
+  const vs=siteNoiseShader(gl,gl.VERTEX_SHADER,SITE_NOISE_VERTEX),fs=siteNoiseShader(gl,gl.FRAGMENT_SHADER,SITE_NOISE_FRAGMENT);
+  program=gl.createProgram();if(!program)throw new Error("WebGL program unavailable");
+  gl.attachShader(program,vs);gl.attachShader(program,fs);gl.linkProgram(program);
+  gl.deleteShader(vs);gl.deleteShader(fs);
+  if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(program)||"WebGL link failed");
+  geometry=siteNoiseBuildGeometry(gl);
+  const tex=gl.createTexture();if(!tex)throw new Error("WebGL texture unavailable");texture=tex;
+  gl.bindTexture(gl.TEXTURE_2D,texture);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,1);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,img);
+  gl.useProgram(program);
+  const pos=gl.getAttribLocation(program,"position"),uv=gl.getAttribLocation(program,"uv");
+  gl.bindBuffer(gl.ARRAY_BUFFER,geometry.vb);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,geometry.ib);
+  gl.enableVertexAttribArray(pos);gl.vertexAttribPointer(pos,2,gl.FLOAT,false,16,0);
+  gl.enableVertexAttribArray(uv);gl.vertexAttribPointer(uv,2,gl.FLOAT,false,16,8);
+  const uTex=gl.getUniformLocation(program,"uTexture"),uTime=gl.getUniformLocation(program,"uTime");
+  const uProgress=gl.getUniformLocation(program,"uProgress"),uRes=gl.getUniformLocation(program,"uRes");
+  const uImageRes=gl.getUniformLocation(program,"uImageRes");
+  gl.uniform1i(uTex,0);gl.uniform2f(uImageRes,img.naturalWidth,img.naturalHeight);
+  gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
+  const resize=()=>{
+   const r=box.getBoundingClientRect(),dpr=Math.min(window.devicePixelRatio||1,1.6);
+   const w=Math.max(1,Math.round((r.width||img.naturalWidth)*dpr)),h=Math.max(1,Math.round((r.height||img.naturalHeight)*dpr));
+   if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;gl.viewport(0,0,w,h);gl.uniform2f(uRes,w,h)}
+  };
+  resize();resizeHandler=resize;window.addEventListener("resize",resize);
+  if(typeof ResizeObserver!=="undefined"){resizeObserver=new ResizeObserver(resize);resizeObserver.observe(box)}
+  const start=performance.now(),duration=1500;
+  box.classList.add("noise-running");
+  const ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+  const frame=now=>{
+   if(disposed)return;
+   const p=Math.min(1,Math.max(0,(now-start)/duration));
+   gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);
+   gl.useProgram(program);gl.uniform1f(uProgress,ease(p));gl.uniform1f(uTime,(now-start)/1000);
+   gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,texture);gl.drawElements(gl.TRIANGLES,geometry.count,gl.UNSIGNED_SHORT,0);
+   if(p<1)raf=requestAnimationFrame(frame);
+   else{
+    SITE_NOISE_SEEN.add(key);box.classList.remove("noise-running");box.classList.add("noise-finished");
+    img.style.opacity="1";canvas.style.opacity="0";
+    timer=setTimeout(cleanup,260)
+   }
+  };
+  img.style.opacity="0";raf=requestAnimationFrame(frame)
+ }catch(e){
+  cleanup();siteNoiseFallback(box,img);
+  if(!/WebGL is unavailable/.test(String(e&&e.message)))console.warn("NoiseReveal fallback:",e)
+ }
+}
+function siteNoiseReveal(box){
+ const img=box.querySelector(".site-noise-image");if(!img)return;
+ let waiting=true;
+ const onLoad=()=>{if(!waiting)return;waiting=false;SITE_NOISE_JOBS.delete(waitCleanup);siteNoiseRun(box,img)};
+ const onError=()=>{if(!waiting)return;waiting=false;SITE_NOISE_JOBS.delete(waitCleanup);siteNoiseFallback(box,img)};
+ const waitCleanup=()=>{if(!waiting)return;waiting=false;img.removeEventListener("load",onLoad);img.removeEventListener("error",onError);SITE_NOISE_JOBS.delete(waitCleanup)};
+ if(img.complete){onLoad();return}
+ img.addEventListener("load",onLoad,{once:true});img.addEventListener("error",onError,{once:true});
+ SITE_NOISE_JOBS.add(waitCleanup)
+}
+function siteInitNoiseReveal(){
+ const els=[...document.querySelectorAll("#app [data-noise-reveal]:not([data-noise-init])")];
+ if(!els.length)return;
+ const start=el=>{el.dataset.noiseInit="1";siteNoiseReveal(el)};
+ if(!("IntersectionObserver" in window)){els.forEach(start);return}
+ SITE_NOISE_OBSERVER=new IntersectionObserver(entries=>{
+  entries.forEach(entry=>{if(entry.isIntersecting){SITE_NOISE_OBSERVER.unobserve(entry.target);start(entry.target)}})
+ },{threshold:0.1,rootMargin:"0px"});
+ els.forEach(el=>SITE_NOISE_OBSERVER.observe(el))
+}
+
+
 let SITE_MEDIA_PENDING_DELETE=[],sitePhotoMessage="";
 function sitePhotoUrl(path){return path&&TSPDC.media?TSPDC.media.publicUrl(path):""}
 function collegeGallery(){
  const g=(Array.isArray(SITE.gallery)?SITE.gallery:[]).filter(x=>x&&x.path);
  if(!g.length)return "";
- return '<section><h3>College in pictures</h3><div class="site-gallery">'+g.map(x=>'<figure><img loading="lazy" src="'+esc(sitePhotoUrl(x.path))+'" alt="'+esc(x.caption||"College photo")+'">'+(x.caption?'<figcaption>'+esc(x.caption)+'</figcaption>':'')+'</figure>').join("")+'</div></section>'
+ return '<section><h3>College in pictures</h3><div class="site-gallery">'+g.map(x=>'<figure><div class="site-noise-reveal site-noise-gallery" data-noise-reveal><img class="site-noise-image" loading="lazy" crossorigin="anonymous" src="'+esc(sitePhotoUrl(x.path))+'" alt="'+esc(x.caption||"College photo")+'"></div>'+(x.caption?'<figcaption>'+esc(x.caption)+'</figcaption>':'')+'</figure>').join("")+'</div></section>'
 }
 function siteFacultyEditor(){
  SD.faculty=Array.isArray(SD.faculty)?SD.faculty:[];
@@ -1030,11 +1250,11 @@ const ph=(v,m)=>v&&String(v).trim()?esc(v):`<span class="mu">${m}</span>`;
 const badges=()=>``;
 function about(){return `<h2>About Student Portal</h2>${badges()}<div class="card" style="white-space:pre-line">${ph(SITE.about,"Details coming soon.")}</div>${collegeGallery()}<h3>Facilities</h3><div class="row">${SITE.facilities.map(f=>`<div class="card"><b>${esc(f[0])}</b><div class="mu">${esc(f[1]||"")}</div></div>`).join("")}</div>`}
 function courses(){return `<h2>Courses</h2><div class="mu">Programmes offered by the college.</div>${SITE.courses.map(c=>`<div class="card"><b>${esc(c[0])}</b>${c[1]?` <span class="tag">${esc(c[1])}</span>`:""}<div class="mu" style="white-space:pre-line">${esc(c[2]||"Syllabus and fee details will be published by the college.")}</div></div>`).join("")}<button class="btn g" onclick="go('tt')">View timetables</button>`}
-function faculty(){return `<h2>Faculty and staff</h2><div class="site-faculty-grid">${SITE.faculty.map(f=>`<div class="card site-faculty-card">${f[2]?`<img class="site-faculty-avatar" loading="lazy" src="${esc(sitePhotoUrl(f[2]))}" alt="${esc(f[0]||"Faculty photo")}">`:`<div class="site-faculty-avatar" aria-hidden="true">👤</div>`}<div class="site-faculty-copy"><b>${esc(f[0])}</b><div class="mu">${esc(f[1]||"")}</div></div></div>`).join("")}</div>`}
+function faculty(){return `<h2>Faculty and staff</h2><div class="site-faculty-grid">${SITE.faculty.map(f=>`<div class="card site-faculty-card">${f[2]?`<div class="site-noise-reveal site-noise-avatar" data-noise-reveal><img class="site-noise-image site-faculty-avatar" loading="lazy" crossorigin="anonymous" src="${esc(sitePhotoUrl(f[2]))}" alt="${esc(f[0]||"Faculty photo")}"></div>`:`<div class="site-faculty-avatar" aria-hidden="true">👤</div>`}<div class="site-faculty-copy"><b>${esc(f[0])}</b><div class="mu">${esc(f[1]||"")}</div></div></div>`).join("")}</div>`}
 function contact(){const c=SITE.contact||{},tel=String(c.phone||"").replace(/[^\d+]/g,"");
  return `<h2>Contact</h2><div class="card"><label>Address</label>${ph(c.address,"To be added by the college.")}<label>Phone</label>${tel?`<a href="tel:${esc(tel)}">${esc(c.phone)}</a>`:ph("","To be added.")}<label>Email</label>${c.email?`<a href="mailto:${esc(c.email)}">${esc(c.email)}</a>`:ph("","To be added.")}<label>Office hours</label>${ph(c.hours,"To be added.")}</div>`}
 function footer(){return `<div class="foot"><b>Student Portal</b></div>`}
-var RND_H="",RND_SOFT=0;function render(){var soft=RND_SOFT;RND_SOFT=0;nav();const h=({home,tt,sports,me,admin,att,libd,jrf,spt,trnd:trainingDesk,myr,post,sa,updates,about,courses,admissions,faculty,contact,calendar})[tab]()+footer();if(soft&&h===RND_H)return;RND_H=h;$("#app").innerHTML=h}
+var RND_H="",RND_SOFT=0;function render(){var soft=RND_SOFT;RND_SOFT=0;nav();const h=({home,tt,sports,me,admin,att,libd,jrf,spt,trnd:trainingDesk,myr,post,sa,updates,about,courses,admissions,faculty,contact,calendar})[tab]()+footer();if(soft&&h===RND_H)return;RND_H=h;siteNoiseReset();$("#app").innerHTML=h;siteInitNoiseReveal()}
 function home(){const L=inside()?UPD.slice(0,3):[];
  return `<div class="hero"> <h2>Welcome to PRKH Members</h2><p>Courses, admissions, timetables, attendance and notices in one place.</p><div style="margin-top:12px"><button class="btn" onclick="go('courses')">Explore courses</button> <button class="btn g" onclick="go('me')">Student login</button></div></div>${badges()}${seatHtml()}${collegeGallery()}
  <div class="home-links">${[["🎓","Courses","Programmes offered","courses"],["📝","Admissions","How to apply","admissions"],["📅","My timetable","After student login","tt"],["✅","My attendance","Student login","me"],["👩‍🏫","Faculty","Principal and teachers","faculty"],["📞","Contact","Reach the college","contact"]].map(t=>`<div class="card tile home-link" tabindex="0" role="button" onclick="go('${t[3]}')" onkeydown="if(event.key=='Enter')go('${t[3]}')"><div class="ico">${t[0]}</div><div class="home-link-copy"><b class="home-link-title">${t[1]}</b><div class="mu home-link-desc">${t[2]}</div></div></div>`).join("")}</div>
