@@ -302,6 +302,20 @@ html.gate #tspdc-pill{visibility:hidden;animation:gSafeVis 0s 4s forwards}
   .tile:hover,button.btn:hover{transform:none;filter:none}
 }
 
+.site-gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin:10px 0 18px}
+.site-gallery figure{margin:0;overflow:hidden;border:1px solid var(--bd);border-radius:15px;background:var(--sf);box-shadow:var(--sh)}
+.site-gallery img{display:block;width:100%;aspect-ratio:16/10;object-fit:cover}
+.site-gallery figcaption{padding:9px 11px;font-size:12.5px;color:var(--mu)}
+.site-faculty-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(235px,1fr));gap:12px}
+.site-faculty-card{display:flex;align-items:center;gap:13px;margin:0;min-width:0}
+.site-faculty-avatar{display:grid;place-items:center;width:76px;height:76px;flex:none;border-radius:50%;object-fit:cover;background:var(--pr-t);color:var(--pr);font-size:24px}
+.site-faculty-copy{min-width:0;overflow-wrap:anywhere}
+.site-photo-editor-row{display:grid;grid-template-columns:84px minmax(0,1fr);gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--bd)}
+.site-photo-preview{width:84px;height:84px;object-fit:cover;border-radius:13px;background:var(--pr-t);display:block}
+.site-photo-placeholder{width:84px;height:84px;border-radius:13px;background:var(--pr-t);display:grid;place-items:center;color:var(--mu);font-size:12px;text-align:center;padding:6px}
+.site-photo-editor-fields{min-width:0}
+.site-photo-editor-fields input[type=file]{font-size:12px;padding:7px}
+@media(max-width:520px){.site-gallery{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.site-faculty-grid{grid-template-columns:1fr}.site-photo-editor-row{grid-template-columns:68px minmax(0,1fr);gap:9px}.site-photo-preview,.site-photo-placeholder{width:68px;height:68px}}
 </style></head><body>
 <header><div class="brand"><div><b>Student Portal</b><span>Attendance · Timetables · Library</span></div></div> </header>
 <nav id="nav" aria-label="Main"></nav><main id="app" aria-live="polite"></main><div id="printarea" aria-hidden="true"></div>
@@ -414,7 +428,22 @@ async function pushCall(action,body={},withAuth=false){
  if(!r.ok)throw new Error(j.error||("Push request failed ("+r.status+")"));
  return j
 }
-const svc={db:{doc,collection:c=>col(c),rpc:(fn,a)=>rest("POST","",a||{},null,fn)},user,downloads,push:{call:pushCall}};
+const media={
+ async upload(blob,path){
+  const t=await token();if(!t||needs2fa())throw new Error("Sign in as the administrator and finish 2-step verification first.");
+  if((await myLevel())<2)throw new Error("Only the verified administrator can upload college photos.");
+  const p=String(path).split("/").map(enc).join("/");
+  const r=await fetch(API+"/storage/v1/object/portal-media/"+p,{method:"POST",headers:{apikey:KEY,Authorization:"Bearer "+t,"Content-Type":blob.type||"image/webp"},body:blob});
+  const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.message||j.error||("Photo upload failed ("+r.status+")"));return path
+ },
+ async remove(path){
+  if(!path)return true;const t=await token();if(!t||needs2fa()||(await myLevel())<2)throw new Error("Only the verified administrator can remove college photos.");
+  const r=await fetch(API+"/storage/v1/object/portal-media",{method:"DELETE",headers:{apikey:KEY,Authorization:"Bearer "+t,"Content-Type":"application/json"},body:JSON.stringify({prefixes:[String(path)]})});
+  const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.message||j.error||("Photo removal failed ("+r.status+")"));return true
+ },
+ publicUrl(path){return path?API+"/storage/v1/object/public/portal-media/"+String(path).split("/").map(enc).join("/"):""}
+};
+const svc={db:{doc,collection:c=>col(c),rpc:(fn,a)=>rest("POST","",a||{},null,fn)},user,downloads,push:{call:pushCall},media};
 /* ---- staff login (button at bottom right) ---- */
 async function signIn(email,pw){if(S&&S.access_token)throw new Error("A staff account is already logged in on this browser. Sign out of that account first, then sign in with another staff account.");if(window.__tspdcHasStudentSession&&await window.__tspdcHasStudentSession())throw new Error("A student account is already logged in on this browser. Log out of the student account first, then sign in as staff.");adopt(await authCall("token?grant_type=password",{email:String(email).trim(),password:pw}))}
 async function signOut(){const t=S&&S.access_token;try{if(t)await authCall("logout",{},t)}catch(e){}S=null;LV=null;saveS();location.reload()}
@@ -518,7 +547,7 @@ async function studentPw(body){
  const j=await r.json().catch(()=>({}));
  if(r.status==404)throw new Error("Password change is not set up yet. Deploy the student-pw function in Supabase.");
  if(!r.ok)throw new Error(j.error||j.message||("Error "+r.status));return j}
-window.TSPDC={use:async n=>svc[n]||null,email:()=>S?S.email:"",staffAdmin,changeMyPassword,studentPw,needs2fa,levelError:()=>LEVEL_ERR,signOut,ui:{open:openLogin}};
+window.TSPDC={use:async n=>svc[n]||null,email:()=>S?S.email:"",staffAdmin,changeMyPassword,studentPw,needs2fa,levelError:()=>LEVEL_ERR,signOut,media,ui:{open:openLogin}};
 })();
 </script>
 <script>
@@ -936,37 +965,92 @@ function defSite(){return{
  about:"Welcome to the student portal.",
  admissions:"",
  courses:[["B.Sc. Computer Science","",""],["B.Sc. Information Technology","",""],["B.Sc. Data Science","",""],["B.A.F. (Accounting and Finance)","",""],["B.Sc.","",""]],
+ gallery:[],
  faculty:[["Prof. (Dr.) Brijesh Kumar N. Singh","Principal"],["Dr. Krishnakant Mishra","Vice Principal · Digital System & Architecture"],["Mrs. Meghna Singh","Administrative Officer"],["Mr. Vivek Maurya","In-charge, CS Department"],["Ms. Chetna Bhati","Class in-charge F.Y.B.Sc. (CS) · Database Systems, Python"],["Ms. Pritti Correa","Linux Operating System"],["Ms. Amrita Bhateja","Communication Skills"],["Mr. Jay Shukla","Environmental Management & Sustainable Development"],["Dr. Saumya Rai","Indian Knowledge System · Co-curriculum"],["Mrs. Riddhi Patel","Stress Management · Co-curriculum"],["Ms. Jyoti Dubey","Constitution of India"]],
  facilities:[["Library","Book issue and a reading space. Students can see their library time and books in the portal."],["Computer labs","Practical labs used in batches (see Timetables)."],["Sports","See the Sports timetable."]],
  calendar:[],downloads:[],contact:{address:"",phone:"",email:"",hours:""}}}
 SITE=defSite();
+
+let SITE_MEDIA_PENDING_DELETE=[],sitePhotoMessage="";
+function sitePhotoUrl(path){return path&&TSPDC.media?TSPDC.media.publicUrl(path):""}
+function collegeGallery(){
+ const g=(Array.isArray(SITE.gallery)?SITE.gallery:[]).filter(x=>x&&x.path);
+ if(!g.length)return "";
+ return '<section><h3>College in pictures</h3><div class="site-gallery">'+g.map(x=>'<figure><img loading="lazy" src="'+esc(sitePhotoUrl(x.path))+'" alt="'+esc(x.caption||"College photo")+'">'+(x.caption?'<figcaption>'+esc(x.caption)+'</figcaption>':'')+'</figure>').join("")+'</div></section>'
+}
+function siteFacultyEditor(){
+ SD.faculty=Array.isArray(SD.faculty)?SD.faculty:[];
+ SD.faculty.forEach((r,i)=>{if(!Array.isArray(r))SD.faculty[i]=["",""]});
+ return '<div class="card">'+SD.faculty.map((r,i)=>'<div class="site-photo-editor-row">'+(r[2]?'<img class="site-photo-preview" src="'+esc(sitePhotoUrl(r[2]))+'" alt="'+esc(r[0]||"Faculty photo")+'">':'<div class="site-photo-placeholder">No photo</div>')+'<div class="site-photo-editor-fields"><label>Faculty name</label><input value="'+esc(r[0]||"")+'" oninput="SD.faculty['+i+'][0]=this.value"><label>Role or subject</label><input value="'+esc(r[1]||"")+'" oninput="SD.faculty['+i+'][1]=this.value"><label>Faculty photo</label><input type="file" accept="image/jpeg,image/png,image/webp" onchange="siteUploadPhoto(\'faculty\','+i+',this)"><div class="mu">JPEG, PNG or WebP. Photo is automatically resized.</div>'+(r[2]?'<button class="btn g" type="button" onclick="siteRemoveFacultyPhoto('+i+')">Remove photo</button>':'')+'<button class="btn g" type="button" onclick="siteRemoveFaculty('+i+')">Remove faculty</button></div></div>').join("")+'<button class="btn g" type="button" onclick="SD.faculty.push([\'\',\'\']);render()">Add faculty member</button></div>'
+}
+function siteGalleryEditor(){
+ SD.gallery=Array.isArray(SD.gallery)?SD.gallery:[];
+ SD.gallery.forEach((x,i)=>{if(!x||typeof x!=="object")SD.gallery[i]={path:"",caption:""}});
+ return '<div class="card">'+SD.gallery.map((x,i)=>'<div class="site-photo-editor-row">'+(x.path?'<img class="site-photo-preview" src="'+esc(sitePhotoUrl(x.path))+'" alt="'+esc(x.caption||"College photo")+'">':'<div class="site-photo-placeholder">No photo</div>')+'<div class="site-photo-editor-fields"><label>Photo caption (optional)</label><input value="'+esc(x.caption||"")+'" oninput="SD.gallery['+i+'].caption=this.value" placeholder="e.g. College campus"><label>College photo</label><input type="file" accept="image/jpeg,image/png,image/webp" onchange="siteUploadPhoto(\'gallery\','+i+',this)"><div class="mu">JPEG, PNG or WebP. Photo is automatically resized.</div><button class="btn g" type="button" onclick="siteRemoveGallery('+i+')">Remove photo</button></div></div>').join("")+'<button class="btn g" type="button" onclick="SD.gallery.push({path:\'\',caption:\'\'});render()">Add college photo</button></div>'
+}
+async function siteOptimizeImage(file,maxSide){
+ if(!file||!/^image\/(jpeg|png|webp)$/i.test(file.type))throw new Error("Choose a JPEG, PNG or WebP image.");
+ if(file.size>15*1024*1024)throw new Error("The selected image is larger than 15 MB. Choose a smaller image.");
+ const url=URL.createObjectURL(file),img=new Image();
+ try{
+  await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=()=>reject(new Error("This image could not be opened by the browser."));img.src=url});
+  const scale=Math.min(1,maxSide/Math.max(img.naturalWidth,img.naturalHeight)),w=Math.max(1,Math.round(img.naturalWidth*scale)),h=Math.max(1,Math.round(img.naturalHeight*scale)),canvas=document.createElement("canvas");
+  canvas.width=w;canvas.height=h;const ctx=canvas.getContext("2d");if(!ctx)throw new Error("Image compression is unavailable in this browser.");
+  ctx.drawImage(img,0,0,w,h);
+  const blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/webp",.84));
+  if(!blob||!blob.size)throw new Error("The image could not be compressed.");
+  if(blob.size>5*1024*1024)throw new Error("The compressed image is still over 5 MB. Choose another image.");
+  return {blob,ext:blob.type==="image/webp"?"webp":blob.type==="image/png"?"png":"jpg"}
+ }finally{URL.revokeObjectURL(url)}
+}
+function siteQueueDelete(path){if(path&&!SITE_MEDIA_PENDING_DELETE.includes(path))SITE_MEDIA_PENDING_DELETE.push(path)}
+async function siteUploadPhoto(kind,index,input){
+ if(!isAdmin||!SD||!input)return;
+ const file=input.files&&input.files[0];input.value="";if(!file)return;input.disabled=true;sitePhotoMessage="Optimizing and uploading photo…";
+ const target=kind==="faculty"?SD.faculty[index]:SD.gallery[index],old=kind==="faculty"?(target&&target[2]):(target&&target.path);
+ try{
+  if(!target)throw new Error("This photo row is no longer available. Refresh the editor and try again.");
+  const packed=await siteOptimizeImage(file,kind==="faculty"?900:1600),uid=crypto.randomUUID?crypto.randomUUID():(Date.now()+"-"+Math.random().toString(36).slice(2)),path=(kind==="faculty"?"faculty/":"college/")+uid+"."+packed.ext;
+  await TSPDC.media.upload(packed.blob,path);
+  const exists=kind==="faculty"?SD.faculty.includes(target):SD.gallery.includes(target);
+  if(!exists){try{await TSPDC.media.remove(path)}catch(e){}throw new Error("The editor row changed during upload. Select the photo again.");}
+  if(kind==="faculty")target[2]=path;else target.path=path;
+  if(old&&old!==path)siteQueueDelete(old);
+  sitePhotoMessage="Photo uploaded. Press Save website content to publish it."
+ }catch(e){sitePhotoMessage=e.message||"Photo upload failed."}
+ if(tab==="admin"&&asub==="si")render()
+}
+function siteRemoveFacultyPhoto(i){if(!isAdmin||!SD||!SD.faculty[i])return;siteQueueDelete(SD.faculty[i][2]);SD.faculty[i][2]="";sitePhotoMessage="Photo removal queued. Press Save website content to confirm.";render()}
+function siteRemoveFaculty(i){if(!isAdmin||!SD||!SD.faculty[i])return;siteQueueDelete(SD.faculty[i][2]);SD.faculty.splice(i,1);sitePhotoMessage="Faculty removal queued. Press Save website content to confirm.";render()}
+function siteRemoveGallery(i){if(!isAdmin||!SD||!SD.gallery[i])return;siteQueueDelete(SD.gallery[i].path);SD.gallery.splice(i,1);sitePhotoMessage="Photo removal queued. Press Save website content to confirm.";render()}
+
 function subSite(){DBH.doc("site/main").onSnapshot(s=>{if(s.exists){try{SITE={...defSite(),...JSON.parse(s.data().json)}}catch(e){}}if(tab!="me"&&tab!="admin")renderSoon();window.gateOk&&gateOk("site")},()=>{window.gateOk&&gateOk("site")})}
 function subUpdates(){subUpdatesBase();subSite();subSeats()}
 const ph=(v,m)=>v&&String(v).trim()?esc(v):`<span class="mu">${m}</span>`;
 const badges=()=>``;
-function about(){return `<h2>About Student Portal</h2>${badges()}<div class="card" style="white-space:pre-line">${ph(SITE.about,"Details coming soon.")}</div><h3>Facilities</h3><div class="row">${SITE.facilities.map(f=>`<div class="card"><b>${esc(f[0])}</b><div class="mu">${esc(f[1]||"")}</div></div>`).join("")}</div>`}
+function about(){return `<h2>About Student Portal</h2>${badges()}<div class="card" style="white-space:pre-line">${ph(SITE.about,"Details coming soon.")}</div>${collegeGallery()}<h3>Facilities</h3><div class="row">${SITE.facilities.map(f=>`<div class="card"><b>${esc(f[0])}</b><div class="mu">${esc(f[1]||"")}</div></div>`).join("")}</div>`}
 function courses(){return `<h2>Courses</h2><div class="mu">Programmes offered by the college.</div>${SITE.courses.map(c=>`<div class="card"><b>${esc(c[0])}</b>${c[1]?` <span class="tag">${esc(c[1])}</span>`:""}<div class="mu" style="white-space:pre-line">${esc(c[2]||"Syllabus and fee details will be published by the college.")}</div></div>`).join("")}<button class="btn g" onclick="go('tt')">View timetables</button>`}
-function faculty(){return `<h2>Faculty and staff</h2>${SITE.faculty.map(f=>`<div class="card"><b>${esc(f[0])}</b><div class="mu">${esc(f[1]||"")}</div></div>`).join("")}`}
+function faculty(){return `<h2>Faculty and staff</h2><div class="site-faculty-grid">${SITE.faculty.map(f=>`<div class="card site-faculty-card">${f[2]?`<img class="site-faculty-avatar" loading="lazy" src="${esc(sitePhotoUrl(f[2]))}" alt="${esc(f[0]||"Faculty photo")}">`:`<div class="site-faculty-avatar" aria-hidden="true">👤</div>`}<div class="site-faculty-copy"><b>${esc(f[0])}</b><div class="mu">${esc(f[1]||"")}</div></div></div>`).join("")}</div>`}
 function contact(){const c=SITE.contact||{},tel=String(c.phone||"").replace(/[^\d+]/g,"");
  return `<h2>Contact</h2><div class="card"><label>Address</label>${ph(c.address,"To be added by the college.")}<label>Phone</label>${tel?`<a href="tel:${esc(tel)}">${esc(c.phone)}</a>`:ph("","To be added.")}<label>Email</label>${c.email?`<a href="mailto:${esc(c.email)}">${esc(c.email)}</a>`:ph("","To be added.")}<label>Office hours</label>${ph(c.hours,"To be added.")}</div>`}
 function footer(){return `<div class="foot"><b>Student Portal</b></div>`}
 var RND_H="",RND_SOFT=0;function render(){var soft=RND_SOFT;RND_SOFT=0;nav();const h=({home,tt,sports,me,admin,att,libd,jrf,spt,trnd:trainingDesk,myr,post,sa,updates,about,courses,admissions,faculty,contact,calendar})[tab]()+footer();if(soft&&h===RND_H)return;RND_H=h;$("#app").innerHTML=h}
 function home(){const L=inside()?UPD.slice(0,3):[];
- return `<div class="hero"> <h2>Welcome to PRKH Members</h2><p>Courses, admissions, timetables, attendance and notices in one place.</p><div style="margin-top:12px"><button class="btn" onclick="go('courses')">Explore courses</button> <button class="btn g" onclick="go('me')">Student login</button></div></div>${badges()}${seatHtml()}
+ return `<div class="hero"> <h2>Welcome to PRKH Members</h2><p>Courses, admissions, timetables, attendance and notices in one place.</p><div style="margin-top:12px"><button class="btn" onclick="go('courses')">Explore courses</button> <button class="btn g" onclick="go('me')">Student login</button></div></div>${badges()}${seatHtml()}${collegeGallery()}
  <div class="home-links">${[["🎓","Courses","Programmes offered","courses"],["📝","Admissions","How to apply","admissions"],["📅","My timetable","After student login","tt"],["✅","My attendance","Student login","me"],["👩‍🏫","Faculty","Principal and teachers","faculty"],["📞","Contact","Reach the college","contact"]].map(t=>`<div class="card tile home-link" tabindex="0" role="button" onclick="go('${t[3]}')" onkeydown="if(event.key=='Enter')go('${t[3]}')"><div class="ico">${t[0]}</div><div class="home-link-copy"><b class="home-link-title">${t[1]}</b><div class="mu home-link-desc">${t[2]}</div></div></div>`).join("")}</div>
  <h3>Latest notices</h3>${L.length?L.map(u=>`<div class="card upd" style="border-left-color:${(TYPES[u.type]||TYPES.notice)[1]};margin-bottom:8px"><b>${esc(u.title)}</b><div class="mu">${esc(u.course)}</div></div>`).join("")+`<button class="btn g" onclick="go('updates')">See all notices</button>`:`<div class="card mu">No notices yet.</div>`}`}
-function adminSi(){SD=SD||JSON.parse(JSON.stringify(SITE));SD.contact=SD.contact||{};
+function adminSi(){SD=SD||JSON.parse(JSON.stringify(SITE));SD.contact=SD.contact||{};SD.faculty=Array.isArray(SD.faculty)?SD.faculty:[];SD.gallery=Array.isArray(SD.gallery)?SD.gallery:[];
  const inp=(v,h)=>`<input value="${esc(v)}" oninput="${h}=this.value">`;
  const tbl=(k,heads)=>`<div class="card scroll"><table><tr>${heads.map(h=>`<th>${h}</th>`).join("")}<th></th></tr>${SD[k].map((r,i)=>`<tr>${r.map((x,j)=>`<td>${inp(x,"SD."+k+"["+i+"]["+j+"]")}</td>`).join("")}<td><button class="btn g" style="margin:0" onclick="SD.${k}.splice(${i},1);render()">Remove</button></td></tr>`).join("")}</table><button class="btn g" onclick="SD.${k}.push(Array(${heads.length}).fill(''));render()">Add row</button></div>`;
  return `<h2>Website content</h2><div class="hint">These pages are public: About, Courses, Admissions, Faculty, Contact. Edit, then press Save.</div>
  <h3>About the college</h3><div class="card"><textarea rows="5" oninput="SD.about=this.value">${esc(SD.about)}</textarea></div>
  <h3>Admissions (dates, eligibility, documents)</h3><div class="card"><textarea rows="6" oninput="SD.admissions=this.value">${esc(SD.admissions)}</textarea></div>
- <h3>Courses</h3>${tbl("courses",["Programme","Duration","Details"])}<h3>Faculty and staff</h3>${tbl("faculty",["Name","Role or subject"])}<h3>Facilities</h3>${tbl("facilities",["Facility","Description"])}<h3>Academic calendar (dates as YYYY-MM-DD)</h3>${tbl("calendar",["Date","Event","Type"])}<h3>Forms and downloads (links)</h3>${tbl("downloads",["Title","Link starting with https://"])}
+ <h3>Courses</h3>${tbl("courses",["Programme","Duration","Details"])}<h3>Faculty and staff</h3>${siteFacultyEditor()}<h3>College photos</h3><div class="mu">Add campus, building, classroom and event photos. They appear on the Home and About pages.</div>${siteGalleryEditor()}<div class="mu" id="site-photo-status">${esc(sitePhotoMessage)}</div><h3>Facilities</h3>${tbl("facilities",["Facility","Description"])}<h3>Academic calendar (dates as YYYY-MM-DD)</h3>${tbl("calendar",["Date","Event","Type"])}<h3>Forms and downloads (links)</h3>${tbl("downloads",["Title","Link starting with https://"])}
  <h3>Contact</h3><div class="card"><label>Address</label><textarea rows="3" oninput="SD.contact.address=this.value">${esc(SD.contact.address||"")}</textarea><label>Phone</label>${inp(SD.contact.phone||"","SD.contact.phone")}<label>Email</label>${inp(SD.contact.email||"","SD.contact.email")}<label>Office hours</label>${inp(SD.contact.hours||"","SD.contact.hours")}</div>
  ${amsgH()}<button class="btn" onclick="siSave()">Save website content</button>`}
 async function siSave(){if(!isAdmin)return;if(!DBH){amsg="Not connected.";amsgOk=false;return render()}
  if(String(SD.about).length>3000||String(SD.admissions).length>6000){amsg="Text is too long.";amsgOk=false;return render()}
- try{await DBH.doc("site/main").set({json:JSON.stringify(SD)});SITE={...defSite(),...JSON.parse(JSON.stringify(SD))};audit("website content saved","");amsg="Saved. The public pages are updated.";amsgOk=true}catch(e){amsg="Could not save.";amsgOk=false}render()}
+ try{await DBH.doc("site/main").set({json:JSON.stringify(SD)});SITE={...defSite(),...JSON.parse(JSON.stringify(SD))};let cleanupFailed=0;const retired=[...new Set(SITE_MEDIA_PENDING_DELETE)];SITE_MEDIA_PENDING_DELETE=[];for(const path of retired){try{await TSPDC.media.remove(path)}catch(e){cleanupFailed++}}audit("website content saved","");amsg=cleanupFailed?"Saved, but "+cleanupFailed+" old photo file(s) could not be removed.":"Saved. The public pages are updated.";amsgOk=true}catch(e){amsg="Could not save.";amsgOk=false}render()}
 /* ===== calendar, downloads, results ===== */
 const fdate=x=>{const d=new Date(x+"T00:00:00");return isNaN(d)?x:d.toLocaleDateString("en-IN",{day:"2-digit",month:"short",year:"numeric"})};
 function calendar(){const L=SITE.calendar.filter(r=>r[0]).sort((a,b)=>a[0]>b[0]?1:-1),t=today();
