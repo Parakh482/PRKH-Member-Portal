@@ -2345,13 +2345,16 @@ function trainingDesk(){
  const reduced=!!(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches);
  const TAU=Math.PI*2;
  let w=1,h=1,dpr=1,raf=0,visible=false,last=0,elapsed=0,scrolling=false,scrollTimer=0;
+ const flowCanvas=document.createElement("canvas"),maskCanvas=document.createElement("canvas");
+ const flowCtx=flowCanvas.getContext("2d"),maskCtx=maskCanvas.getContext("2d");
  const strands=Array.from({length:9},(_,i)=>({i,seed:i*1.731,rate:.035+i*.0028,amp:.075+i*.008}));
  const particles=Array.from({length:190},(_,i)=>({u:(i/190+(Math.sin(i*91.7)*.5+.5))%1,band:i%strands.length,seed:i*12.9898,size:.55+(i%5)*.25,speed:.045+(i%11)*.004}));
  function resize(){
   const r=root.getBoundingClientRect();w=Math.max(1,r.width);h=Math.max(1,r.height);
   dpr=Math.min(window.devicePixelRatio||1,1.5);
   canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);
-  ctx.setTransform(dpr,0,0,dpr,0,0);draw();
+  flowCanvas.width=maskCanvas.width=canvas.width;flowCanvas.height=maskCanvas.height=canvas.height;
+  ctx.setTransform(dpr,0,0,dpr,0,0);flowCtx.setTransform(dpr,0,0,dpr,0,0);maskCtx.setTransform(dpr,0,0,dpr,0,0);draw();
  }
  function curveX(v,phase,band){
   const s=strands[band],center=w*.5,edge=(v-.5)*w*.92;
@@ -2402,6 +2405,33 @@ function trainingDesk(){
   const text=ctx.createLinearGradient(0,centerY-font*.55,0,centerY+font*.55);
   text.addColorStop(0,"#a8d7ff");text.addColorStop(.42,"#5baaff");text.addColorStop(1,"#2465bd");
   ctx.fillStyle=text;ctx.shadowColor="rgba(35,126,255,.7)";ctx.shadowBlur=18;ctx.fillText(label,centerX,centerY);
+  // Animated blue energy ribbons are masked to the letter shapes, so the PRKH wordmark itself flows like the reference.
+  flowCtx.clearRect(0,0,w,h);maskCtx.clearRect(0,0,w,h);
+  flowCtx.save();flowCtx.lineCap="round";flowCtx.lineJoin="round";
+  for(let k=0;k<17;k++){
+   const yy=centerY-font*.43+(k/16)*font*.86;
+   const drift=((elapsed*(.34+(k%5)*.055)+k*.137)%1);
+   const x0=centerX-font*1.02+drift*font*2.04;
+   flowCtx.beginPath();
+   for(let j=0;j<=42;j++){
+    const u=j/42,xx=x0-font*.42+u*font*.84;
+    const yy2=yy+Math.sin(u*TAU*1.6+elapsed*1.9+k)*font*.035;
+    if(j===0)flowCtx.moveTo(xx,yy2);else flowCtx.lineTo(xx,yy2);
+   }
+   flowCtx.strokeStyle=k%3===0?"rgba(177,224,255,.92)":"rgba(69,164,255,.72)";
+   flowCtx.lineWidth=k%4===0?2.2:1.05;flowCtx.shadowColor="rgba(55,153,255,.95)";flowCtx.shadowBlur=8;flowCtx.stroke();
+  }
+  for(let k=0;k<34;k++){
+   const x=centerX-font*.92+((k/34+elapsed*(.16+(k%4)*.025))%1)*font*1.84;
+   const y=centerY+Math.sin(k*8.31+elapsed*2.1)*font*.37;
+   flowCtx.beginPath();flowCtx.arc(x,y,1+(k%3)*.45,0,TAU);
+   flowCtx.fillStyle="rgba(194,231,255,.95)";flowCtx.shadowColor="#3198ff";flowCtx.shadowBlur=9;flowCtx.fill();
+  }
+  flowCtx.restore();
+  maskCtx.font="800 "+font+"px system-ui,-apple-system,Segoe UI,sans-serif";
+  maskCtx.textAlign="center";maskCtx.textBaseline="middle";maskCtx.fillStyle="#fff";maskCtx.fillText(label,centerX,centerY);
+  flowCtx.globalCompositeOperation="destination-in";flowCtx.drawImage(maskCanvas,0,0,w,h);flowCtx.globalCompositeOperation="source-over";
+  ctx.drawImage(flowCanvas,0,0,w,h);
   ctx.shadowBlur=0;
  }
  function wake(){if(reduced||raf||!visible||document.visibilityState==="hidden")return;last=0;raf=requestAnimationFrame(frame)}
