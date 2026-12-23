@@ -54,6 +54,8 @@ td input{padding:5px 6px;min-width:90px;margin-bottom:2px}.btn.g{margin-top:8px}
 textarea{font:inherit;padding:9px 10px;border:1px solid var(--bd);border-radius:8px;background:var(--sf);color:var(--tx);width:100%}.chk{display:flex;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--bd);color:var(--tx);font-size:15px;margin:0}.chk input{width:auto}
 .chip{display:inline-block;padding:1px 9px;border-radius:10px;font-size:12px;font-weight:700;border:1.5px solid currentColor}.upd{border-left:5px solid var(--pr);padding-left:12px}.dots{display:flex;flex-wrap:wrap;gap:5px}.dots i{width:16px;height:16px;border-radius:4px}.badge{background:var(--rd);color:#fff;border-radius:10px;padding:0 7px;font-size:12px;margin-left:5px}
 @media(min-width:900px){body{display:grid;grid-template-columns:232px 1fr;grid-template-rows:auto 1fr;min-height:100vh}header{grid-column:1/3}nav{flex-direction:column;overflow:visible;border-bottom:0;border-right:1px solid var(--bd);padding:12px 8px;align-self:start;height:calc(100vh - 64px)}nav button{text-align:left;border-bottom:0;border-left:3px solid transparent;border-radius:6px}nav button.on{border-left-color:var(--rd);background:var(--pr-t)}main{width:100%}}
+/* Keep the desktop sidebar in the document flow so it scrolls with the full page. */
+@media(min-width:900px){nav#nav{height:auto;min-height:calc(100vh - 64px);align-self:stretch;position:static;overflow:visible}}
 
 /* ===== modern look ===== */
 :root{--bg:#f3f6fc;--sf:#fff;--tx:#0f1b3d;--mu:#5a6788;--bd:#e3e8f3;--pr:#1c4e9f;--pr2:#2f6fd6;--rd:#d62839;--ok:#12915a;--wn:#d98200;--pr-t:#eaf1ff;--sh:0 1px 2px rgba(16,32,80,.06),0 8px 24px rgba(16,32,80,.07)}
