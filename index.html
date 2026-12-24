@@ -493,6 +493,9 @@ function modal(){
   st.textContent=`
    #tspdc-lg{background:radial-gradient(ellipse at 18% 18%,rgba(59,130,246,.34),transparent 42%),radial-gradient(ellipse at 82% 78%,rgba(14,165,233,.25),transparent 40%),rgba(7,18,39,.78)!important;backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px);animation:tspdcLoginFade .24s ease-out both}
    #tspdc-lg .tspdc-login-card{animation:tspdcLoginPop .42s cubic-bezier(.2,.8,.2,1) both;border:1px solid rgba(255,255,255,.72)}
+   #tspdc-lg .tspdc-login-card{position:relative;isolation:isolate;overflow:hidden;background:rgba(255,255,255,.78)!important;-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+   #tspdc-lg .tspdc-login-card:before{content:"PRKH";position:absolute;inset:0;display:grid;place-items:center;z-index:0;pointer-events:none;font:900 clamp(64px,16vw,112px)/1 system-ui,sans-serif;letter-spacing:.08em;color:rgba(23,75,145,.10);text-shadow:0 2px 18px rgba(37,99,235,.08)}
+   #tspdc-lg .tspdc-login-card>*{position:relative;z-index:1}
    #tspdc-lg h3{font-size:21px;letter-spacing:-.45px;color:#102b50}
    #tspdc-lg input{transition:border-color .18s ease,box-shadow .18s ease,background .18s ease}
    #tspdc-lg input:focus{outline:none;border-color:#2563eb!important;box-shadow:0 0 0 4px rgba(37,99,235,.13);background:#fbfdff}
@@ -2342,133 +2345,5 @@ function trainingDesk(){
 })();
 </script>
 
-<style id="prkh-lumencinch-footer-style">
-#prkh-lumencinch-footer{grid-column:1/-1;grid-row:auto;align-self:stretch;position:relative;width:100%;min-width:0;height:clamp(300px,38vw,460px);min-height:300px;overflow:hidden;background:transparent;isolation:isolate;border-top:1px solid var(--bd)}
-#prkh-lumencinch-footer canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
-#prkh-lumencinch-footer .prkh-footer-caption{display:none}
-#prkh-lumencinch-footer .prkh-footer-sub{position:absolute;bottom:22px;left:0;right:0;text-align:center;color:var(--mu);font:600 10px/1.4 system-ui,sans-serif;letter-spacing:.32em;text-transform:uppercase;pointer-events:none}
-@media(max-width:700px){#prkh-lumencinch-footer{grid-column:1/-1;height:300px;min-height:300px}}
-@media(prefers-reduced-motion:reduce){#prkh-lumencinch-footer canvas{animation:none}}
-</style>
-<section id="prkh-lumencinch-footer" aria-label="PRKH continuous blue light-flow animation">
- <canvas id="prkh-lumencinch-canvas" aria-hidden="true"></canvas>
- <div class="prkh-footer-sub">PRKH MEMBERS</div>
-</section>
-<script id="prkh-lumencinch-footer-script">
-(()=>{
- const root=document.getElementById("prkh-lumencinch-footer"),canvas=document.getElementById("prkh-lumencinch-canvas");
- if(!root||!canvas||root.dataset.ready)return;root.dataset.ready="1";
- const ctx=canvas.getContext("2d",{alpha:true});if(!ctx)return;
- const reduced=!!(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches);
- const TAU=Math.PI*2;
- let w=1,h=1,dpr=1,raf=0,visible=false,last=0,elapsed=0,scrolling=false,scrollTimer=0;
- const flowCanvas=document.createElement("canvas"),maskCanvas=document.createElement("canvas");
- const flowCtx=flowCanvas.getContext("2d"),maskCtx=maskCanvas.getContext("2d");
- const strands=Array.from({length:9},(_,i)=>({i,seed:i*1.731,rate:.035+i*.0028,amp:.075+i*.008}));
- const particles=Array.from({length:145},(_,i)=>({u:(i/190+(Math.sin(i*91.7)*.5+.5))%1,band:i%strands.length,seed:i*12.9898,size:.55+(i%5)*.25,speed:.045+(i%11)*.004}));
- function resize(){
-  const r=root.getBoundingClientRect();w=Math.max(1,r.width);h=Math.max(1,r.height);
-  dpr=Math.min(window.devicePixelRatio||1,1.25);
-  canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);
-  flowCanvas.width=maskCanvas.width=canvas.width;flowCanvas.height=maskCanvas.height=canvas.height;
-  ctx.setTransform(dpr,0,0,dpr,0,0);flowCtx.setTransform(dpr,0,0,dpr,0,0);maskCtx.setTransform(dpr,0,0,dpr,0,0);draw();
- }
- function curveX(v,phase,band){
-  const s=strands[band],center=w*.5,edge=(v-.5)*w*.92;
-  return center+edge+Math.sin(v*TAU*1.35+phase+s.seed)*w*s.amp*.23+
-    Math.sin(v*TAU*2.7-phase*.72+s.seed*1.8)*w*.012;
- }
- function draw(){
-  ctx.clearRect(0,0,w,h);
-  const phase=elapsed,centerX=w*.5,centerY=h*.5;
-  const glow=ctx.createRadialGradient(centerX,centerY,4,centerX,centerY,w*.58);
-  glow.addColorStop(0,"rgba(35,116,235,.12)");glow.addColorStop(.58,"rgba(25,91,190,.045)");glow.addColorStop(1,"rgba(25,91,190,0)");
-  ctx.fillStyle=glow;ctx.fillRect(0,0,w,h);
 
-  // Fine flowing filaments. Their phase is continuous, so the motion never snaps at a loop boundary.
-  for(let b=0;b<strands.length;b++){
-   const s=strands[b],p=phase*(.48+b*.012)+s.seed;
-   ctx.beginPath();
-   for(let j=0;j<=110;j++){
-    const v=j/110,y=h*(.12+v*.76),x=curveX(v,p,b);
-    if(j===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
-   }
-   ctx.strokeStyle=b%3===0?"rgba(58,151,255,.23)":"rgba(55,128,230,.105)";
-   ctx.lineWidth=b%3===0?1.35:.72;ctx.shadowColor="rgba(49,139,255,.55)";ctx.shadowBlur=b%3===0?10:4;ctx.stroke();
-  }
-  ctx.shadowBlur=0;
-
-  // Traveling light particles leave short, softly fading trails.
-  for(const q of particles){
-   const band=q.band,p=(q.u+phase*q.speed)%1,v=p;
-   const x=curveX(v,phase*(.48+band*.012)+strands[band].seed,band);
-   const y=h*(.12+v*.76),wave=Math.sin(phase*1.7+q.seed);
-   const alpha=.28+.48*(.5+.5*wave);
-   const len=5+(q.seed%13);
-   ctx.beginPath();ctx.moveTo(x-len,y-2);ctx.lineTo(x+q.size*2,y+1);
-   ctx.strokeStyle="rgba(74,169,255,"+(alpha*.48)+")";ctx.lineWidth=q.size*.9;ctx.stroke();
-   ctx.beginPath();ctx.arc(x,y,q.size,0,TAU);
-   ctx.fillStyle="rgba(145,207,255,"+alpha+")";ctx.shadowColor="rgba(51,145,255,.95)";ctx.shadowBlur=7;ctx.fill();
-  }
-  ctx.shadowBlur=0;
-
-  // A restrained luminous wordmark, leaving the page's existing background visible.
-  const label="PRKH",font=Math.min(150,w*.19,h*.46);
-  ctx.textAlign="center";ctx.textBaseline="middle";
-  ctx.font="800 "+font+"px system-ui,-apple-system,Segoe UI,sans-serif";
-  ctx.lineJoin="round";
-  ctx.shadowColor="rgba(35,126,255,.55)";ctx.shadowBlur=24;
-  ctx.strokeStyle="rgba(76,157,255,.25)";ctx.lineWidth=Math.max(1,font*.012);ctx.strokeText(label,centerX,centerY);
-  const text=ctx.createLinearGradient(0,centerY-font*.55,0,centerY+font*.55);
-  text.addColorStop(0,"#a8d7ff");text.addColorStop(.42,"#5baaff");text.addColorStop(1,"#2465bd");
-  ctx.fillStyle=text;ctx.shadowColor="rgba(35,126,255,.7)";ctx.shadowBlur=18;ctx.fillText(label,centerX,centerY);
-  // Animated blue energy ribbons are masked to the letter shapes, so the PRKH wordmark itself flows like the reference.
-  flowCtx.clearRect(0,0,w,h);maskCtx.clearRect(0,0,w,h);
-  flowCtx.save();flowCtx.lineCap="round";flowCtx.lineJoin="round";
-  for(let k=0;k<17;k++){
-   const yy=centerY-font*.43+(k/16)*font*.86;
-   const drift=((elapsed*(.34+(k%5)*.055)+k*.137)%1);
-   const x0=centerX-font*1.02+drift*font*2.04;
-   flowCtx.beginPath();
-   for(let j=0;j<=42;j++){
-    const u=j/42,xx=x0-font*.42+u*font*.84;
-    const yy2=yy+Math.sin(u*TAU*1.6+elapsed*1.9+k)*font*.035;
-    if(j===0)flowCtx.moveTo(xx,yy2);else flowCtx.lineTo(xx,yy2);
-   }
-   flowCtx.strokeStyle=k%3===0?"rgba(177,224,255,.92)":"rgba(69,164,255,.72)";
-   flowCtx.lineWidth=k%4===0?2.2:1.05;flowCtx.shadowColor="rgba(55,153,255,.95)";flowCtx.shadowBlur=8;flowCtx.stroke();
-  }
-  for(let k=0;k<34;k++){
-   const x=centerX-font*.92+((k/34+elapsed*(.16+(k%4)*.025))%1)*font*1.84;
-   const y=centerY+Math.sin(k*8.31+elapsed*2.1)*font*.37;
-   flowCtx.beginPath();flowCtx.arc(x,y,1+(k%3)*.45,0,TAU);
-   flowCtx.fillStyle="rgba(194,231,255,.95)";flowCtx.shadowColor="#3198ff";flowCtx.shadowBlur=9;flowCtx.fill();
-  }
-  flowCtx.restore();
-  maskCtx.font="800 "+font+"px system-ui,-apple-system,Segoe UI,sans-serif";
-  maskCtx.textAlign="center";maskCtx.textBaseline="middle";maskCtx.fillStyle="#fff";maskCtx.fillText(label,centerX,centerY);
-  flowCtx.globalCompositeOperation="destination-in";flowCtx.drawImage(maskCanvas,0,0,w,h);flowCtx.globalCompositeOperation="source-over";
-  ctx.drawImage(flowCanvas,0,0,w,h);
-  ctx.shadowBlur=0;
- }
- function wake(){if(reduced||raf||!visible||document.visibilityState==="hidden")return;last=0;raf=requestAnimationFrame(frame)}
- function frame(now){
-  raf=0;if(!last)last=now;
-  if(now-last<1000/45){raf=requestAnimationFrame(frame);return}
-  const dt=Math.min(.032,Math.max(0,(now-last)/1000));last=now;
-  elapsed+=dt;if(!scrolling)draw();
-  if(visible&&!scrolling&&document.visibilityState!=="hidden")raf=requestAnimationFrame(frame);
- }
- const stop=()=>{if(raf){cancelAnimationFrame(raf);raf=0}last=0};
- const onScroll=()=>{if(reduced||!visible)return;scrolling=true;stop();clearTimeout(scrollTimer);scrollTimer=setTimeout(()=>{scrolling=false;wake()},110)};
- window.addEventListener("scroll",onScroll,{passive:true});
- document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")wake();else stop()});
- if("IntersectionObserver" in window){
-  const observer=new IntersectionObserver(entries=>{visible=!!(entries[0]&&entries[0].isIntersecting);if(visible){draw();wake()}else stop()},{threshold:.01,rootMargin:"100px 0px"});
-  observer.observe(root);
- }else visible=true;
- if(typeof ResizeObserver==="function")new ResizeObserver(resize).observe(root);else window.addEventListener("resize",resize,{passive:true});
- resize();if(reduced)draw();else wake();
-})();
-</script>
 </body></html>
