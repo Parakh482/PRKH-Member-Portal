@@ -332,6 +332,9 @@ html.gate #tspdc-pill{visibility:hidden;animation:gSafeVis 0s 4s forwards}
 .site-noise-avatar .site-noise-image{aspect-ratio:1;border-radius:50%}
 .site-noise-avatar .site-noise-canvas{border-radius:50%}
 @media(max-width:520px){.site-noise-avatar{width:68px;height:68px}}
+
+/* responsive fix: wide tables/tabs must not stretch the laptop layout */
+@media(min-width:900px){body{grid-template-columns:232px minmax(0,1fr)}main{min-width:0}main .card{min-width:0}}
 @media(prefers-reduced-motion:reduce){.site-noise-image,.site-noise-canvas{transition:none!important}}
 
 </style></head><body>
@@ -1261,7 +1264,7 @@ function faculty(){return `<h2>Faculty and staff</h2><div class="site-faculty-gr
 function contact(){const c=SITE.contact||{},tel=String(c.phone||"").replace(/[^\d+]/g,"");
  return `<h2>Contact</h2><div class="card"><label>Address</label>${ph(c.address,"To be added by the college.")}<label>Phone</label>${tel?`<a href="tel:${esc(tel)}">${esc(c.phone)}</a>`:ph("","To be added.")}<label>Email</label>${c.email?`<a href="mailto:${esc(c.email)}">${esc(c.email)}</a>`:ph("","To be added.")}<label>Office hours</label>${ph(c.hours,"To be added.")}</div>`}
 function footer(){return `<div class="foot"><b>Student Portal</b></div>`}
-var RND_H="",RND_SOFT=0;function render(){var soft=RND_SOFT;RND_SOFT=0;nav();const h=({home,tt,sports,me,admin,att,libd,jrf,spt,trnd:trainingDesk,myr,post,sa,updates,about,courses,admissions,faculty,contact,calendar})[tab]()+footer();if(soft&&h===RND_H)return;RND_H=h;siteNoiseReset();$("#app").innerHTML=h;siteInitNoiseReveal()}
+var RND_H="",RND_SOFT=0;function render(){var soft=RND_SOFT;RND_SOFT=0;nav();const h=({home,tt,sports,me,admin,att,libd,jrf:window.jrf,spt,trnd:window.trainingDesk,myr,post,sa,updates,about,courses,admissions,faculty,contact,calendar})[tab]()+footer();if(soft&&h===RND_H)return;RND_H=h;siteNoiseReset();$("#app").innerHTML=h;siteInitNoiseReveal()}
 function home(){const L=inside()?UPD.slice(0,3):[];
  return `<div class="hero"> <h2>Welcome to PRKH Members</h2><p>Courses, admissions, timetables, attendance and notices in one place.</p><div style="margin-top:12px"><button class="btn" onclick="go('courses')">Explore courses</button> <button class="btn g" onclick="go('me')">Student login</button></div></div>${badges()}${seatHtml()}${collegeGallery()}
  <div class="home-links">${[["🎓","Courses","Programmes offered","courses"],["📝","Admissions","How to apply","admissions"],["📅","My timetable","After student login","tt"],["✅","My attendance","Student login","me"],["👩‍🏫","Faculty","Principal and teachers","faculty"],["📞","Contact","Reach the college","contact"]].map(t=>`<div class="card tile home-link" tabindex="0" role="button" onclick="go('${t[3]}')" onkeydown="if(event.key=='Enter')go('${t[3]}')"><div class="ico">${t[0]}</div><div class="home-link-copy"><b class="home-link-title">${t[1]}</b><div class="mu home-link-desc">${t[2]}</div></div></div>`).join("")}</div>
