@@ -2361,21 +2361,24 @@ function trainingDesk(){
    const off=document.createElement("canvas"),ox=off.getContext("2d"),font=Math.min(w*.235,h*.49,190);
    off.width=Math.round(w);off.height=Math.round(h);ox.fillStyle="#fff";ox.textAlign="center";ox.textBaseline="middle";ox.font="900 "+font+"px system-ui,-apple-system,Segoe UI,sans-serif";ox.fillText("PRKH",w/2,h/2+font*.025,w*.86);
    const data=ox.getImageData(0,0,Math.round(w),Math.round(h)).data,step=Math.max(3,Math.round(Math.min(w,h)/95)),next=[];
-   for(let y=0;y<h;y+=step)for(let x=0;x<w;x+=step)if(data[(Math.floor(y)*Math.round(w)+Math.floor(x))*4+3]>110)next.push({x:x+(Math.random()-.5)*1.8,y:y+(Math.random()-.5)*1.8,tx:x,ty:y,vx:0,vy:0,r:Math.random()*1.15+.65,a:Math.random()*.38+.58,hue:Math.random()<.16?275:220});
+   for(let y=0;y<h;y+=step)for(let x=0;x<w;x+=step)if(data[(Math.floor(y)*Math.round(w)+Math.floor(x))*4+3]>110)next.push({x:x+(Math.random()-.5)*1.8,y:y+(Math.random()-.5)*1.8,tx:x,ty:y,vx:0,vy:0,spring:.018+Math.random()*.034,drag:.79+Math.random()*.13,wait:0,r:Math.random()*1.15+.65,a:Math.random()*.38+.58,hue:Math.random()<.16?275:220});
    particles=next;
   }
   function draw(){
-   ctx.clearRect(0,0,w,h);const radius=Math.min(125,Math.max(75,w*.22));
+   ctx.clearRect(0,0,w,h);const radius=Math.min(155,Math.max(95,w*.27));
    for(const p of particles){
     const dx=p.x-pointer.x,dy=p.y-pointer.y,dist=Math.hypot(dx,dy);
-    if(pointer.active&&dist<radius){const force=(1-dist/radius)*2.5/(dist||1);p.vx+=dx*force;p.vy+=dy*force}
-    p.vx+=(p.tx-p.x)*.026;p.vy+=(p.ty-p.y)*.026;p.vx*=.84;p.vy*=.84;p.x+=p.vx;p.y+=p.vy;
+    if(pointer.active&&dist<radius){const force=(1-dist/radius)*5.8/(dist||1);p.vx+=dx*force;p.vy+=dy*force;p.wait=0}
+    if(!pointer.active&&p.wait>0)p.wait--;
+    else{p.vx+=(p.tx-p.x)*p.spring;p.vy+=(p.ty-p.y)*p.spring}
+    p.vx*=p.drag;p.vy*=p.drag;p.x+=p.vx;p.y+=p.vy;
     const speed=Math.min(1,Math.hypot(p.vx,p.vy)/5);ctx.beginPath();ctx.fillStyle="hsla("+p.hue+",100%,"+(72+speed*16)+"%,"+p.a+")";ctx.shadowColor=p.hue===275?"rgba(204,130,255,.9)":"rgba(111,164,255,.9)";ctx.shadowBlur=4+speed*10;ctx.arc(p.x,p.y,p.r+speed*.6,0,Math.PI*2);ctx.fill();
    }
    ctx.shadowBlur=0;if(!reduced||pointer.active)raf=requestAnimationFrame(draw);
   }
-  const start=()=>{if(!raf)raf=requestAnimationFrame(draw)},move=e=>{const r=canvas.getBoundingClientRect();pointer.x=e.clientX-r.left;pointer.y=e.clientY-r.top;pointer.active=true;start()};
-  canvas.addEventListener("pointermove",move,{passive:true});canvas.addEventListener("pointerdown",move,{passive:true});canvas.addEventListener("pointerleave",()=>{pointer.active=false;start()});canvas.addEventListener("pointerup",()=>{pointer.active=false;start()});
+  const start=()=>{if(!raf)raf=requestAnimationFrame(draw)},move=e=>{const r=canvas.getBoundingClientRect();pointer.x=e.clientX-r.left;pointer.y=e.clientY-r.top;pointer.active=true;for(const p of particles)p.wait=0;start()};
+  canvas.addEventListener("pointermove",move,{passive:true});canvas.addEventListener("pointerdown",move,{passive:true});const release=()=>{pointer.active=false;for(const p of particles)p.wait=Math.random()*34;start()};
+  canvas.addEventListener("pointerleave",release);canvas.addEventListener("pointerup",release);
   if("ResizeObserver"in window)new ResizeObserver(()=>{build();start()}).observe(host);else window.addEventListener("resize",()=>{build();start()});
   build();start();
  });
