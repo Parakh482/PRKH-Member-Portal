@@ -518,7 +518,7 @@ function modal(){
    #tspdc-lg button:active:not(:disabled){transform:scale(.98)}
    #tspdc-lg button:disabled{opacity:.72;cursor:wait}
    @keyframes tspdcLoginFade{from{opacity:0}to{opacity:1}}
-   @keyframes tspdcLoginPop{0%{opacity:0;transform:translateY(18px) scale(.965)}100%{opacity:1;transform:translateY(0) scale(1)}}
+   @keyframes tspdcLoginPop{0%{opacity:0;filter:blur(5px)}100%{opacity:1;filter:blur(0)}}
    @media(prefers-reduced-motion:reduce){#tspdc-lg,#tspdc-lg .tspdc-login-card{animation:none!important;transition:none!important}#tspdc-lg input,#tspdc-lg button{transition:none!important}}
    @media(max-width:420px){#tspdc-lg .tspdc-login-card{padding:20px!important;border-radius:16px!important}}
   `;
