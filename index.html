@@ -87,20 +87,20 @@ th{font-size:11.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--mu
 .social-link img{width:20px;height:20px;object-fit:contain}
 .social-link.disabled{opacity:.7;cursor:default}
 .social-link.disabled:hover{transform:none}
-/* Social links: match navigation motion with a light sweep, glow and spring lift. */
-.social-link{position:relative;isolation:isolate;overflow:hidden;will-change:transform;transition:transform .32s cubic-bezier(.2,.8,.2,1),box-shadow .28s,border-color .22s,background .22s,filter .22s}
-.social-link::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(110deg,transparent 20%,rgba(255,255,255,.38) 48%,transparent 76%);transform:translateX(-125%) skewX(-16deg);transition:transform .65s cubic-bezier(.2,.7,.2,1)}
-.social-link img{transition:transform .32s cubic-bezier(.2,.8,.2,1),filter .25s}
+/* Social links use the same lift + shine sweep as the Student Login button. */
+.social-link{position:relative;overflow:hidden;transition:transform .45s cubic-bezier(.34,1.56,.64,1),box-shadow .3s,background .2s,border-color .2s,filter .2s}
+.social-link:not(.disabled)::after{content:"";position:absolute;top:0;bottom:0;left:0;width:60%;pointer-events:none;background:linear-gradient(105deg,transparent 0,rgba(255,255,255,.5) 50%,transparent 100%);transform:translateX(-130%) skewX(-18deg);transition:transform .75s cubic-bezier(.2,.7,.2,1)}
+.social-link img{transition:transform .3s ease}
 @media(hover:hover) and (prefers-reduced-motion:no-preference){
- .social-link:not(.disabled):hover{transform:translateY(-4px) scale(1.045);border-color:var(--pr2);background:var(--pr-t);box-shadow:0 9px 22px -8px color-mix(in srgb,var(--pr) 65%,transparent);filter:saturate(1.12)}
- .social-link:not(.disabled):hover::before{transform:translateX(135%) skewX(-16deg)}
- .social-link:not(.disabled):hover img{transform:scale(1.16) rotate(-5deg)}
+ .social-link:not(.disabled):hover{transform:translateY(-3px) scale(1.03);filter:brightness(1.05);border-color:var(--pr2);background:var(--pr-t);box-shadow:0 10px 24px -6px color-mix(in srgb,var(--pr) 60%,transparent)}
+ .social-link:not(.disabled):hover::after{transform:translateX(330%) skewX(-18deg)}
+ .social-link:not(.disabled):hover img{transform:scale(1.08)}
 }
-.social-link:not(.disabled):active{transform:translateY(-1px) scale(.97);box-shadow:0 3px 9px -5px color-mix(in srgb,var(--pr) 55%,transparent)}
+.social-link:not(.disabled):active{transform:scale(.97);transition-duration:.1s}
 .social-link:focus-visible{outline:2px solid var(--pr2);outline-offset:3px}
 .social-link.disabled{will-change:auto;box-shadow:none}
-.social-link.disabled::before{display:none}
-@media(prefers-reduced-motion:reduce){.social-link,.social-link img,.social-link::before{transition:none!important;animation:none!important;transform:none!important}}
+.social-link.disabled::after{display:none}
+@media(prefers-reduced-motion:reduce){.social-link,.social-link img,.social-link::after{transition:none!important;animation:none!important;transform:none!important}}}
 .home-extra-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin:18px 0}
 .home-extra-card{padding:17px;border-radius:16px;border:1px solid var(--bd);background:var(--sf);box-shadow:var(--sh);cursor:pointer;transition:transform .18s,border-color .18s}
 .home-extra-card:hover{transform:translateY(-3px);border-color:var(--pr)}
