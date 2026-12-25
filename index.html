@@ -2376,10 +2376,10 @@ function trainingDesk(){
    particles=next;
   }
   function draw(){
-   ctx.clearRect(0,0,w,h);const radius=Math.min(155,Math.max(95,w*.27));
+   ctx.clearRect(0,0,w,h);const radius=Math.min(220,Math.max(135,w*.38));
    for(const p of particles){
     const dx=p.x-pointer.x,dy=p.y-pointer.y,dist=Math.hypot(dx,dy);
-    if(pointer.active&&dist<radius){const force=(1-dist/radius)*5.8/(dist||1);p.vx+=dx*force;p.vy+=dy*force;p.wait=0}
+    if(pointer.active&&dist<radius){const force=(1-dist/radius)*9.2/(dist||1);p.vx+=dx*force;p.vy+=dy*force;p.wait=0}
     if(!pointer.active&&p.wait>0)p.wait--;
     else{p.vx+=(p.tx-p.x)*p.spring;p.vy+=(p.ty-p.y)*p.spring}
     p.vx*=p.drag;p.vy*=p.drag;p.x+=p.vx;p.y+=p.vy;
