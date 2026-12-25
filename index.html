@@ -2590,23 +2590,7 @@ function trainingDesk(){
  new MutationObserver(scan).observe(document.body,{childList:true,subtree:true});
 })();
 </script>
-<style>main .card,.home-links .home-link.card,.hero,nav,header{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}body::before{display:none!important}body::after{display:none!important}#prkh-waves{position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:-1;pointer-events:none}</style>
-<script id="prkh-waves-bg">
-(()=>{const c=document.createElement("canvas");c.id="prkh-waves";c.setAttribute("aria-hidden","true");document.body.appendChild(c);const g=c.getContext("2d");
-const still=matchMedia("(prefers-reduced-motion:reduce)");let W,H,stars,raf=0,lastDraw=0,visible=true;
-const size=()=>{const d=Math.min(devicePixelRatio||1,1.5);W=c.clientWidth;H=c.clientHeight;c.width=Math.round(W*d);c.height=Math.round(H*d);g.setTransform(d,0,0,d,0,0);stars=Array.from({length:W<600?90:220},()=>[Math.random()*W,Math.random()*H*.6,Math.random(),Math.random()*6.3]);draw(performance.now())};
-function draw(ms){const t=ms/1600,n=W<600?30:48,step=W<600?8:12;g.clearRect(0,0,W,H);g.fillStyle="#fff";
-for(const [x,y,z,p] of stars){g.globalAlpha=.3+.6*(.5+.5*Math.sin(t*2+p));const r=z>.8?1.8:1;g.fillRect(x,y,r,r)}
-g.globalCompositeOperation="lighter";g.globalAlpha=.55;g.lineWidth=1.1;
-const gr=g.createLinearGradient(0,0,W,0);gr.addColorStop(0,"#28aaff");gr.addColorStop(.5,"#7864ff");gr.addColorStop(1,"#d250eb");g.strokeStyle=gr;
-for(let i=0;i<n;i++){const k=i/(n-1);g.beginPath();for(let x=0;x<=W+step;x+=step){const u=x/W,y=H*(.68+.12*Math.sin(u*5.2+t+k*2.4)+.07*Math.sin(u*9-t+k*5)+(k-.5)*.22*Math.sin(u*3.1+t));x?g.lineTo(x,y):g.moveTo(x,y)}g.stroke()}
-g.globalAlpha=1;g.globalCompositeOperation="source-over"}
-const loop=ms=>{raf=0;if(!visible||document.hidden||still.matches)return;if(ms-lastDraw>=33){draw(ms);lastDraw=ms}raf=requestAnimationFrame(loop)};
-const run=()=>{if(raf)cancelAnimationFrame(raf);raf=0;if(visible&&!document.hidden&&!still.matches)raf=requestAnimationFrame(loop)};
-addEventListener("resize",size,{passive:true});document.addEventListener("visibilitychange",run);still.addEventListener("change",run);
-if("IntersectionObserver"in window)new IntersectionObserver(e=>{visible=e[0].isIntersecting;run()}).observe(c);
-size();run()})();
-</script>
+<style>main .card,.home-links .home-link.card,.hero,nav,header{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}body::before{display:none!important}body::after{display:none!important}</style>
 <script id="prkh-solar-system">
 (function(){
  if(window.matchMedia&&window.matchMedia("(max-width:520px)").matches===false){}
