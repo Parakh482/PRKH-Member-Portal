@@ -2609,10 +2609,10 @@ function trainingDesk(){
   // are blended with SCREEN so only the photographed galaxy and stars show.
   const sources=[
    {name:"Andromeda",url:"https://assets.science.nasa.gov/dynamicimage/assets/science/missions/hubble/releases/1999/10/STScI-01EVVPC608PEV9AFD61VTF4HXP.jpg?fit=clip&h=640&w=800",x:.16,y:.23,size:.34,tilt:-.18,spin:.00016,alpha:.34,phase:.4},
-   {name:"Whirlpool",url:"https://assets.science.nasa.gov/dynamicimage/assets/science/missions/hubble/releases/2011/01/STScI-01EVT4ZDTA6V9ASDFRHWCSK775.tif?fit=clip&h=2000&w=2000",x:.79,y:.19,size:.30,tilt:.22,spin:-.00013,alpha:.32,phase:2.1},
-   {name:"Pinwheel",url:"https://assets.science.nasa.gov/dynamicimage/assets/science/missions/hubble/releases/2009/02/STScI-01EVT5S0014XSYMBAATA2CC769.tif?fit=clip&h=1280&w=1280",x:.73,y:.77,size:.31,tilt:-.32,spin:.00011,alpha:.31,phase:3.4},
-   {name:"Sombrero",url:"https://assets.science.nasa.gov/dynamicimage/assets/science/missions/hubble/galaxies/spiral/STScI-01EVT1FE98G6AWBYKRCJWYVBDE.png?fit=clip&h=960&w=2000",x:.22,y:.78,size:.32,tilt:.08,spin:-.00010,alpha:.34,phase:4.7},
-   {name:"NGC 1300",url:"https://assets.science.nasa.gov/dynamicimage/assets/science/missions/hubble/releases/2005/01/STScI-01EVT8DP1YM9FYPF0Y33VY7ANB.tif?fit=clip&h=2000&w=2000",x:.49,y:.48,size:.24,tilt:-.24,spin:.00009,alpha:.24,phase:5.8}
+   {name:"Whirlpool",url:"https://science.nasa.gov/wp-content/uploads/2023/04/420970main_M51HST-GendlerMr_full-jpg.webp",x:.79,y:.19,size:.30,tilt:.22,spin:-.00013,alpha:.32,phase:2.1},
+   {name:"Southern Pinwheel (M83)",url:"https://science.nasa.gov/wp-content/uploads/2023/07/50330680253-458032d203-o.jpg",x:.73,y:.77,size:.31,tilt:-.32,spin:.00011,alpha:.31,phase:3.4},
+   {name:"Sombrero",url:"https://science.nasa.gov/wp-content/uploads/2023/04/sombrero-galaxy-hubble-jpg.webp",x:.22,y:.78,size:.32,tilt:.08,spin:-.00010,alpha:.34,phase:4.7},
+   {name:"NGC 1300",url:"https://science.nasa.gov/wp-content/uploads/2023/04/ngc_1300-jpg.webp",x:.49,y:.48,size:.24,tilt:-.24,spin:.00009,alpha:.24,phase:5.8}
   ];
   galaxies=sources.map(g=>{
    const img=new Image();img.decoding="async";img.loading="eager";img.src=g.url;
