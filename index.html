@@ -384,11 +384,14 @@ body::after{
   radial-gradient(circle at 72% 48%,transparent 12.8%,rgba(213,225,255,.82) 13.3%,rgba(255,245,222,.98) 13.8%,rgba(255,174,103,.92) 14.4%,rgba(255,105,43,.62) 16%,transparent 18%),
   radial-gradient(ellipse 34% 10% at 72% 48%,transparent 38%,rgba(255,112,48,.20) 43%,rgba(255,192,122,.86) 47%,rgba(255,245,222,.98) 49%,rgba(255,143,66,.90) 51%,rgba(150,48,21,.48) 56%,transparent 70%),
   radial-gradient(ellipse 32% 18% at 72% 48%,transparent 53%,rgba(255,138,65,.17) 62%,transparent 78%),
-  radial-gradient(circle at 72% 48%,transparent 20%,rgba(255,132,60,.12) 25%,transparent 42%);
+  radial-gradient(circle at 72% 48%,transparent 20%,rgba(255,132,60,.12) 25%,transparent 42%),
+  conic-gradient(from var(--disk-angle,0deg) at 72% 48%,transparent 0deg,rgba(255,202,145,.05) 18deg,rgba(255,132,67,.82) 34deg,rgba(255,224,185,.95) 39deg,rgba(255,115,49,.10) 52deg,transparent 78deg 180deg,rgba(255,156,91,.08) 218deg,rgba(255,185,125,.62) 236deg,transparent 258deg 360deg);
  filter:drop-shadow(0 0 13px rgba(255,165,99,.45)) drop-shadow(0 0 42px rgba(255,91,35,.19));
  opacity:.92;
- animation:prkhBlackHolePulse 16s ease-in-out infinite alternate;
+ animation:prkhBlackHolePulse 16s ease-in-out infinite alternate,prkhDiskOrbit 24s linear infinite;
 }
+@property --disk-angle{syntax:"<angle>";inherits:false;initial-value:0deg}
+@keyframes prkhDiskOrbit{to{--disk-angle:360deg}}
 @keyframes prkhBlackHolePulse{
  from{transform:scale(1);filter:drop-shadow(0 0 10px rgba(255,165,99,.38)) drop-shadow(0 0 34px rgba(255,91,35,.16))}
  to{transform:scale(1.012);filter:drop-shadow(0 0 17px rgba(255,190,128,.58)) drop-shadow(0 0 48px rgba(255,91,35,.25))}
@@ -399,7 +402,8 @@ body::after{
    radial-gradient(circle at 72% 42%,#000 0 11%,#010207 11.8%,rgba(2,4,9,.98) 12.5%,transparent 13.2%),
    radial-gradient(circle at 72% 42%,transparent 11.2%,rgba(213,225,255,.82) 11.8%,rgba(255,245,222,.98) 12.3%,rgba(255,174,103,.92) 13%,rgba(255,105,43,.62) 14.5%,transparent 16.5%),
    radial-gradient(ellipse 48% 9% at 72% 42%,transparent 38%,rgba(255,112,48,.20) 43%,rgba(255,192,122,.86) 47%,rgba(255,245,222,.98) 49%,rgba(255,143,66,.90) 51%,rgba(150,48,21,.48) 56%,transparent 70%),
-   radial-gradient(ellipse 44% 16% at 72% 42%,transparent 53%,rgba(255,138,65,.17) 62%,transparent 78%);
+   radial-gradient(ellipse 44% 16% at 72% 42%,transparent 53%,rgba(255,138,65,.17) 62%,transparent 78%),
+   conic-gradient(from var(--disk-angle,0deg) at 72% 42%,transparent 0deg,rgba(255,202,145,.05) 18deg,rgba(255,132,67,.82) 34deg,rgba(255,224,185,.95) 39deg,rgba(255,115,49,.10) 52deg,transparent 78deg 180deg,rgba(255,156,91,.08) 218deg,rgba(255,185,125,.62) 236deg,transparent 258deg 360deg);
  }
 }
 @media(max-width:520px){
