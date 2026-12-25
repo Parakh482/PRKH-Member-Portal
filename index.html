@@ -181,6 +181,11 @@ html.gate #tspdc-pill{visibility:hidden;animation:gSafeVis 0s 4s forwards}
 @media(prefers-reduced-motion:reduce){.library-book-card{transition:none}}
 
 
+/* Responsive wrapping keeps dashboard options in clear, readable groups. */
+.sub{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 16px}
+.sub button{flex:0 0 auto!important}
+@media(max-width:520px){.sub{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.sub button{width:100%;white-space:normal}}
+
 /* Organized library catalogue admin layout */
 .library-catalogue-admin{display:block}
 .library-admin-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:16px 0}
@@ -875,7 +880,7 @@ async function attLoad(){const A=AT;if(!DBH){A.msg="Records are not reachable ri
 
 const hm=t=>{const[a,b]=t.split(":").map(Number);return a*60+b};
 /* admin */
-function admin(){if(!isAdmin)return gate();const LO=`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px"><span class="mu" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Signed in as ${esc(TSPDC.email())}</span><button class="btn g" style="margin:0;width:auto;flex:none" onclick="TSPDC.signOut()">Log out</button></div>`;const S=[["tt","Timetables"],["st","Students"],["sl","All students"],["jr","Journals"],["up","Updates"],["rp","Reports"],["au","Audit"],["si","Website"],["rs","Results"],["fe","Fees"],["ex","Hall tickets"],["rl","Roles"],["ap","Approvals"],["ins","Insights"],["fl","Fee ledger"],["lr","Library report"],["at","Attendance"],["trn","Training & Bridge"],["ops","Backups & errors"]];
+function admin(){if(!isAdmin)return gate();const LO=`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px"><span class="mu" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Signed in as ${esc(TSPDC.email())}</span><button class="btn g" style="margin:0;width:auto;flex:none" onclick="TSPDC.signOut()">Log out</button></div>`;const S=[["tt","Timetables"],["st","Students"],["sl","All students"],["at","Attendance"],["jr","Journals"],["lr","Library report"],["rs","Results"],["fe","Fees"],["fl","Fee ledger"],["ex","Hall tickets"],["up","Updates"],["rp","Reports"],["au","Audit"],["si","Website"],["rl","Roles"],["ap","Approvals"],["ins","Insights"],["trn","Training & Bridge"],["ops","Backups & errors"]];
  return `${LO}${AUDIT_WARN?`<div class="hint bad" role="alert">Audit logging has failed at least once in this session. Do not treat the audit trail as complete; check database rules and the audit collection.</div>`:""}<div class="sub" style="overflow-x:auto">${S.map(([k,l])=>`<button class="btn ${asub==k?"":"g"}" style="margin:0;padding:9px 12px;flex:none" onclick="asub='${k}';amsg='';if(asub=='sl'){STL=null;STAUTO=0}render()">${l}</button>`).join("")}</div>${({tt:adminTT,st:adminSt,sl:adminSl,jr:adminJr,up:adminUp,rp:adminRp,au:adminAu,si:adminSi,rs:adminRs,fe:adminFe,ex:adminEx,rl:adminRl,ap:adminAp,ins:adminIns,fl:adminFl,lr:adminLr,at:att,trn:trainingDesk,ops:adminOps})[asub]()}`}
 const amsgH=()=>`<div role="${amsgOk?"status":"alert"}" class="notification-enter ${amsgOk?"ok":"bad"}">${esc(amsg)}</div>`;
 async function stPut(r,n,c,b){if(!isAdmin)return;r=r.trim().toUpperCase();n=n.trim();c=c.trim();b=b.trim();if(!r||!n||!COURSES[c]||!/^\d{4}-\d{2}-\d{2}$/.test(b))throw new Error("Check the roll number, name, course and date of birth ("+r+").");await DBH.doc("students/"+r).set({roll:r,name:n,course:c,dob:b})}
@@ -1027,7 +1032,7 @@ function ovBase(){const l=sum(data.lec),pr=sum(data.prac),lp=pct(l.a,l.c),pp=pct
  <h3>Subjects</h3>${rows.map(r=>!r.x.c?`<div class="card"><b>${esc(r.sb)}</b><div class="mu">No lecture held yet for this subject.</div></div>`:`<div class="card"><b>${esc(r.sb)}</b> <span class="chip" style="color:${status(r.p)[1]}">${status(r.p)[0]}</span><div class="bar" style="margin:8px 0"><i style="width:${r.p}%;background:${status(r.p)[1]}"></i></div><div class="mu">${r.x.a} of ${r.x.c} attended. ${advice(r.x.a,r.x.c)}</div></div>`).join("")}
  <h3>Last ${last.length} lectures</h3><div class="card"><div class="dots">${last.map(x=>`<i title="${fd(x.d)} ${esc(x.sub)}" style="background:${x.att?"var(--ok)":"var(--rd)"}"></i>`).join("")||"No lectures yet."}</div><div class="mu" style="margin-top:8px">Green present, red absent. Oldest to newest.</div></div>
  <h3>Weekly trend</h3><div class="card">${bars(weekly(data.lec))}</div>`}
-function dash(){const tabs=[["ov","Overview"],["gr","Graphs"],["acal","Calendar"],["lec","Lectures"],["prac","Practicals"],["jr","Journals"],["lib","Library"],["sp","Sports"],["rs","Results"],["fe","Fees"],["ht","Hall ticket"],["pw","Password"],["trn","Training & Bridge"]];
+function dash(){const tabs=[["ov","Overview"],["gr","Graphs"],["acal","Calendar"],["lec","Lectures"],["prac","Practicals"],["jr","Journals"],["lib","Library"],["sp","Sports"],["fe","Fees"],["ht","Hall ticket"],["rs","Results"],["pw","Password"],["trn","Training & Bridge"]];
  return `${STUDENT_SESSION_WARNING?`<div class="hint bad" role="status">${esc(STUDENT_SESSION_WARNING)}</div>`:""}${STUDENT_DATA_WARNING?`<div class="hint bad" role="status">${esc(STUDENT_DATA_WARNING)}</div>`:""}<div class="card"><b>${esc(cur.name)}</b> <span class="tag">${esc(cur.roll)}</span> <span class="tag">${esc(cur.course)}</span><div class="mu"><a href="#" onclick="logout('user');return false">Log out</a></div></div>
  <div class="sub" style="overflow-x:auto">${tabs.map(([k,l])=>`<button class="btn ${sub==k?"":"g"}" style="margin:0;padding:9px 12px;flex:none" onclick="sub='${k}';render()">${l}</button>`).join("")}</div>${({ov,gr:grTab,acal:acalTab,lec,prac,jr,lib,sp,rs:resTab,fe:feeTab,ht:hallTab,pw:pwTab,trn:trainingStudent})[sub]()}`}
 
