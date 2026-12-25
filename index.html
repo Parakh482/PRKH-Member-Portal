@@ -79,6 +79,18 @@ th{font-size:11.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--mu
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 .logo{background:#fff;border-radius:12px;padding:4px 8px;height:56px;width:auto;display:block;box-shadow:0 2px 8px rgba(0,0,0,.2)}header b{letter-spacing:.02em!important;font-size:18px!important}
 .foot{margin:28px 0 8px;padding-top:16px;border-top:1px solid var(--bd);text-align:center;font-size:12.5px;color:var(--mu)}
+/* Clean social media links */
+.foot{display:flex;flex-direction:column;align-items:center;gap:12px}
+.social-links{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap}
+.social-link{display:flex;align-items:center;gap:8px;padding:9px 13px;border:1px solid var(--bd);border-radius:14px;background:var(--sf);color:var(--tx);text-decoration:none;font-size:13px;font-weight:650;transition:transform .18s,border-color .18s,background .18s}
+.social-link:hover{transform:translateY(-3px);border-color:var(--pr);background:var(--pr-t)}
+.social-link img{width:20px;height:20px;object-fit:contain}
+.social-link.disabled{opacity:.7;cursor:default}
+.social-link.disabled:hover{transform:none}
+.home-extra-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin:18px 0}
+.home-extra-card{padding:17px;border-radius:16px;border:1px solid var(--bd);background:var(--sf);box-shadow:var(--sh);cursor:pointer;transition:transform .18s,border-color .18s}
+.home-extra-card:hover{transform:translateY(-3px);border-color:var(--pr)}
+.home-extra-card .ico{margin-bottom:10px}
  /* Accessible shimmer skeletons + compact slide-in status notifications */
  .skel-card{display:grid;gap:12px;padding:16px;border:1px solid var(--bd);border-radius:16px;background:var(--sf);box-shadow:var(--sh);overflow:hidden}
  .skel-line,.skel-block,.skel-dot{position:relative;overflow:hidden;background:var(--bd);border-radius:9px}
@@ -350,8 +362,7 @@ html.gate #tspdc-pill{visibility:hidden;animation:gSafeVis 0s 4s forwards}
 .si-art:before,.si-art:after{content:"";position:absolute;inset:12%;border:1px solid rgba(129,160,255,.09);border-radius:50%;transform:rotate(-24deg) scaleY(.42);pointer-events:none}
 .si-art:after{inset:20%;transform:rotate(32deg) scaleY(.5);border-color:rgba(198,126,255,.1)}
 .si-art canvas{display:block;width:100%;height:100%;min-height:220px;touch-action:pan-y;position:relative;z-index:1}
-@media(max-width:599px){.si{gap:14px}.si-art{display:block;order:-1;width:min(100%,360px);height:180px;border-radius:20px;margin:0 auto}.si-art canvas{min-height:0}}
-@media(min-width:600px) and (max-width:999px){.si-art{display:block;order:-1;height:220px;border-radius:24px}}
+@media(max-width:599px){.si{gap:14px}.si-art{display:block;order:-1;width:min(100%,360px);height:180px;border-radius:20px;margin:0 auto}.si-art canvas{min-height:0}}\n@media(min-width:600px) and (max-width:999px){.si-art{display:block;order:-1;height:220px;border-radius:24px}}
 @media(min-width:1000px){.si{grid-template-columns:repeat(2,minmax(0,1fr));min-height:560px}.si-art{display:block;border-radius:24px}}
 /* Pointer-responsive glass movement for both login surfaces. */
 .si-form,#tspdc-lg .tspdc-login-card{position:relative;isolation:isolate;transform:perspective(900px) rotateX(var(--login-tilt-x,0deg)) rotateY(var(--login-tilt-y,0deg)) scale(var(--login-motion-scale,1));transform-style:preserve-3d;transition:transform 145ms cubic-bezier(.18,.78,.22,1);will-change:transform}
@@ -471,18 +482,6 @@ th,.library-stock-counts>div,.library-admin-stats>div{
 tr:hover td{background:rgba(91,132,218,.10)!important}
 .foot{border-color:rgba(190,210,245,.18)!important}
 
-
-/* same look on tablet, laptop and large screens */
-@media(min-width:600px) and (max-width:899px){
-  header{padding-inline:max(14px,calc(50% - 346px))}
-  nav{padding-inline:max(9px,calc(50% - 351px))}
-  main{max-width:720px}
-}
-@media(min-width:900px){
-  body{grid-template-columns:232px minmax(0,900px);justify-content:center;align-content:start}
-  main{margin:0}
-  header{border-radius:0 0 18px 18px}
-}
 </style></head><body>
 <header><div class="brand"><div><b>PRKH Member Portal</b><span>Attendance · Timetables · Library</span></div></div> </header>
 <nav id="nav" aria-label="Main"></nav><main id="app" aria-live="polite"></main><div id="printarea" aria-hidden="true"></div>
@@ -1140,6 +1139,7 @@ function defSite(){return{
  admissions:"",
  courses:[["B.Sc. Computer Science","",""],["B.Sc. Information Technology","",""],["B.Sc. Data Science","",""],["B.A.F. (Accounting and Finance)","",""],["B.Sc.","",""]],
  gallery:[],
+ achievements:"",placements:"",alumni:"",socials:{instagram:"",facebook:"",youtube:"",linkedin:"",whatsapp:"",x:""},
  faculty:[["Prof. (Dr.) Brijesh Kumar N. Singh","Principal"],["Dr. Krishnakant Mishra","Vice Principal · Digital System & Architecture"],["Mrs. Meghna Singh","Administrative Officer"],["Mr. Vivek Maurya","In-charge, CS Department"],["Ms. Chetna Bhati","Class in-charge F.Y.B.Sc. (CS) · Database Systems, Python"],["Ms. Pritti Correa","Linux Operating System"],["Ms. Amrita Bhateja","Communication Skills"],["Mr. Jay Shukla","Environmental Management & Sustainable Development"],["Dr. Saumya Rai","Indian Knowledge System · Co-curriculum"],["Mrs. Riddhi Patel","Stress Management · Co-curriculum"],["Ms. Jyoti Dubey","Constitution of India"]],
  facilities:[["Library","Book issue and a reading space. Students can see their library time and books in the portal."],["Computer labs","Practical labs used in batches (see Timetables)."],["Sports","See the Sports timetable."]],
  calendar:[],downloads:[],contact:{address:"",phone:"",email:"",hours:""}}}
@@ -1355,8 +1355,12 @@ function sitePhotoUrl(path){return path&&TSPDC.media?TSPDC.media.publicUrl(path)
 function collegeGallery(){
  const g=(Array.isArray(SITE.gallery)?SITE.gallery:[]).filter(x=>x&&x.path);
  if(!g.length)return "";
- return '<section><h3>College in pictures</h3><div class="site-gallery">'+g.map(x=>'<figure><div class="site-noise-reveal site-noise-gallery" data-noise-reveal><img class="site-noise-image" loading="lazy" crossorigin="anonymous" src="'+esc(sitePhotoUrl(x.path))+'" alt="'+esc(x.caption||"College photo")+'"></div>'+(x.caption?'<figcaption>'+esc(x.caption)+'</figcaption>':'')+'</figure>').join("")+'</div></section>'
+ return '<section id="gallery"><h3>Gallery</h3><div class="site-gallery">'+g.map(x=>'<figure><div class="site-noise-reveal site-noise-gallery" data-noise-reveal><img class="site-noise-image" loading="lazy" crossorigin="anonymous" src="'+esc(sitePhotoUrl(x.path))+'" alt="'+esc(x.caption||"College photo")+'"></div>'+(x.caption?'<figcaption>'+esc(x.caption)+'</figcaption>':'')+'</figure>').join("")+'</div></section>'
 }
+function publicInfoPage(title,value,empty){return `<h2>${title}</h2><div class="card" style="white-space:pre-line;min-height:100px">${ph(value,empty)}</div><button class="btn g" onclick="go('home')">Back to Home</button>`}
+function achievements(){return publicInfoPage("Achievements",SITE.achievements,"College achievements and student accomplishments will be published here.")}
+function placements(){return publicInfoPage("Placements",SITE.placements,"Placement updates, recruiters and career opportunities will be published here.")}
+function alumni(){return publicInfoPage("Alumni",SITE.alumni,"Alumni stories, experiences and network information will be published here.")}
 window.siteMoveFaculty=function(from,to){
  if(!isAdmin||!Array.isArray(SD.faculty)||from<0||to<0||from>=SD.faculty.length||to>=SD.faculty.length||Math.abs(from-to)!==1)return;
  const item=SD.faculty.splice(from,1)[0];SD.faculty.splice(to,0,item);render();
@@ -1416,11 +1420,11 @@ function courses(){return `<h2>Courses</h2><div class="mu">Programmes offered by
 function faculty(){return `<h2>Faculty and staff</h2><div class="site-faculty-grid">${SITE.faculty.map(f=>`<div class="card site-faculty-card">${f[2]?`<div class="site-noise-reveal site-noise-avatar" data-noise-reveal><img class="site-noise-image site-faculty-avatar" loading="lazy" crossorigin="anonymous" src="${esc(sitePhotoUrl(f[2]))}" alt="${esc(f[0]||"Faculty photo")}"></div>`:`<div class="site-faculty-avatar" aria-hidden="true">👤</div>`}<div class="site-faculty-copy"><b>${esc(f[0])}</b><div class="mu">${esc(f[1]||"")}</div></div></div>`).join("")}</div>`}
 function contact(){const c=SITE.contact||{},tel=String(c.phone||"").replace(/[^\d+]/g,"");
  return `<h2>Contact</h2><div class="card"><label>Address</label>${ph(c.address,"To be added by the college.")}<label>Phone</label>${tel?`<a href="tel:${esc(tel)}">${esc(c.phone)}</a>`:ph("","To be added.")}<label>Email</label>${c.email?`<a href="mailto:${esc(c.email)}">${esc(c.email)}</a>`:ph("","To be added.")}<label>Office hours</label>${ph(c.hours,"To be added.")}</div>`}
-function footer(){return `<div class="foot"><b>PRKH Member Portal</b></div>`}
-var RND_H="",RND_SOFT=0;function render(){var soft=RND_SOFT;RND_SOFT=0;nav();const h=({home,tt,sports,me,admin,att,libd,jrf:window.jrf,spt,trnd:window.trainingDesk,myr,post,sa,updates,about,courses,admissions,faculty,contact,calendar})[tab]()+footer();if(soft&&h===RND_H)return;RND_H=h;siteNoiseReset();$("#app").innerHTML=h;siteInitNoiseReveal()}
+function footer(){const links=[['instagram','Instagram','#E4405F'],['facebook','Facebook','#1877F2'],['youtube','YouTube','#FF0000'],['linkedin','LinkedIn','#0A66C2'],['whatsapp','WhatsApp','#25D366'],['x','X','#111111']];const urls=(SITE&&SITE.socials)||{};return `<div class="foot"><b>PRKH Member Portal</b><div class="mu">Connect with us</div><div class="social-links" aria-label="Social media">${links.map(([k,n,c])=>{const url=String(urls[k]||'').trim();const icon=`https://cdn.simpleicons.org/${k==='x'?'x':k}/${c.replace('#','')}`;return url&&/^https:\/\//i.test(url)?`<a class="social-link" href="${esc(url)}" target="_blank" rel="noopener noreferrer"><img loading="lazy" src="${icon}" alt=""><span>${n}</span></a>`:`<span class="social-link disabled" aria-label="${n} profile not configured"><img loading="lazy" src="${icon}" alt=""><span>${n}</span></span>`}).join('')}</div><div class="mu">Gallery · Achievements · Placements · Alumni</div></div>`}
+var RND_H="",RND_SOFT=0;function render(){var soft=RND_SOFT;RND_SOFT=0;nav();const h=({home,tt,sports,me,admin,att,libd,jrf:window.jrf,spt,trnd:window.trainingDesk,myr,post,sa,updates,about,courses,admissions,faculty,contact,calendar,achievements,placements,alumni})[tab]()+footer();if(soft&&h===RND_H)return;RND_H=h;siteNoiseReset();$("#app").innerHTML=h;siteInitNoiseReveal()}
 function home(){const L=inside()?UPD.slice(0,3):[];
  return `<div class="hero"> <h2>Welcome to PRKH Members</h2><p>Courses, admissions, timetables, attendance and notices in one place.</p><div style="margin-top:16px;display:flex;gap:14px;flex-wrap:wrap;align-items:center"><button class="btn" onclick="go('courses')">Explore courses</button><button class="btn g" onclick="go('me')">Student login</button></div></div>${badges()}${seatHtml()}${collegeGallery()}
- <div class="home-links">${[["🎓","Courses","Programmes offered","courses"],["📝","Admissions","How to apply","admissions"],["📅","My timetable","After student login","tt"],["✅","My attendance","Student login","me"],["👩‍🏫","Faculty","Principal and teachers","faculty"],["📞","Contact","Reach the college","contact"]].map(t=>`<div class="card tile home-link" tabindex="0" role="button" onclick="go('${t[3]}')" onkeydown="if(event.key=='Enter')go('${t[3]}')"><div class="ico">${t[0]}</div><div class="home-link-copy"><b class="home-link-title">${t[1]}</b><div class="mu home-link-desc">${t[2]}</div></div></div>`).join("")}</div>
+ <div class="home-links">${[["🎓","Courses","Programmes offered","courses"],["📝","Admissions","How to apply","admissions"],["📅","My timetable","After student login","tt"],["✅","My attendance","Student login","me"],["👩‍🏫","Faculty","Principal and teachers","faculty"],["📞","Contact","Reach the college","contact"],["🏆","Achievements","College and student milestones","achievements"],["💼","Placements","Career and placement updates","placements"],["🎓","Alumni","Our alumni community","alumni"]].map(t=>`<div class="card tile home-link" tabindex="0" role="button" onclick="go('${t[3]}')" onkeydown="if(event.key=='Enter')go('${t[3]}')"><div class="ico">${t[0]}</div><div class="home-link-copy"><b class="home-link-title">${t[1]}</b><div class="mu home-link-desc">${t[2]}</div></div></div>`).join("")}</div>
  <h3>Latest notices</h3>${L.length?L.map(u=>`<div class="card upd" style="border-left-color:${(TYPES[u.type]||TYPES.notice)[1]};margin-bottom:8px"><b>${esc(u.title)}</b><div class="mu">${esc(u.course)}</div></div>`).join("")+`<button class="btn g" onclick="go('updates')">See all notices</button>`:`<div class="card mu">No notices yet.</div>`}`}
 function adminSi(){SD=SD||JSON.parse(JSON.stringify(SITE));SD.contact=SD.contact||{};SD.faculty=Array.isArray(SD.faculty)?SD.faculty:[];SD.gallery=Array.isArray(SD.gallery)?SD.gallery:[];
  const inp=(v,h)=>`<input value="${esc(v)}" oninput="${h}=this.value">`;
@@ -1429,6 +1433,10 @@ function adminSi(){SD=SD||JSON.parse(JSON.stringify(SITE));SD.contact=SD.contact
  <h3>About the college</h3><div class="card"><textarea rows="5" oninput="SD.about=this.value">${esc(SD.about)}</textarea></div>
  <h3>Admissions (dates, eligibility, documents)</h3><div class="card"><textarea rows="6" oninput="SD.admissions=this.value">${esc(SD.admissions)}</textarea></div>
  <h3>Courses</h3>${tbl("courses",["Programme","Duration","Details"])}<h3>Faculty and staff</h3>${siteFacultyEditor()}<h3>College photos</h3><div class="mu">Add campus, building, classroom and event photos. They appear on the Home and About pages.</div>${siteGalleryEditor()}<div class="mu" id="site-photo-status">${esc(sitePhotoMessage)}</div><h3>Facilities</h3>${tbl("facilities",["Facility","Description"])}<h3>Academic calendar (dates as YYYY-MM-DD)</h3>${tbl("calendar",["Date","Event","Type"])}<h3>Forms and downloads (links)</h3>${tbl("downloads",["Title","Link starting with https://"])}
+ <h3>Achievements</h3><div class="card"><label>Achievements and awards</label><textarea rows="4" oninput="SD.achievements=this.value" placeholder="Add college awards, student achievements and milestones">${esc(SD.achievements||"")}</textarea></div>
+ <h3>Placements</h3><div class="card"><label>Placement information</label><textarea rows="4" oninput="SD.placements=this.value" placeholder="Add placement statistics, recruiters and student success stories">${esc(SD.placements||"")}</textarea></div>
+ <h3>Alumni</h3><div class="card"><label>Alumni information</label><textarea rows="4" oninput="SD.alumni=this.value" placeholder="Add alumni stories and alumni network details">${esc(SD.alumni||"")}</textarea></div>
+ <h3>Social media profile links</h3><div class="card"><div class="mu">Paste official college profile URLs. Only configured links will be clickable on the public website.</div>${[['instagram','Instagram'],['facebook','Facebook'],['youtube','YouTube'],['linkedin','LinkedIn'],['whatsapp','WhatsApp'],['x','X']].map(([k,n])=>`<label>${n} URL</label><input type="url" value="${esc((SD.socials||{})[k]||'')}" placeholder="https://" oninput="SD.socials=SD.socials||{};SD.socials.${k}=this.value">`).join('')}</div>
  <h3>Contact</h3><div class="card"><label>Address</label><textarea rows="3" oninput="SD.contact.address=this.value">${esc(SD.contact.address||"")}</textarea><label>Phone</label>${inp(SD.contact.phone||"","SD.contact.phone")}<label>Email</label>${inp(SD.contact.email||"","SD.contact.email")}<label>Office hours</label>${inp(SD.contact.hours||"","SD.contact.hours")}</div>
  ${amsgH()}<button class="btn" onclick="siSave()">Save website content</button>`}
 async function siSave(){if(!isAdmin)return;if(!DBH){amsg="Not connected.";amsgOk=false;return render()}
