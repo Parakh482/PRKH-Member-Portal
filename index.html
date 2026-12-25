@@ -741,7 +741,7 @@ function stepLogin(mode){
    const email=String(w.querySelector("#tspdc-em").value||"").trim().toLowerCase();
    const password=String(w.querySelector("#tspdc-pw").value||"");
    if(!email)throw new Error("Email address is required.");
-   if(!/^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/.test(email))throw new Error("Please enter a valid email address.");
+   if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email))throw new Error("Please enter a valid email address.");
    if(!password)throw new Error("Password is required.");
    await signIn(email,password);
    try{
@@ -772,7 +772,7 @@ function stepAdminEmailCode(email){
  w.querySelector("p b").textContent=email;w.querySelector("#tspdc-em").value=email;
  w.querySelector("#tspdc-resend").onclick=async()=>{const b=w.querySelector("#tspdc-resend");b.disabled=true;try{await adminEmailOtp("send");const e=w.querySelector("#tspdc-er");if(e)e.textContent="A new OTP has been requested. Check your inbox."; }catch(e){const er=w.querySelector("#tspdc-er");if(er)er.textContent=e.message||"Could not resend OTP."}finally{setTimeout(()=>{if(b.isConnected)b.disabled=false},60000)}};
  wire(w,"Verify OTP",async()=>{
-  const code=String(w.querySelector("#tspdc-cd").value||"").replace(/\\D/g,"");
+  const code=String(w.querySelector("#tspdc-cd").value||"").replace(/\D/g,"");
   if(!code)throw new Error("OTP is required.");
   if(code.length!==6)throw new Error("Please enter a 6-digit OTP.");
   await adminEmailOtp("verify",code);
@@ -1973,7 +1973,7 @@ async function clsSave(){if(!isAdmin)return;const L=$v("rl_c").split("\n").map(l
 async function rebuildCls(r,pub){const d=await DBH.doc("students/"+r).get();if(d.exists&&d.data().cls)await putVault(r,"cls",pub,{t:"c",...d.data().cls})}
 function tt(){if(!inside())return needLogin("Timetables");if(!cur)return ttBase();window.tc=cur.course;const k=CFG.courses[cur.course],cl=data.cls||{}; if(!k)return `<h2>My timetable</h2><div class="card">Your course timetable has not been published yet.</div>`;
  if(k.sem&&cl.m&&semN(k.sem)!==semN(cl.m))return `<h2>My timetable</h2><div class="card">The published timetable is for semester ${esc(k.sem)}. The timetable for your semester (${esc(cl.m)}) has not been published yet.</div>`;
- const b=String(cl.b||"").replace(/^batch\s*/i,"").trim(),re=b?new RegExp("(batch\\s*|\\()"+b.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"\\b","i"):null,old=k.prac;let h;
+ const b=String(cl.b||"").replace(/^batch\s*/i,"").trim(),re=b?new RegExp("(batch\s*|\\()"+b.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"\\b","i"):null,old=k.prac;let h;
  try{if(re)k.prac=old.filter(r=>!/batch/i.test(r.join(" "))||re.test(r.join(" ")));h=ttBase().replace(/<label>Course<\/label><select[\s\S]*?<\/select>/,"")}finally{k.prac=old}
  const tag=[cur.course,cl.y,cl.m&&"Semester "+cl.m,b&&"Batch "+b].filter(Boolean).join(" · ");return h.replace("<h2>Timetables</h2>",`<h2>My timetable</h2><div class="mu">${esc(tag)}</div>`)}
 async function fpay(r,id){if(!can("lib")||(!isAdmin&&!DESK_OK))return;try{const sd=await DBH.doc("students/"+r).get(),ref=DBH.doc("library/"+r),ld=await ref.get();if(!sd.exists||!ld.exists)return say("Record not found.");const L=ld.data(),bs=L.books||[],b=bs.find((x,j)=>(x.id||"L"+j)==id);if(!b||!b.ret||!b.fine)return say("There is no fine to mark on this book.");if(b.fp)return say("Already marked as paid.");b.id=b.id||id;b.fp=true;b.fpd=today();b.fpb=wnm();await ref.set(L);await putVault(r,"b_"+b.id,sd.data().pub,{t:"b",id:b.id,title:b.t,d:b.d,due:b.due,ret:true,rd:b.rd||"",rn:b.rn||0,fine:b.fine,fp:true});await audit("fine paid",r+" · "+b.t,"unpaid","paid "+rupee(b.fine),"library");const x=(LIS||[]).find(q=>q.r==r&&q.id==id);if(x)x.fp=true;say("Fine marked as paid.",true)}catch(e){say("Could not save.")}}
