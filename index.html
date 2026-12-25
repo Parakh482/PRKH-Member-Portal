@@ -2603,7 +2603,7 @@ function trainingDesk(){
   w=Math.max(1,innerWidth);h=Math.max(1,innerHeight);dpr=Math.min(devicePixelRatio||1,1.5);
   canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);
   const count=Math.max(90,Math.min(260,Math.round(w*h/5200)));
-  stars=Array.from({length:count},()=>({x:Math.random()*w,y:Math.random()*h,z:rand(.25,1),r:rand(.35,1.25),phase:rand(0,Math.PI*2),rate:rand(.18,1.1),base:rand(.18,.52),amp:rand(.12,.42),bright:Math.random()<.09,hue:rand(195,225)}));
+  stars=Array.from({length:count},()=>({x:Math.random()*w,y:Math.random()*h,z:rand(.25,1),r:rand(.35,1.25),phase:rand(0,Math.PI*2),rate:rand(.18,.75),base:rand(.20,.48),amp:rand(.08,.30),twinkle:rand(.25,1),bright:Math.random()<.07,hue:rand(195,225)}));
   draw(0);
  }
  function starfield(t){
@@ -2612,7 +2612,10 @@ function trainingDesk(){
   neb.addColorStop(0,"rgba(18,31,58,.20)");neb.addColorStop(.55,"rgba(7,15,31,.11)");neb.addColorStop(1,"rgba(1,3,8,0)");
   ctx.fillStyle=neb;ctx.fillRect(0,0,w,h);
   for(const s of stars){
-   const tw=reduce?s.base:s.base+s.amp*(.5+.5*Math.sin(t*s.rate+s.phase));
+   const slow=.5+.5*Math.sin(t*s.rate+s.phase);
+   const shimmer=.5+.5*Math.sin(t*(s.rate*3.7+.55)+s.phase*1.73);
+   const glint=Math.pow(Math.max(0,Math.sin(t*(s.rate*2.1+.9)+s.phase*2.31)),12);
+   const tw=reduce?s.base:Math.max(.08,Math.min(.88,s.base+s.amp*s.twinkle*((slow-.5)*.72+(shimmer-.5)*.42+glint*.48));
    const a=Math.min(.94,tw*(.20+s.z*.72)*(s.bright?1.22:1));
    ctx.beginPath();ctx.fillStyle="hsla("+s.hue+",72%,"+(s.bright?"88%":"80%")+","+a+")";ctx.arc(s.x,s.y,s.r*s.z*(s.bright?1.12:1),0,Math.PI*2);ctx.fill();
    if(s.bright&&s.z>.72&&tw>.72){ctx.strokeStyle="rgba(190,214,255,"+(a*.38)+")";ctx.lineWidth=.45;ctx.beginPath();ctx.moveTo(s.x-2.5,s.y);ctx.lineTo(s.x+2.5,s.y);ctx.moveTo(s.x,s.y-2.5);ctx.lineTo(s.x,s.y+2.5);ctx.stroke()}
