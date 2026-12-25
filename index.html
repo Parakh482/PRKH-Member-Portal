@@ -2605,38 +2605,94 @@ function trainingDesk(){
  const reduce=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
  const rand=(a,b)=>a+Math.random()*(b-a);
  function buildGalaxies(){
-  // Authentic NASA/Hubble galaxy photographs. Their black sky backgrounds
-  // are blended with SCREEN so only the photographed galaxy and stars show.
-  const sources=[
-   {name:"Andromeda",url:"https://assets.science.nasa.gov/dynamicimage/assets/science/missions/hubble/releases/1999/10/STScI-01EVVPC608PEV9AFD61VTF4HXP.jpg?fit=clip&h=640&w=800",x:.16,y:.23,size:.34,tilt:-.18,spin:.00016,alpha:.34,phase:.4},
-   {name:"Whirlpool",url:"https://science.nasa.gov/wp-content/uploads/2023/04/420970main_M51HST-GendlerMr_full-jpg.webp",x:.79,y:.19,size:.30,tilt:.22,spin:-.00013,alpha:.32,phase:2.1},
-   {name:"Southern Pinwheel (M83)",url:"https://science.nasa.gov/wp-content/uploads/2023/07/50330680253-458032d203-o.jpg",x:.73,y:.77,size:.31,tilt:-.32,spin:.00011,alpha:.31,phase:3.4},
-   {name:"Sombrero",url:"https://science.nasa.gov/wp-content/uploads/2023/04/sombrero-galaxy-hubble-jpg.webp",x:.22,y:.78,size:.32,tilt:.08,spin:-.00010,alpha:.34,phase:4.7},
-   {name:"NGC 1300",url:"https://science.nasa.gov/wp-content/uploads/2023/04/ngc_1300-jpg.webp",x:.49,y:.48,size:.24,tilt:-.24,spin:.00009,alpha:.24,phase:5.8}
+  // Procedural galaxy field: every visible star/cloud is drawn and animated
+  // in canvas. No photographic image assets are used.
+  const specs=[
+   {x:.16,y:.22,size:.34,tilt:-.34,type:"spiral",arms:2,spin:.010,colors:[[112,157,255],[194,142,255],[255,215,180]],phase:.4},
+   {x:.80,y:.20,size:.30,tilt:.48,type:"barred",arms:2,spin:-.008,colors:[[92,190,220],[154,150,255],[255,220,178]],phase:2.1},
+   {x:.73,y:.77,size:.31,tilt:-.58,type:"elliptical",arms:0,spin:.003,colors:[[255,190,132],[224,151,206],[255,231,188]],phase:3.4},
+   {x:.22,y:.78,size:.32,tilt:.20,type:"edge",arms:2,spin:.006,colors:[[126,165,255],[104,205,194],[255,220,180]],phase:4.7},
+   {x:.49,y:.48,size:.23,tilt:-.18,type:"irregular",arms:0,spin:-.009,colors:[[194,145,255],[255,174,132],[115,196,255]],phase:5.8}
   ];
-  galaxies=sources.map(g=>{
-   const img=new Image();img.decoding="async";img.loading="eager";img.src=g.url;
-   return {...g,img,drift:rand(2.5,6.5),width:0,height:0};
+  galaxies=specs.map((g,gi)=>{
+   const radius=Math.max(42,Math.min(w,h)*g.size*.48);
+   const flat=g.type==="edge"?.19:g.type==="elliptical"?.72:.48;
+   const count=Math.round(Math.max(300,Math.min(650,radius*2.1)));
+   const stars=[];
+   for(let i=0;i<count;i++){
+    let rr,a,arm=-1;
+    if(g.type==="spiral"||g.type==="barred"){
+     arm=i%g.arms;rr=Math.pow(Math.random(),.72)*.96;
+     a=arm*Math.PI*2/g.arms+rr*5.1+rand(-.30,.30);
+     if(g.type==="barred"&&rr<.24)a+=rand(-.85,.85);
+    }else if(g.type==="elliptical"){
+     rr=Math.sqrt(Math.random())*.98;a=rand(0,Math.PI*2);
+    }else if(g.type==="edge"){
+     rr=rand(.08,1);a=rand(-.22,.22)+(Math.random()<.5?Math.PI:0);
+    }else{
+     rr=Math.sqrt(Math.random())*.95;a=rand(0,Math.PI*2);
+    }
+    const spread=g.type==="spiral"||g.type==="barred"?.035:.18;
+    const jitter=rand(-spread,spread);
+    let x=Math.cos(a)*rr+jitter,y=Math.sin(a)*rr*flat+jitter*.55;
+    if(g.type==="irregular"){x*=rand(.72,1.22);y*=rand(.72,1.25)}
+    stars.push({x,y,phase:rand(0,Math.PI*2),tw:rand(.35,1),r:rand(.35,1.35),a:rand(.25,.88),color:Math.floor(Math.random()*g.colors.length),hot:Math.random()<.055});
+   }
+   // Dense luminous knots trace young star-forming regions along spiral arms.
+   const knots=[];
+   for(let k=0;k<(g.type==="spiral"||g.type==="barred"?24:g.type==="irregular"?30:8);k++){
+    const rr=rand(.22,.92),arm=k%Math.max(1,g.arms),ang=g.arms?arm*Math.PI*2/g.arms+rr*5.1:rand(0,Math.PI*2);
+    knots.push({x:Math.cos(ang)*rr,y:Math.sin(ang)*rr*flat,r:rand(2.5,7),phase:rand(0,6.28)});
+   }
+   return {...g,radius,flat,stars,knots,drift:rand(2,5),phase:rand(0,6.28)};
   });
  }
  function drawGalaxies(t){
-  ctx.save();ctx.globalCompositeOperation="screen";
   for(const g of galaxies){
-   if(!g.img.complete||!g.img.naturalWidth)continue;
-   const maxSide=Math.min(w,h)*g.size;
-   const ratio=g.img.naturalWidth/g.img.naturalHeight;
-   const dw=ratio>=1?maxSide:maxSide*ratio,dh=ratio>=1?maxSide/ratio:maxSide;
-   const driftX=Math.sin(t*.018+g.phase)*g.drift;
-   const driftY=Math.cos(t*.014+g.phase)*g.drift*.65;
-   ctx.save();ctx.translate(w*g.x+driftX,h*g.y+driftY);
-   // Rotation is intentionally almost imperceptible: the visible motion is
-   // gentle parallax/drift, not a falsely fast simulation of galactic rotation.
-   if(!reduce)ctx.rotate(g.tilt+t*g.spin);
-   ctx.globalAlpha=g.alpha;
-   ctx.drawImage(g.img,-dw/2,-dh/2,dw,dh);
+   const driftX=Math.sin(t*.022+g.phase)*g.drift;
+   const driftY=Math.cos(t*.017+g.phase)*g.drift*.65;
+   const cx=w*g.x+driftX,cy=h*g.y+driftY,r=g.radius;
+   ctx.save();ctx.translate(cx,cy);ctx.rotate(g.tilt+(!reduce?t*g.spin:0));
+   // Faint gas halo fades smoothly into the shared deep-space background.
+   const halo=ctx.createRadialGradient(0,0,r*.03,0,0,r*1.12);
+   halo.addColorStop(0,"rgba("+g.colors[0].join(",")+",.105)");
+   halo.addColorStop(.34,"rgba("+g.colors[1].join(",")+",.052)");
+   halo.addColorStop(1,"rgba(30,48,85,0)");
+   ctx.fillStyle=halo;ctx.beginPath();ctx.ellipse(0,0,r,r*g.flat*2.0,0,0,Math.PI*2);ctx.fill();
+   // Spiral arms and irregular nebulae: softly glowing gas knots, not a flat image.
+   for(const k of g.knots){
+    const pulse=reduce?1:.82+.18*Math.sin(t*.65+k.phase);
+    const x=k.x*r,y=k.y*r;
+    const cloud=ctx.createRadialGradient(x,y,0,x,y,k.r*2.8);
+    cloud.addColorStop(0,"rgba("+g.colors[2].join(",")+","+(.16*pulse)+")");
+    cloud.addColorStop(.32,"rgba("+g.colors[1].join(",")+","+( .075*pulse)+")");
+    cloud.addColorStop(1,"rgba("+g.colors[1].join(",")+",0)");
+    ctx.fillStyle=cloud;ctx.beginPath();ctx.arc(x,y,k.r*2.8,0,Math.PI*2);ctx.fill();
+   }
+   // Dark dust lanes cut through the central plane of disk galaxies.
+   if(g.type==="spiral"||g.type==="barred"||g.type==="edge"){
+    ctx.save();ctx.globalCompositeOperation="multiply";ctx.strokeStyle="rgba(1,4,12,.42)";
+    ctx.lineWidth=Math.max(1,r*.025);ctx.beginPath();
+    if(g.type==="edge"){ctx.moveTo(-r,-r*.018);ctx.quadraticCurveTo(0,r*.035,r,r*.005)}
+    else{for(let arm=0;arm<g.arms;arm++){for(let j=0;j<=65;j++){const q=.18+j/65*.76,ang=arm*Math.PI+q*5.1+.12,x=Math.cos(ang)*q*r,y=Math.sin(ang)*q*r*g.flat;if(j===0)ctx.moveTo(x,y);else ctx.lineTo(x,y)}}}
+    ctx.stroke();ctx.restore();
+   }
+   // Star particles shimmer independently while the whole galaxy slowly turns.
+   for(const p of g.stars){
+    const tw=reduce?1:.72+.28*Math.sin(t*(.45+p.tw*.75)+p.phase);
+    const alpha=p.a*tw*(p.hot?1.35:1);
+    const x=p.x*r,y=p.y*r;
+    ctx.beginPath();ctx.fillStyle="rgba("+g.colors[p.color].join(",")+","+Math.min(.95,alpha)+")";
+    ctx.arc(x,y,p.r*(p.hot?1.35:1),0,Math.PI*2);ctx.fill();
+    if(p.hot&&tw>.82){ctx.strokeStyle="rgba(220,232,255,"+(alpha*.32)+")";ctx.lineWidth=.45;ctx.beginPath();ctx.moveTo(x-2.2,y);ctx.lineTo(x+2.2,y);ctx.moveTo(x,y-2.2);ctx.lineTo(x,y+2.2);ctx.stroke()}
+   }
+   // Bright, softly layered stellar nucleus.
+   const core=ctx.createRadialGradient(-r*.025,-r*.025,0,0,0,r*.36);
+   core.addColorStop(0,"rgba(255,249,225,.78)");core.addColorStop(.12,"rgba("+g.colors[2].join(",")+",.46)");
+   core.addColorStop(.42,"rgba("+g.colors[0].join(",")+",.18)");core.addColorStop(1,"rgba("+g.colors[0].join(",")+",0)");
+   ctx.fillStyle=core;ctx.beginPath();ctx.ellipse(0,0,r*.36,r*.36*g.flat,0,0,Math.PI*2);ctx.fill();
    ctx.restore();
   }
-  ctx.restore();
  }
  function resize(){
   w=Math.max(1,innerWidth);h=Math.max(1,innerHeight);dpr=Math.min(devicePixelRatio||1,1.5);
