@@ -734,7 +734,7 @@ function stepLogin(mode){
   return;
  }
  if(mode==="admin"){
-  w.innerHTML=card('<h3 style="margin:0 0 4px">Admin login</h3><p style="margin:0;color:#475569;font-size:13px">Enter your registered admin email and password. A 6-digit OTP will be sent to this email.</p><label for="tspdc-em" style="'+LB+'">Email address</label><input id="tspdc-em" type="email" autocomplete="username" required placeholder="name@example.com" style="'+INP+'"><label for="tspdc-pw" style="'+LB+'">Password</label><div style="display:flex;align-items:stretch;gap:8px"><input id="tspdc-pw" type="password" autocomplete="current-password" required style="flex:1;min-width:0;'+INP+'"><button type="button" id="tspdc-pw-toggle" aria-controls="tspdc-pw" aria-pressed="false" style="border:1px solid #cbd5e1;border-radius:10px;padding:0 12px;background:#fff;color:#334155;font:inherit;cursor:pointer">Show</button></div>'+ERR+BTNS("Continue"));
+  w.innerHTML=card('<h3 style="margin:0 0 4px">Admin login</h3><p style="margin:0;color:#475569;font-size:13px">Enter your registered admin email and password. An 8-digit OTP will be sent to this email.</p><label for="tspdc-em" style="'+LB+'">Email address</label><input id="tspdc-em" type="email" autocomplete="username" required placeholder="name@example.com" style="'+INP+'"><label for="tspdc-pw" style="'+LB+'">Password</label><div style="display:flex;align-items:stretch;gap:8px"><input id="tspdc-pw" type="password" autocomplete="current-password" required style="flex:1;min-width:0;'+INP+'"><button type="button" id="tspdc-pw-toggle" aria-controls="tspdc-pw" aria-pressed="false" style="border:1px solid #cbd5e1;border-radius:10px;padding:0 12px;background:#fff;color:#334155;font:inherit;cursor:pointer">Show</button></div>'+ERR+BTNS("Continue"));
   const pw=w.querySelector("#tspdc-pw"),toggle=w.querySelector("#tspdc-pw-toggle");
   if(toggle&&pw)toggle.onclick=()=>{const show=pw.type==="password";pw.type=show?"text":"password";toggle.textContent=show?"Hide":"Show";toggle.setAttribute("aria-pressed",String(show))};
   wire(w,"Continue",async()=>{
@@ -769,13 +769,13 @@ function stepLogin(mode){
 }
 function stepAdminEmailCode(email){
  const w=modal();
- w.innerHTML=card('<h3 style="margin:0 0 4px">Verify Admin email</h3><p style="margin:0;color:#475569;font-size:13px">Enter the 6-digit OTP sent to <b></b>. The code expires in 10 minutes.</p><label for="tspdc-em" style="'+LB+'">Email address</label><input id="tspdc-em" type="email" readonly style="'+INP+';opacity:.8"><label for="tspdc-cd" style="'+LB+'">Email verification code</label><input id="tspdc-cd" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required style="'+INP+';letter-spacing:4px;font-size:20px;text-align:center"><button type="button" id="tspdc-resend" style="'+BTN+';margin-top:8px">Resend code</button>'+ERR+BTNS("Verify OTP"));
+ w.innerHTML=card('<h3 style="margin:0 0 4px">Verify Admin email</h3><p style="margin:0;color:#475569;font-size:13px">Enter the 8-digit OTP sent to <b></b>. The code expires in 10 minutes.</p><label for="tspdc-em" style="'+LB+'">Email address</label><input id="tspdc-em" type="email" readonly style="'+INP+';opacity:.8"><label for="tspdc-cd" style="'+LB+'">Email verification code</label><input id="tspdc-cd" inputmode="numeric" pattern="[0-9]{8}" maxlength="8" autocomplete="one-time-code" required style="'+INP+';letter-spacing:4px;font-size:20px;text-align:center"><button type="button" id="tspdc-resend" style="'+BTN+';margin-top:8px">Resend code</button>'+ERR+BTNS("Verify OTP"));
  w.querySelector("p b").textContent=email;w.querySelector("#tspdc-em").value=email;
  w.querySelector("#tspdc-resend").onclick=async()=>{const b=w.querySelector("#tspdc-resend");b.disabled=true;try{const result=await adminEmailOtp("send");const e=w.querySelector("#tspdc-er");if(e)e.textContent=result.message||"Check your inbox for the verification code."; }catch(e){const er=w.querySelector("#tspdc-er");if(er)er.textContent=e.message||"Could not resend OTP."}finally{setTimeout(()=>{if(b.isConnected)b.disabled=false},60000)}};
  wire(w,"Verify OTP",async()=>{
   const code=String(w.querySelector("#tspdc-cd").value||"").replace(/\D/g,"");
   if(!code)throw new Error("OTP is required.");
-  if(code.length!==6)throw new Error("Please enter a 6-digit OTP.");
+  if(code.length!==8)throw new Error("Please enter an 8-digit OTP.");
   await adminEmailOtp("verify",code);
   ADMIN_OTP_REQUIRED=false;ADMIN_OTP_VERIFIED=true;LV=null;
   const level=await myLevel();
