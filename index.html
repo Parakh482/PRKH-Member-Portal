@@ -2636,15 +2636,32 @@ function trainingDesk(){
  function solar(t){
   const scale=Math.min(1,w/760,h/560);
   const orbitScale=Math.max(.55,Math.min(1.0,scale));
-  const travel=Math.sin(t*.055)*Math.min(w*.16,125);
-  const cx=w*.53+travel,cy=h*.51+Math.sin(t*.09)*Math.min(18,h*.025);
+  // The Sun carries the whole system forward; planets orbit while that shared
+  // forward motion turns their paths into projected helices (a moving reference frame).
+  const travelSpeed=12,span=w+520;
+  const cx=((w*.53+t*travelSpeed+260)%span)-260;
+  const cy=h*.51+Math.sin(t*.055)*Math.min(34,h*.05);
   ctx.save();ctx.translate(cx,cy);
   for(let i=planets.length-1;i>=0;i--){
    const p=planets[i],rx=p.orbit*orbitScale,ry=rx*.58;
    ctx.beginPath();ctx.ellipse(0,0,rx,ry,0,0,Math.PI*2);
-   ctx.strokeStyle="rgba(145,169,207,"+(i<4?".12":".085")+")";ctx.lineWidth=.65;ctx.stroke();
+   ctx.strokeStyle="rgba(145,169,207,"+(i<4?".10":".075")+")";ctx.lineWidth=.65;ctx.stroke();
   }
-  // distant planets first, then inner planets for natural overlap
+  // Short, fading trails reveal each planet's helical track as the Sun moves onward.
+  const trailSeconds=5.2,trailSteps=30;
+  for(let i=planets.length-1;i>=0;i--){
+   const p=planets[i],rx=p.orbit*orbitScale,ry=rx*.58;
+   ctx.beginPath();
+   for(let j=0;j<=trailSteps;j++){
+    const age=trailSeconds*(j/trailSteps),a=(t-age)*p.speed+(i*.92);
+    const x=-travelSpeed*age+Math.cos(a)*rx;
+    const y=Math.sin(a)*ry;
+    if(j===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
+   }
+   ctx.strokeStyle="rgba(154,190,235,"+(i<4?".13":".19")+")";
+   ctx.lineWidth=Math.max(.55,p.r*.22);ctx.lineCap="round";ctx.stroke();
+  }
+  // Distant planets first, then inner planets for natural overlap.
   for(let i=planets.length-1;i>=0;i--){
    const p=planets[i],rx=p.orbit*orbitScale,ry=rx*.58;
    const a=t*p.speed+(i*.92);
@@ -2663,7 +2680,6 @@ function trainingDesk(){
   const sun=ctx.createRadialGradient(-sr*.28,-sr*.34,sr*.08,0,0,sr);
   sun.addColorStop(0,"#fff9d9");sun.addColorStop(.28,"#ffe9a3");sun.addColorStop(.68,"#ffb84e");sun.addColorStop(1,"#d85a1c");
   ctx.save();ctx.shadowColor="rgba(255,171,73,.95)";ctx.shadowBlur=sr*2.8;ctx.fillStyle=sun;ctx.beginPath();ctx.arc(0,0,sr,0,Math.PI*2);ctx.fill();ctx.restore();
-  // Fine, subdued mottling gives the solar disc a photographic rather than icon-like finish.
   for(let i=0;i<34;i++){const a=i*2.399,tone=.5+.5*Math.sin(i*12.7);const rr=sr*Math.sqrt((i+.5)/34)*.92;ctx.fillStyle="rgba(160,67,20,"+(.035+tone*.035)+")";ctx.beginPath();ctx.arc(Math.cos(a)*rr,Math.sin(a)*rr,Math.max(.22,sr*.025),0,Math.PI*2);ctx.fill()}
   ctx.restore();
  }
