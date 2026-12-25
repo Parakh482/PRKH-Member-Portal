@@ -360,7 +360,7 @@ html.gate #tspdc-pill{visibility:hidden;animation:gSafeVis 0s 4s forwards}
 @media(prefers-reduced-motion:reduce){.si-form,#tspdc-lg .tspdc-login-card{transform:none!important;transition:none!important;will-change:auto}.si-form:after,#tspdc-lg .tspdc-login-card:after{display:none}}
 
 
-/* PRKH REALISTIC BLACK HOLE — layered gravitational-lensing / accretion-disk effect. */
+/* PRKH BLACK HOLE — spherical shadow, thin accretion disk and lensing halo. */
 html{background:#020308}
 body{background:transparent!important;isolation:isolate}
 body::before{
@@ -372,39 +372,38 @@ body::before{
   radial-gradient(1px 1px at 63% 82%,rgba(220,230,255,.38) 50%,transparent 100%),
   radial-gradient(1px 1px at 84% 14%,rgba(255,255,255,.48) 50%,transparent 100%),
   radial-gradient(1px 1px at 92% 61%,rgba(205,220,255,.38) 50%,transparent 100%),
-  radial-gradient(ellipse 58% 52% at 76% 42%,rgba(102,43,16,.23),transparent 72%),
-  radial-gradient(ellipse 68% 62% at 72% 47%,rgba(17,39,87,.19),transparent 76%),
+  radial-gradient(ellipse 58% 52% at 76% 42%,rgba(65,31,22,.18),transparent 72%),
+  radial-gradient(ellipse 68% 62% at 72% 47%,rgba(17,39,87,.18),transparent 76%),
   radial-gradient(ellipse at 50% 50%,#080b13 0%,#020308 82%);
 }
 body::after{
  content:"";position:fixed;z-index:-1;pointer-events:none;
- width:min(104vw,1480px);height:min(61vw,850px);
- right:-20vw;top:17vh;border-radius:50%;
+ width:min(78vw,900px);height:min(78vw,900px);
+ right:-7vw;top:8vh;border-radius:50%;
  background:
-  radial-gradient(ellipse at 50% 50%,#000 0 17.2%,rgba(0,0,0,.98) 18.2%,transparent 19.2%),
-  radial-gradient(ellipse at 50% 50%,transparent 17.4%,rgba(255,248,229,.95) 18.1%,rgba(255,190,116,.94) 18.8%,rgba(255,111,42,.70) 20%,transparent 23.2%),
-  radial-gradient(ellipse at 50% 50%,transparent 20%,rgba(255,126,48,.22) 24%,rgba(255,177,91,.42) 29%,rgba(255,91,27,.20) 38%,transparent 65%),
-  conic-gradient(from 12deg at 50% 50%,transparent 0deg,rgba(255,111,43,.08) 24deg,rgba(255,199,126,.72) 39deg,rgba(255,244,216,.96) 44deg,rgba(255,145,63,.82) 51deg,rgba(190,65,24,.18) 67deg,transparent 86deg,transparent 157deg,rgba(255,129,54,.12) 183deg,rgba(255,186,111,.64) 207deg,rgba(255,231,193,.84) 214deg,rgba(255,116,39,.48) 222deg,transparent 246deg,transparent 360deg);
- background-blend-mode:screen,normal,screen,screen;
- filter:drop-shadow(0 0 10px rgba(255,157,83,.55)) drop-shadow(0 0 38px rgba(255,91,30,.25));
- opacity:.88;
- transform:perspective(1100px) rotateX(67deg) rotateZ(-14deg);
- animation:prkhGravityDrift 46s linear infinite;
+  radial-gradient(circle at 50% 50%,#000 0 19.5%,#010207 20.5%,rgba(2,4,9,.98) 21.5%,transparent 22.2%),
+  radial-gradient(circle at 50% 50%,transparent 19.8%,rgba(213,225,255,.82) 20.5%,rgba(255,245,222,.98) 21.1%,rgba(255,174,103,.92) 21.8%,rgba(255,105,43,.62) 23%,transparent 26%),
+  radial-gradient(ellipse 49% 15% at 50% 50%,transparent 38%,rgba(255,112,48,.20) 43%,rgba(255,192,122,.86) 47%,rgba(255,245,222,.98) 49%,rgba(255,143,66,.90) 51%,rgba(150,48,21,.48) 56%,transparent 70%),
+  radial-gradient(ellipse 46% 25% at 50% 50%,transparent 53%,rgba(255,138,65,.17) 62%,transparent 78%),
+  radial-gradient(circle at 50% 50%,transparent 29%,rgba(255,132,60,.12) 35%,transparent 58%);
+ filter:drop-shadow(0 0 13px rgba(255,165,99,.45)) drop-shadow(0 0 42px rgba(255,91,35,.19));
+ opacity:.9;
+ animation:prkhBlackHolePulse 16s ease-in-out infinite alternate;
 }
-@keyframes prkhGravityDrift{
- from{transform:perspective(1100px) rotateX(67deg) rotateZ(-14deg) scale(1)}
- to{transform:perspective(1100px) rotateX(67deg) rotateZ(346deg) scale(1.018)}
+@keyframes prkhBlackHolePulse{
+ from{transform:scale(.985);filter:drop-shadow(0 0 10px rgba(255,165,99,.38)) drop-shadow(0 0 34px rgba(255,91,35,.16))}
+ to{transform:scale(1.018);filter:drop-shadow(0 0 17px rgba(255,190,128,.58)) drop-shadow(0 0 48px rgba(255,91,35,.25))}
 }
 @media(max-width:899px){
- body::after{width:126vw;height:76vw;right:-40vw;top:21vh;opacity:.68;filter:drop-shadow(0 0 9px rgba(255,157,83,.48)) drop-shadow(0 0 30px rgba(255,91,30,.22))}
+ body::after{width:100vw;height:100vw;right:-34vw;top:15vh;opacity:.72}
 }
 @media(max-width:520px){
- body::before{background:radial-gradient(ellipse 90% 55% at 80% 35%,rgba(100,48,19,.18),transparent 72%),radial-gradient(ellipse at 50% 50%,#080b13 0%,#020308 84%)}
- body::after{width:148vw;height:90vw;right:-54vw;top:19vh;opacity:.58}
+ body::before{background:radial-gradient(ellipse 90% 55% at 80% 35%,rgba(78,39,22,.15),transparent 72%),radial-gradient(ellipse at 50% 50%,#080b13 0%,#020308 84%)}
+ body::after{width:112vw;height:112vw;right:-43vw;top:14vh;opacity:.62}
 }
 @media(prefers-reduced-motion:reduce){body::after{animation:none}}
-
-
+ 
+ 
 /* PRKH ICON TRANSPARENCY — let the page background show through icon holders. */
 .ico{
  background:transparent!important;
