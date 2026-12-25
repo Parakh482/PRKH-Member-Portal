@@ -2416,7 +2416,7 @@ function trainingDesk(){
  }
  function scan(){document.querySelectorAll(".si-form,#tspdc-lg .tspdc-login-card").forEach(attach)}
  scan();const app=document.getElementById("app");if(app)new MutationObserver(scan).observe(app,{childList:true,subtree:true});
- new MutationObserver(scan).observe(document.body,{childList:true});
+ new MutationObserver(scan).observe(document.body,{childList:true,subtree:true});
 })();
 </script>
 </body></html>
