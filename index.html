@@ -707,11 +707,55 @@ async function verify(fid,code){
  const ch=await gotrue("POST","factors/"+fid+"/challenge",{},t);
  adopt(await gotrue("POST","factors/"+fid+"/verify",{challenge_id:ch.id,code},t));
  if(needs2fa())throw new Error("Verification did not complete. Try again.")}
-function stepLogin(){
+function stepLogin(mode){
  const w=modal();
- w.innerHTML=card('<h3 style="margin:0 0 4px">Staff login</h3><p style="margin:0;color:#475569;font-size:13px">For faculty, librarian, sports in-charge and admin. Students use Student login.</p><label for="tspdc-em" style="'+LB+'">Email address</label><input id="tspdc-em" type="email" autocomplete="username" required placeholder="name@example.com" style="'+INP+'"><p style="margin:5px 0 12px;color:#64748b;font-size:12px">Please enter a valid, active email address that you can access.</p><label for="tspdc-pw" style="'+LB+'">Password</label><div style="display:flex;align-items:stretch;gap:8px"><input id="tspdc-pw" type="password" autocomplete="current-password" required style="flex:1;min-width:0;'+INP+'"><button type="button" id="tspdc-pw-toggle" aria-controls="tspdc-pw" aria-pressed="false" style="border:1px solid #cbd5e1;border-radius:10px;padding:0 12px;background:#fff;color:#334155;font:inherit;cursor:pointer">Show</button></div>'+ERR+BTNS("Sign in"));
- const pw=w.querySelector("#tspdc-pw"),toggle=w.querySelector("#tspdc-pw-toggle");if(toggle&&pw)toggle.onclick=()=>{const show=pw.type==="password";pw.type=show?"text":"password";toggle.textContent=show?"Hide":"Show";toggle.setAttribute("aria-pressed",String(show))};
- wire(w,"Sign in",async()=>{await signIn(w.querySelector("#tspdc-em").value,w.querySelector("#tspdc-pw").value);await step2()})}
+ if(!mode){
+  w.innerHTML=card('<h3 style="margin:0 0 4px">Staff login</h3><p style="margin:0;color:#475569;font-size:13px">Choose your staff account type. Students should use Student login.</p><div style="display:grid;gap:10px;margin-top:18px"><button type="button" id="tspdc-admin-mode" style="'+PRI+'">Admin login</button><button type="button" id="tspdc-faculty-mode" style="'+BTN+'">Faculty login</button></div><div style="display:flex;justify-content:flex-end;margin-top:12px"><button type="button" id="tspdc-cx" style="'+BTN+'">Cancel</button></div>');
+  w.querySelector("#tspdc-admin-mode").onclick=()=>stepLogin("admin");
+  w.querySelector("#tspdc-faculty-mode").onclick=()=>stepLogin("faculty");
+  w.querySelector("#tspdc-cx").onclick=()=>w.remove();
+  return;
+ }
+ if(mode==="admin"){
+  w.innerHTML=card('<h3 style="margin:0 0 4px">Admin login</h3><p style="margin:0;color:#475569;font-size:13px">Enter your registered admin email and password. Google Authenticator verification follows.</p><label for="tspdc-em" style="'+LB+'">Email address</label><input id="tspdc-em" type="email" autocomplete="username" required placeholder="name@example.com" style="'+INP+'"><label for="tspdc-pw" style="'+LB+'">Password</label><div style="display:flex;align-items:stretch;gap:8px"><input id="tspdc-pw" type="password" autocomplete="current-password" required style="flex:1;min-width:0;'+INP+'"><button type="button" id="tspdc-pw-toggle" aria-controls="tspdc-pw" aria-pressed="false" style="border:1px solid #cbd5e1;border-radius:10px;padding:0 12px;background:#fff;color:#334155;font:inherit;cursor:pointer">Show</button></div>'+ERR+BTNS("Continue"));
+  const pw=w.querySelector("#tspdc-pw"),toggle=w.querySelector("#tspdc-pw-toggle");
+  if(toggle&&pw)toggle.onclick=()=>{const show=pw.type==="password";pw.type=show?"text":"password";toggle.textContent=show?"Hide":"Show";toggle.setAttribute("aria-pressed",String(show))};
+  wire(w,"Continue",async()=>{
+   await signIn(w.querySelector("#tspdc-em").value,w.querySelector("#tspdc-pw").value);
+   const level=await myLevel();
+   if(level<2){const t=S&&S.access_token;try{if(t)await authCall("logout",{},t)}catch(e){}S=null;LV=null;saveS();throw new Error("This account is not registered as an administrator. Choose Faculty login if you are faculty.");}
+   await step2();
+  });
+  return;
+ }
+ w.innerHTML=card('<h3 style="margin:0 0 4px">Faculty login</h3><p style="margin:0;color:#475569;font-size:13px">Enter your registered faculty email. We will send a one-time code to that email. No password is required.</p><label for="tspdc-em" style="'+LB+'">Registered email address</label><input id="tspdc-em" type="email" autocomplete="email" required placeholder="name@example.com" style="'+INP+'"><p style="margin:5px 0 8px;color:#64748b;font-size:12px">Use an active email address already registered by the administrator.</p>'+ERR+BTNS("Send email code"));
+ wire(w,"Send email code",async()=>{
+  const email=String(w.querySelector("#tspdc-em").value||"").trim().toLowerCase();
+  if(!/^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/.test(email))throw new Error("Enter a valid email address.");
+  if(S&&S.access_token)throw new Error("A staff account is already logged in. Sign out first.");
+  if(window.__tspdcHasStudentSession&&await window.__tspdcHasStudentSession())throw new Error("Log out of the student account first, then sign in as faculty.");
+  await authCall("otp",{email, options:{shouldCreateUser:false}});
+  stepFacultyCode(email);
+ });
+}
+function stepFacultyCode(email){
+ const w=modal();
+ w.innerHTML=card('<h3 style="margin:0 0 4px">Verify faculty email</h3><p style="margin:0;color:#475569;font-size:13px">Enter the 6-digit one-time code sent to <b></b>.</p><label for="tspdc-em" style="'+LB+'">Email address</label><input id="tspdc-em" type="email" readonly style="'+INP+';opacity:.8"><label for="tspdc-cd" style="'+LB+'">Email verification code</label><input id="tspdc-cd" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required style="'+INP+';letter-spacing:4px;font-size:20px;text-align:center">'+ERR+BTNS("Verify and sign in"));
+ w.querySelector("p b").textContent=email;w.querySelector("#tspdc-em").value=email;
+ wire(w,"Verify and sign in",async()=>{
+  const code=String(w.querySelector("#tspdc-cd").value||"").replace(/\\D/g,"");
+  if(code.length!==6)throw new Error("Enter the 6-digit code from your email.");
+  const session=await authCall("verify",{email,token:code,type:"email"});
+  adopt(session);
+  const level=await myLevel();
+  if(level<1||level>=2){
+   const t=S&&S.access_token;try{if(t)await authCall("logout",{},t)}catch(e){}
+   S=null;LV=null;saveS();
+   throw new Error(level>=2?"This is an administrator account. Please use Admin login.":"This email is not registered as an active faculty account.");
+  }
+  location.reload();
+ });
+}
 async function step2(){
  if(!needs2fa()){location.reload();return}
  const t=await token();if(!t)throw new Error("Session expired. Sign in again.");
