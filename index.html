@@ -360,8 +360,19 @@ html.gate #tspdc-pill{visibility:hidden;animation:gSafeVis 0s 4s forwards}
 @media(prefers-reduced-motion:reduce){.si-form,#tspdc-lg .tspdc-login-card{transform:none!important;transition:none!important;will-change:auto}.si-form:after,#tspdc-lg .tspdc-login-card:after{display:none}}
 
 
-/* PRKH BLACK HOLE + COSMIC WAVES — full-viewport animated background. */
-html{background:#02040b;min-height:100%;background-attachment:fixed}
+/* PRKH BLACK HOLE + COSMIC WAVES — fixed lens, independently moving waves. */
+html{
+ min-height:100%;background-color:#02040b;background-attachment:fixed;
+ /* Static black-hole silhouette, lens ring and blue-violet disk */
+ background-image:
+  radial-gradient(circle at 50% 52%,#000 0 9.3%,#010207 10.1%,rgba(2,5,14,.98) 10.8%,transparent 11.8%),
+  radial-gradient(circle at 50% 52%,transparent 9.5%,rgba(83,157,255,.20) 10.2%,rgba(207,229,255,.92) 10.65%,rgba(118,137,255,.78) 11.15%,rgba(120,78,220,.28) 11.8%,transparent 13.2%),
+  radial-gradient(ellipse 34% 8% at 50% 52%,transparent 35%,rgba(73,139,255,.10) 42%,rgba(117,179,255,.74) 47%,rgba(207,229,255,.88) 49%,rgba(111,104,255,.68) 52%,rgba(118,78,220,.24) 58%,transparent 70%),
+  radial-gradient(ellipse 31% 16% at 50% 52%,transparent 52%,rgba(90,133,255,.16) 62%,rgba(130,92,255,.10) 69%,transparent 79%),
+  radial-gradient(ellipse 70% 60% at 18% 28%,rgba(34,86,190,.20),transparent 72%),
+  radial-gradient(ellipse 72% 68% at 83% 72%,rgba(94,48,190,.18),transparent 74%),
+  radial-gradient(ellipse 85% 75% at 50% 50%,#080d1b 0%,#02040b 82%);
+}
 body{background:transparent!important;isolation:isolate;min-height:100vh}
 body::before{
  content:"";position:fixed;inset:0;z-index:-2;pointer-events:none;
@@ -371,28 +382,18 @@ body::before{
   radial-gradient(1.5px 1.5px at 38% 31%,rgba(255,255,255,.65) 50%,transparent 100%),
   radial-gradient(1px 1px at 61% 83%,rgba(205,220,255,.48) 50%,transparent 100%),
   radial-gradient(1px 1px at 82% 13%,rgba(255,255,255,.6) 50%,transparent 100%),
-  radial-gradient(1px 1px at 93% 61%,rgba(190,210,255,.48) 50%,transparent 100%),
-  radial-gradient(ellipse 70% 60% at 18% 28%,rgba(34,86,190,.20),transparent 72%),
-  radial-gradient(ellipse 72% 68% at 83% 72%,rgba(94,48,190,.18),transparent 74%),
-  radial-gradient(ellipse 85% 75% at 50% 50%,#080d1b 0%,#02040b 82%);
+  radial-gradient(1px 1px at 93% 61%,rgba(190,210,255,.48) 50%,transparent 100%);
  animation:prkhNebulaDrift 34s ease-in-out infinite alternate;
 }
 body::after{
  content:"";position:fixed;z-index:-1;pointer-events:none;inset:-18%;
+ /* Only the surrounding wave field animates; the black-hole ring is on html and stays still. */
  background:
-  /* Deep, sharply defined event horizon and cool gravitational lens */
-  radial-gradient(circle at 50% 52%,#000 0 9.3%,#010207 10.1%,rgba(2,5,14,.98) 10.8%,transparent 11.8%),
-  radial-gradient(circle at 50% 52%,transparent 9.5%,rgba(83,157,255,.20) 10.2%,rgba(207,229,255,.92) 10.65%,rgba(118,137,255,.78) 11.15%,rgba(120,78,220,.28) 11.8%,transparent 13.2%),
-  /* Thin, tilted blue-violet accretion flow — no copper/orange */
-  radial-gradient(ellipse 34% 8% at 50% 52%,transparent 35%,rgba(73,139,255,.10) 42%,rgba(117,179,255,.74) 47%,rgba(207,229,255,.88) 49%,rgba(111,104,255,.68) 52%,rgba(118,78,220,.24) 58%,transparent 70%),
-  radial-gradient(ellipse 31% 16% at 50% 52%,transparent 52%,rgba(90,133,255,.16) 62%,rgba(130,92,255,.10) 69%,transparent 79%),
-  /* Expanding cosmic wavefronts */
   repeating-radial-gradient(ellipse 52% 40% at 50% 52%,transparent 0 5.5%,rgba(84,151,255,.13) 5.9%,rgba(84,151,255,.025) 6.6%,transparent 7.6% 12.4%),
   repeating-radial-gradient(ellipse 38% 58% at 50% 52%,transparent 0 8%,rgba(157,105,255,.10) 8.4%,rgba(157,105,255,.018) 9.2%,transparent 10.2% 17%),
   radial-gradient(ellipse 55% 24% at 50% 52%,rgba(38,105,220,.13),transparent 74%),
   conic-gradient(from 15deg at 50% 52%,transparent 0deg,rgba(66,137,255,.08) 42deg,transparent 94deg,rgba(155,91,255,.09) 166deg,transparent 225deg,rgba(66,137,255,.07) 300deg,transparent 360deg);
- filter:blur(1.2px) saturate(1.14);
- opacity:.94;transform-origin:50% 52%;
+ filter:blur(1.2px) saturate(1.14);opacity:.88;transform-origin:50% 52%;
  animation:prkhCosmicFlow 28s linear infinite,prkhWavePulse 9s ease-in-out infinite alternate;
 }
 @keyframes prkhCosmicFlow{
@@ -401,31 +402,23 @@ body::after{
  100%{transform:rotate(360deg) scale(.94)}
 }
 @keyframes prkhWavePulse{
- from{opacity:.58;filter:blur(1.8px) saturate(1)}
- to{opacity:1;filter:blur(.8px) saturate(1.32)}
+ from{opacity:.52;filter:blur(1.8px) saturate(1)}
+ to{opacity:.94;filter:blur(.8px) saturate(1.32)}
 }
 @keyframes prkhNebulaDrift{
- from{background-position:0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0;filter:hue-rotate(-8deg)}
- to{background-position:18px -12px,-12px 16px,14px 8px,-16px -10px,10px 14px,-8px -12px,22px -18px,-18px 20px,0 0;filter:hue-rotate(10deg)}
+ from{background-position:0 0,0 0,0 0,0 0,0 0,0 0;filter:hue-rotate(-8deg)}
+ to{background-position:18px -12px,-12px 16px,14px 8px,-16px -10px,10px 14px,-8px -12px;filter:hue-rotate(10deg)}
 }
 @media(max-width:899px){
  body::after{inset:-24%;background:
-  radial-gradient(circle at 50% 46%,#000 0 8.5%,#010207 9.3%,rgba(2,5,14,.98) 10%,transparent 11%),
-  radial-gradient(circle at 50% 46%,transparent 8.8%,rgba(83,157,255,.22) 9.5%,rgba(207,229,255,.92) 10%,rgba(118,137,255,.78) 10.6%,rgba(120,78,220,.28) 11.3%,transparent 12.8%),
-  radial-gradient(ellipse 46% 8% at 50% 46%,transparent 35%,rgba(73,139,255,.12) 42%,rgba(117,179,255,.74) 47%,rgba(207,229,255,.88) 49%,rgba(111,104,255,.68) 52%,rgba(118,78,220,.24) 58%,transparent 70%),
-  radial-gradient(ellipse 42% 16% at 50% 46%,transparent 52%,rgba(90,133,255,.16) 62%,rgba(130,92,255,.10) 69%,transparent 79%),
-  repeating-radial-gradient(ellipse 58% 34% at 50% 46%,transparent 0 6%,rgba(84,151,255,.14) 6.5%,transparent 7.8% 13%),
-  repeating-radial-gradient(ellipse 42% 56% at 50% 46%,transparent 0 9%,rgba(157,105,255,.11) 9.5%,transparent 11% 18%),
-  radial-gradient(ellipse 65% 30% at 50% 46%,rgba(38,105,220,.13),transparent 74%),
-  conic-gradient(from 15deg at 50% 46%,transparent 0deg,rgba(66,137,255,.08) 42deg,transparent 94deg,rgba(155,91,255,.09) 166deg,transparent 225deg,rgba(66,137,255,.07) 300deg,transparent 360deg)}
+  repeating-radial-gradient(ellipse 58% 34% at 50% 52%,transparent 0 6%,rgba(84,151,255,.14) 6.5%,transparent 7.8% 13%),
+  repeating-radial-gradient(ellipse 42% 56% at 50% 52%,transparent 0 9%,rgba(157,105,255,.11) 9.5%,transparent 11% 18%),
+  radial-gradient(ellipse 65% 30% at 50% 52%,rgba(38,105,220,.13),transparent 74%),
+  conic-gradient(from 15deg at 50% 52%,transparent 0deg,rgba(66,137,255,.08) 42deg,transparent 94deg,rgba(155,91,255,.09) 166deg,transparent 225deg,rgba(66,137,255,.07) 300deg,transparent 360deg)}
 }
-@media(max-width:520px){body::before{background:
- radial-gradient(1px 1px at 12% 18%,rgba(235,242,255,.62) 50%,transparent 100%),
- radial-gradient(1px 1px at 78% 22%,rgba(205,220,255,.5) 50%,transparent 100%),
- radial-gradient(1px 1px at 34% 76%,rgba(255,255,255,.55) 50%,transparent 100%),
- radial-gradient(ellipse 95% 60% at 15% 28%,rgba(34,86,190,.19),transparent 72%),
- radial-gradient(ellipse 90% 70% at 85% 75%,rgba(94,48,190,.16),transparent 74%),
- radial-gradient(ellipse at 50% 50%,#080d1b 0%,#02040b 84%)}}
+@media(max-width:520px){
+ html{background-position:50% 52%,50% 52%,50% 52%,50% 52%,50% 50%,50% 50%,50% 50%}
+}
 @media(prefers-reduced-motion:reduce){body::before,body::after{animation:none!important}}
  
  
