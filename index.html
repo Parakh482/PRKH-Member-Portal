@@ -360,36 +360,47 @@ html.gate #tspdc-pill{visibility:hidden;animation:gSafeVis 0s 4s forwards}
 @media(prefers-reduced-motion:reduce){.si-form,#tspdc-lg .tspdc-login-card{transform:none!important;transition:none!important;will-change:auto}.si-form:after,#tspdc-lg .tspdc-login-card:after{display:none}}
 
 
-/* PRKH DEEP SPACE BACKGROUND — decorative-only CSS layer; app content and logic stay untouched. */
-html{background:#03050a}
+/* PRKH REALISTIC BLACK HOLE — layered gravitational-lensing / accretion-disk effect. */
+html{background:#020308}
 body{background:transparent!important;isolation:isolate}
 body::before{
  content:"";position:fixed;inset:0;z-index:-2;pointer-events:none;
  background:
-  radial-gradient(ellipse 52% 48% at 78% 42%,rgba(91,42,15,.28),transparent 72%),
-  radial-gradient(ellipse 60% 55% at 72% 48%,rgba(17,42,91,.22),transparent 74%),
-  radial-gradient(ellipse 100% 100% at 50% 50%,#080b13 0%,#03050a 78%);
+  radial-gradient(1px 1px at 9% 18%,rgba(225,235,255,.52) 50%,transparent 100%),
+  radial-gradient(1px 1px at 22% 73%,rgba(210,225,255,.42) 50%,transparent 100%),
+  radial-gradient(1.5px 1.5px at 41% 29%,rgba(255,255,255,.55) 50%,transparent 100%),
+  radial-gradient(1px 1px at 63% 82%,rgba(220,230,255,.38) 50%,transparent 100%),
+  radial-gradient(1px 1px at 84% 14%,rgba(255,255,255,.48) 50%,transparent 100%),
+  radial-gradient(1px 1px at 92% 61%,rgba(205,220,255,.38) 50%,transparent 100%),
+  radial-gradient(ellipse 58% 52% at 76% 42%,rgba(102,43,16,.23),transparent 72%),
+  radial-gradient(ellipse 68% 62% at 72% 47%,rgba(17,39,87,.19),transparent 76%),
+  radial-gradient(ellipse at 50% 50%,#080b13 0%,#020308 82%);
 }
 body::after{
  content:"";position:fixed;z-index:-1;pointer-events:none;
- width:min(78vw,1120px);height:min(48vw,690px);
- right:-13vw;top:25vh;border-radius:50%;
+ width:min(104vw,1480px);height:min(61vw,850px);
+ right:-20vw;top:17vh;border-radius:50%;
  background:
-  radial-gradient(ellipse at center,transparent 0 34%,rgba(3,5,10,.98) 35% 38%,transparent 39%),
-  conic-gradient(from 18deg at 50% 50%,transparent 0deg,rgba(255,117,43,.05) 34deg,rgba(255,187,112,.72) 48deg,rgba(255,231,202,.88) 54deg,rgba(255,139,54,.62) 61deg,transparent 82deg,transparent 180deg,rgba(255,135,60,.08) 214deg,rgba(255,174,100,.42) 232deg,transparent 250deg,transparent 360deg);
- -webkit-mask:radial-gradient(ellipse at center,transparent 0 31%,#000 38% 46%,transparent 61%);
- mask:radial-gradient(ellipse at center,transparent 0 31%,#000 38% 46%,transparent 61%);
- filter:blur(13px) drop-shadow(0 0 28px rgba(255,128,54,.28));
- opacity:.78;transform:rotate(-13deg);
- animation:prkhGravityDrift 34s linear infinite;
+  radial-gradient(ellipse at 50% 50%,#000 0 17.2%,rgba(0,0,0,.98) 18.2%,transparent 19.2%),
+  radial-gradient(ellipse at 50% 50%,transparent 17.4%,rgba(255,248,229,.95) 18.1%,rgba(255,190,116,.94) 18.8%,rgba(255,111,42,.70) 20%,transparent 23.2%),
+  radial-gradient(ellipse at 50% 50%,transparent 20%,rgba(255,126,48,.22) 24%,rgba(255,177,91,.42) 29%,rgba(255,91,27,.20) 38%,transparent 65%),
+  conic-gradient(from 12deg at 50% 50%,transparent 0deg,rgba(255,111,43,.08) 24deg,rgba(255,199,126,.72) 39deg,rgba(255,244,216,.96) 44deg,rgba(255,145,63,.82) 51deg,rgba(190,65,24,.18) 67deg,transparent 86deg,transparent 157deg,rgba(255,129,54,.12) 183deg,rgba(255,186,111,.64) 207deg,rgba(255,231,193,.84) 214deg,rgba(255,116,39,.48) 222deg,transparent 246deg,transparent 360deg);
+ background-blend-mode:screen,normal,screen,screen;
+ filter:drop-shadow(0 0 10px rgba(255,157,83,.55)) drop-shadow(0 0 38px rgba(255,91,30,.25));
+ opacity:.88;
+ transform:perspective(1100px) rotateX(67deg) rotateZ(-14deg);
+ animation:prkhGravityDrift 46s linear infinite;
 }
-@keyframes prkhGravityDrift{from{transform:rotate(-13deg) scale(1)}to{transform:rotate(347deg) scale(1.025)}}
+@keyframes prkhGravityDrift{
+ from{transform:perspective(1100px) rotateX(67deg) rotateZ(-14deg) scale(1)}
+ to{transform:perspective(1100px) rotateX(67deg) rotateZ(346deg) scale(1.018)}
+}
 @media(max-width:899px){
- body::after{width:112vw;height:70vw;right:-40vw;top:23vh;opacity:.52;filter:blur(15px)}
+ body::after{width:126vw;height:76vw;right:-40vw;top:21vh;opacity:.68;filter:drop-shadow(0 0 9px rgba(255,157,83,.48)) drop-shadow(0 0 30px rgba(255,91,30,.22))}
 }
 @media(max-width:520px){
- body::before{background:radial-gradient(ellipse 90% 55% at 80% 35%,rgba(100,48,19,.2),transparent 72%),radial-gradient(ellipse 100% 100% at 50% 50%,#080b13 0%,#03050a 82%)}
- body::after{width:138vw;height:86vw;right:-57vw;top:19vh;opacity:.38;filter:blur(17px)}
+ body::before{background:radial-gradient(ellipse 90% 55% at 80% 35%,rgba(100,48,19,.18),transparent 72%),radial-gradient(ellipse at 50% 50%,#080b13 0%,#020308 84%)}
+ body::after{width:148vw;height:90vw;right:-54vw;top:19vh;opacity:.58}
 }
 @media(prefers-reduced-motion:reduce){body::after{animation:none}}
 
