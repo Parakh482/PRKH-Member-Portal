@@ -446,6 +446,70 @@ body::after{
  border-color:rgba(220,230,250,.18)!important;
 }
 
+
+/* PRKH GLOBAL GLASS TRANSPARENCY — keep the cosmic background visible through every page surface. */
+:root{
+ --sf:rgba(8,13,29,.30);
+ --bg:rgba(5,9,22,.20);
+ --pr-t:rgba(91,132,218,.14);
+ --bd:rgba(190,210,245,.20);
+ --tx:#eef3ff;
+ --mu:#b7c4df;
+}
+body{
+ background:transparent!important;
+ color:var(--tx)!important;
+}
+header{
+ background:rgba(5,10,25,.30)!important;
+ border-bottom:1px solid rgba(190,210,245,.18);
+ box-shadow:0 8px 28px rgba(0,0,0,.10)!important;
+ -webkit-backdrop-filter:blur(5px);
+ backdrop-filter:blur(5px);
+}
+nav{
+ background:rgba(5,10,25,.24)!important;
+ border:1px solid rgba(190,210,245,.16)!important;
+ box-shadow:0 8px 26px rgba(0,0,0,.08)!important;
+ -webkit-backdrop-filter:blur(5px);
+ backdrop-filter:blur(5px);
+}
+.card,.skel-card,.library-book-card,.site-gallery figure{
+ background:rgba(5,10,25,.26)!important;
+ border-color:rgba(190,210,245,.18)!important;
+ box-shadow:0 8px 26px rgba(0,0,0,.10)!important;
+ -webkit-backdrop-filter:blur(4px);
+ backdrop-filter:blur(4px);
+}
+.hero{
+ background:linear-gradient(135deg,rgba(8,20,48,.42),rgba(28,65,135,.34))!important;
+ border:1px solid rgba(190,210,245,.20);
+ box-shadow:0 10px 30px rgba(0,0,0,.12)!important;
+ -webkit-backdrop-filter:blur(4px);
+ backdrop-filter:blur(4px);
+}
+.si-art{
+ background:radial-gradient(ellipse at 50% 48%,rgba(91,133,255,.12),transparent 58%),rgba(5,10,25,.22)!important;
+ border-color:rgba(190,210,245,.18)!important;
+ box-shadow:inset 0 0 45px rgba(89,119,255,.07),0 12px 36px rgba(0,0,0,.10)!important;
+}
+select,input,textarea{
+ background:rgba(5,10,25,.30)!important;
+ color:var(--tx)!important;
+ border-color:rgba(190,210,245,.24)!important;
+}
+select option{background:#101a32;color:#eef3ff}
+th,.library-stock-counts>div,.library-admin-stats>div{
+ background:rgba(91,132,218,.12)!important;
+ color:var(--tx)!important;
+}
+.hint,.tag,.chip,.seg,.ico,.site-photo-placeholder{
+ background:rgba(91,132,218,.12)!important;
+ color:var(--tx);
+}
+tr:hover td{background:rgba(91,132,218,.10)!important}
+.foot{border-color:rgba(190,210,245,.18)!important}
+
 </style></head><body>
 <header><div class="brand"><div><b>PRKH Member Portal</b><span>Attendance · Timetables · Library</span></div></div> </header>
 <nav id="nav" aria-label="Main"></nav><main id="app" aria-live="polite"></main><div id="printarea" aria-hidden="true"></div>
