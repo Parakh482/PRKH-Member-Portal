@@ -2601,30 +2601,73 @@ function trainingDesk(){
  if(window.matchMedia&&window.matchMedia("(max-width:520px)").matches===false){}
  const canvas=document.createElement("canvas");canvas.id="prkh-solar-bg";canvas.setAttribute("aria-hidden","true");document.body.prepend(canvas);
  const ctx=canvas.getContext("2d",{alpha:false});if(!ctx)return;
- let w=0,h=0,dpr=1,stars=[],raf=0,last=0,visible=true,elapsed=0,galaxyCanvas=null,galaxyCtx=null;
+ let w=0,h=0,dpr=1,stars=[],raf=0,last=0,visible=true,elapsed=0,galaxies=[];
  const reduce=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
  const rand=(a,b)=>a+Math.random()*(b-a);
  function buildGalaxies(){
-  galaxyCanvas=document.createElement("canvas");galaxyCanvas.width=Math.round(w*dpr);galaxyCanvas.height=Math.round(h*dpr);
-  galaxyCtx=galaxyCanvas.getContext("2d");if(!galaxyCtx)return;galaxyCtx.setTransform(dpr,0,0,dpr,0,0);
-  const palettes=[["110,153,255","168,112,255"],["90,190,220","116,132,255"],["255,174,112","202,111,220"],["124,151,255","90,203,190"],["194,137,255","255,167,126"]];
-  const layouts=[[.16,.24,.78,-.34],[.79,.19,.64,.48],[.72,.77,.72,-.58],[.24,.78,.56,.25],[.48,.48,.38,-.18]];
+  galaxies=[];
+  // Five observed galaxy morphologies: grand-design spiral, barred spiral,
+  // elliptical, edge-on spiral and irregular star-forming galaxy.
+  const layouts=[
+   {x:.16,y:.24,size:.78,tilt:-.34,type:"spiral",arms:2,spin:.0048,colors:["111,153,255","184,132,255"]},
+   {x:.79,y:.19,size:.64,tilt:.48,type:"barred",arms:2,spin:-.0037,colors:["100,190,220","150,139,255"]},
+   {x:.72,y:.77,size:.72,tilt:-.58,type:"elliptical",arms:0,spin:.0012,colors:["255,190,132","218,151,210"]},
+   {x:.24,y:.78,size:.56,tilt:.25,type:"edge",arms:2,spin:.0031,colors:["126,165,255","104,205,194"]},
+   {x:.48,y:.48,size:.38,tilt:-.18,type:"irregular",arms:0,spin:-.0052,colors:["194,145,255","255,174,132"]}
+  ];
   layouts.forEach((g,index)=>{
-   const x=w*g[0],y=h*g[1],radius=Math.min(w,h)*g[2]*.30,tilt=g[3],colors=palettes[index];
-   galaxyCtx.save();galaxyCtx.translate(x,y);galaxyCtx.rotate(tilt);
-   const haze=galaxyCtx.createRadialGradient(0,0,2,radius*.04,0,radius*1.45);
-   haze.addColorStop(0,"rgba("+colors[0]+",.20)");haze.addColorStop(.22,"rgba("+colors[1]+",.11)");haze.addColorStop(.62,"rgba("+colors[0]+",.045)");haze.addColorStop(1,"rgba("+colors[0]+",0)");
-   galaxyCtx.fillStyle=haze;galaxyCtx.beginPath();galaxyCtx.ellipse(0,0,radius*1.45,radius*.56,0,0,Math.PI*2);galaxyCtx.fill();
-   const core=galaxyCtx.createRadialGradient(0,0,1,0,0,radius*.32);core.addColorStop(0,"rgba(255,239,220,.42)");core.addColorStop(.18,"rgba("+colors[0]+",.24)");core.addColorStop(1,"rgba("+colors[1]+",0)");
-   galaxyCtx.fillStyle=core;galaxyCtx.beginPath();galaxyCtx.arc(0,0,radius*.32,0,Math.PI*2);galaxyCtx.fill();
-   for(let arm=0;arm<3;arm++){
-    for(let n=0;n<105;n++){
-     const p=Math.sqrt(Math.random()),r=radius*(.12+p*.94),angle=arm*Math.PI*2/3+p*4.9+rand(-.28,.28),px=Math.cos(angle)*r,py=Math.sin(angle)*r*.40+rand(-radius*.035,radius*.035);
-     const alpha=(.08+Math.random()*.24)*(1-p*.48);galaxyCtx.fillStyle="rgba("+colors[n%2]+","+alpha+")";galaxyCtx.beginPath();galaxyCtx.arc(px,py,rand(.35,1.25)*(1-p*.38),0,Math.PI*2);galaxyCtx.fill();
+   const radius=Math.max(48,Math.min(w,h)*g.size*.30),flat=g.type==="edge"?.22:g.type==="elliptical"?.68:.43;
+   const gw=radius*3.5,gh=radius*3.5*flat,off=document.createElement("canvas");
+   off.width=Math.max(2,Math.round(gw*dpr));off.height=Math.max(2,Math.round(gh*dpr));
+   const c=off.getContext("2d");if(!c)return;c.setTransform(dpr,0,0,dpr,0,0);
+   const cx=gw/2,cy=gh/2,rx=gw*.43,ry=gh*.43;
+   c.save();c.translate(cx,cy);
+   // Diffuse stellar halo and a luminous, densely packed galactic bulge.
+   const halo=c.createRadialGradient(0,0,2,0,0,rx);
+   halo.addColorStop(0,"rgba("+g.colors[0]+",.19)");halo.addColorStop(.28,"rgba("+g.colors[1]+",.105)");halo.addColorStop(.68,"rgba("+g.colors[0]+",.035)");halo.addColorStop(1,"rgba("+g.colors[0]+",0)");
+   c.fillStyle=halo;c.beginPath();c.ellipse(0,0,rx,ry,0,0,Math.PI*2);c.fill();
+   const bulge=c.createRadialGradient(-radius*.025,-radius*.025,1,0,0,radius*.58);
+   bulge.addColorStop(0,"rgba(255,246,225,.58)");bulge.addColorStop(.12,"rgba("+g.colors[0]+",.34)");bulge.addColorStop(.48,"rgba("+g.colors[1]+",.12)");bulge.addColorStop(1,"rgba("+g.colors[1]+",0)");
+   c.fillStyle=bulge;c.beginPath();c.ellipse(0,0,radius*.58,radius*.58*flat,0,0,Math.PI*2);c.fill();
+   if(g.type==="spiral"||g.type==="barred"){
+    // Dense logarithmic spiral arms with star-forming knots and fine dust lanes.
+    for(let arm=0;arm<g.arms;arm++)for(let n=0;n<1050;n++){
+     const p=Math.pow(Math.random(),.72),rr=radius*(.10+p*.92),a=arm*Math.PI+Math.log(1+rr/radius*5)*2.25+rand(-.20,.20);
+     const px=Math.cos(a)*rr,py=Math.sin(a)*rr*flat+rand(-radius*.018,radius*.018);
+     const alpha=(.045+Math.random()*.20)*(1-p*.5),sz=rand(.35,1.35)*(1-p*.3);
+     c.fillStyle="rgba("+g.colors[n%2]+","+alpha+")";c.beginPath();c.arc(px,py,sz,0,Math.PI*2);c.fill();
+     if(Math.random()<.045){c.fillStyle="rgba(255,224,190,"+rand(.12,.34)+")";c.beginPath();c.arc(px,py,rand(1,2.5),0,Math.PI*2);c.fill()}
     }
+    if(g.type==="barred"){c.save();c.rotate(-.10);const bar=c.createLinearGradient(-radius*.5,0,radius*.5,0);bar.addColorStop(0,"rgba("+g.colors[0]+",0)");bar.addColorStop(.5,"rgba(255,220,184,.30)");bar.addColorStop(1,"rgba("+g.colors[0]+",0)");c.fillStyle=bar;c.fillRect(-radius*.55,-radius*.075,radius*1.1,radius*.15);c.restore()}
+    // Subtle dark lanes cut through the luminous disk, like interstellar dust.
+    c.globalCompositeOperation="multiply";c.strokeStyle="rgba(15,22,43,.20)";c.lineWidth=Math.max(1,radius*.018);
+    for(let arm=0;arm<g.arms;arm++){c.beginPath();for(let j=0;j<=80;j++){const p=j/80,rr=radius*(.20+p*.70),a=arm*Math.PI+Math.log(1+rr/radius*5)*2.25+.17;c.lineTo(Math.cos(a)*rr,Math.sin(a)*rr*flat)}c.stroke()}c.globalCompositeOperation="source-over";
+   }else if(g.type==="elliptical"){
+    // Smooth, old-star population with layered elliptical isophotes.
+    for(let ring=0;ring<8;ring++){c.strokeStyle="rgba("+g.colors[ring%2]+","+(.035+ring*.004)+")";c.lineWidth=radius*.055;c.beginPath();c.ellipse(0,0,radius*(.22+ring*.105),radius*(.22+ring*.105)*.68,0,0,Math.PI*2);c.stroke()}
+    for(let n=0;n<1250;n++){const a=rand(0,Math.PI*2),rr=radius*Math.sqrt(Math.random()),x=Math.cos(a)*rr,y=Math.sin(a)*rr*.68;c.fillStyle="rgba(255,"+Math.round(rand(190,225))+","+Math.round(rand(145,195))+","+rand(.04,.22)+")";c.beginPath();c.arc(x,y,rand(.3,1.15),0,Math.PI*2);c.fill()}
+   }else if(g.type==="edge"){
+    // Thin edge-on disk, central bulge and a broken, uneven dust band.
+    const disk=c.createLinearGradient(0,-radius*.20,0,radius*.20);disk.addColorStop(0,"rgba("+g.colors[0]+",0)");disk.addColorStop(.40,"rgba("+g.colors[0]+",.16)");disk.addColorStop(.50,"rgba(255,225,195,.28)");disk.addColorStop(.62,"rgba("+g.colors[1]+",.13)");disk.addColorStop(1,"rgba("+g.colors[0]+",0)");
+    c.fillStyle=disk;c.beginPath();c.ellipse(0,0,radius*1.22,radius*.20,0,0,Math.PI*2);c.fill();
+    c.strokeStyle="rgba(12,18,35,.48)";c.lineWidth=radius*.035;c.beginPath();c.moveTo(-radius*1.05,rand(-2,2));c.quadraticCurveTo(0,radius*.025,radius*1.05,rand(-2,2));c.stroke();
+    for(let n=0;n<850;n++){const x=rand(-radius*1.1,radius*1.1),y=rand(-radius*.15,radius*.15);c.fillStyle="rgba("+g.colors[n%2]+","+rand(.06,.28)+")";c.beginPath();c.arc(x,y,rand(.35,1.25),0,Math.PI*2);c.fill()}
+   }else{
+    // Asymmetric star-forming knots and gas clouds, without a perfect disk.
+    for(let n=0;n<18;n++){const x=rand(-radius*.72,radius*.72),y=rand(-radius*.32,radius*.32),r=rand(radius*.035,radius*.15),cloud=c.createRadialGradient(x,y,1,x,y,r);cloud.addColorStop(0,"rgba("+g.colors[n%2]+",.20)");cloud.addColorStop(1,"rgba("+g.colors[n%2]+",0)");c.fillStyle=cloud;c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fill()}
+    for(let n=0;n<1050;n++){const x=rand(-radius*.85,radius*.85),y=rand(-radius*.48,radius*.48);c.fillStyle="rgba("+g.colors[n%2]+","+rand(.05,.24)+")";c.beginPath();c.arc(x,y,rand(.35,1.5),0,Math.PI*2);c.fill()}
    }
-   galaxyCtx.restore();
+   c.restore();
+   galaxies.push({canvas:off,x:w*g.x,y:h*g.y,width:gw,height:gh,tilt:g.tilt,spin:g.spin,phase:rand(0,Math.PI*2),drift:rand(2,7),type:g.type});
   });
+ }
+ function drawGalaxies(t){
+  for(const g of galaxies){
+   const drift=Math.sin(t*.035+g.phase)*g.drift;
+   ctx.save();ctx.translate(g.x+drift,g.y+Math.cos(t*.027+g.phase)*g.drift*.55);
+   ctx.rotate(g.tilt+(!reduce?t*g.spin:0));
+   ctx.globalAlpha=.92;ctx.drawImage(g.canvas,-g.width/2,-g.height/2,g.width,g.height);ctx.restore();
+  }
  }
  function resize(){
   w=Math.max(1,innerWidth);h=Math.max(1,innerHeight);dpr=Math.min(devicePixelRatio||1,1.5);
@@ -2638,7 +2681,7 @@ function trainingDesk(){
   const neb=ctx.createRadialGradient(w*.72,h*.42,0,w*.72,h*.42,Math.max(w,h)*.72);
   neb.addColorStop(0,"rgba(18,31,58,.20)");neb.addColorStop(.55,"rgba(7,15,31,.11)");neb.addColorStop(1,"rgba(1,3,8,0)");
   ctx.fillStyle=neb;ctx.fillRect(0,0,w,h);
-  if(galaxyCanvas)ctx.drawImage(galaxyCanvas,0,0,w,h);
+  drawGalaxies(t);
   for(const s of stars){
    const slow=.5+.5*Math.sin(t*s.rate+s.phase);
    const shimmer=.5+.5*Math.sin(t*(s.rate*3.7+.55)+s.phase*1.73);
