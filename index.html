@@ -534,7 +534,7 @@ async function gotrue(method,path,body,bearer){
  if(!r.ok)throw new Error(j.error_description||j.msg||j.message||("Login failed ("+r.status+")"));return j}
 const authCall=(path,body,bearer)=>gotrue("POST",path,body,bearer);
 function aalOf(t){try{return JSON.parse(atob(String(t).split(".")[1].replace(/-/g,"+").replace(/_/g,"/"))).aal||"aal1"}catch(e){return"aal1"}}
-const needs2fa=()=>!!S&&S.aal!="aal2";
+const needs2fa=()=>!!S&&S.aal!="aal2"&&(LV===null||LV>=2);
 function adopt(j){S={access_token:j.access_token,refresh_token:j.refresh_token,expires_at:Date.now()+(j.expires_in||3600)*1000,email:String((j.user&&j.user.email)||(S&&S.email)||"").toLowerCase(),aal:aalOf(j.access_token)};LV=null;verifiedCheckAt=0;EMAIL_UNVERIFIED=false;saveS()}
 let refreshing=null,LEVEL_ERR=false,EMAIL_UNVERIFIED=false,verifiedCheckAt=0;
 async function token(){
@@ -619,11 +619,11 @@ function col(c,f=[],ob=null,lim=0){
 /* ---- staff identity ---- */
 async function myLevel(){
  if(LV!==null)return LV;
- if(!S){LV=0;return 0}
+ if(!S){LV=0;drawPill();return 0}
  for(let i=0;i<5;i++){
   const t=await token();
-  if(!S){LV=0;return 0}
-  if(t){try{LV=Number(await rest("POST","",{},null,"tspdc_level"))||0;if(LEVEL_ERR){LEVEL_ERR=false;drawPill()}return LV}catch(e){}}
+  if(!S){LV=0;drawPill();return 0}
+  if(t){try{LV=Number(await rest("POST","",{},null,"tspdc_level"))||0;LEVEL_ERR=false;drawPill();return LV}catch(e){}}
   await new Promise(r=>setTimeout(r,600*(i+1)))}
  LEVEL_ERR=true;drawPill();return 0}
 const user={async canEdit(){return(await myLevel())>=2},async can(){return(await myLevel())>=1},async me(){return{id:S?S.email:""}}};
@@ -773,7 +773,7 @@ async function stepEnroll(old){
  w.innerHTML=card('<h3 style="margin:0 0 4px">Set up 2-step verification</h3><p style="margin:0;color:#475569;font-size:13px">1. Install Google Authenticator, Microsoft Authenticator or Authy on your phone.<br>2. Scan this code, or type the key below into the app.<br>3. Enter the 6-digit code the app shows.</p><div style="text-align:center;margin:10px 0"><img id="tspdc-qr" alt="QR code for your authenticator app" width="180" height="180" style="background:#fff"></div><div style="font-size:12px;word-break:break-all;text-align:center;color:#475569">Key: <b id="tspdc-key"></b></div>'+CODE+ERR+BTNS("Verify and finish"));
  w.querySelector("#tspdc-qr").src=en.totp.qr_code;w.querySelector("#tspdc-key").textContent=en.totp.secret;
  wire(w,"Verify and finish",async()=>{await verify(en.id,w.querySelector("#tspdc-cd").value);location.reload()})}
-function openLogin(){if(S&&needs2fa())step2().catch(()=>stepLogin());else stepLogin()}
+async function openLogin(){if(S){try{const level=await myLevel();if(level>=2&&needs2fa()){await step2();return}if(level>=1)return}catch(e){}}stepLogin()}
 function drawPill(){
  if(!document.body)return;let b=document.getElementById("tspdc-pill");
  if(!b){b=document.createElement("div");b.id="tspdc-pill";b.setAttribute("role","region");b.setAttribute("aria-label","Staff account");
