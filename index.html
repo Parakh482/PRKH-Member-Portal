@@ -350,7 +350,8 @@ html.gate #tspdc-pill{visibility:hidden;animation:gSafeVis 0s 4s forwards}
 .si-art:before,.si-art:after{content:"";position:absolute;inset:12%;border:1px solid rgba(129,160,255,.09);border-radius:50%;transform:rotate(-24deg) scaleY(.42);pointer-events:none}
 .si-art:after{inset:20%;transform:rotate(32deg) scaleY(.5);border-color:rgba(198,126,255,.1)}
 .si-art canvas{display:block;width:100%;height:100%;min-height:220px;touch-action:pan-y;position:relative;z-index:1}
-@media(max-width:599px){.si{gap:14px}.si-art{display:block;order:-1;width:min(100%,360px);height:180px;border-radius:20px;margin:0 auto}.si-art canvas{min-height:0}}\n@media(min-width:600px) and (max-width:999px){.si-art{display:block;order:-1;height:220px;border-radius:24px}}
+@media(max-width:599px){.si{gap:14px}.si-art{display:block;order:-1;width:min(100%,360px);height:180px;border-radius:20px;margin:0 auto}.si-art canvas{min-height:0}}
+@media(min-width:600px) and (max-width:999px){.si-art{display:block;order:-1;height:220px;border-radius:24px}}
 @media(min-width:1000px){.si{grid-template-columns:repeat(2,minmax(0,1fr));min-height:560px}.si-art{display:block;border-radius:24px}}
 /* Pointer-responsive glass movement for both login surfaces. */
 .si-form,#tspdc-lg .tspdc-login-card{position:relative;isolation:isolate;transform:perspective(900px) rotateX(var(--login-tilt-x,0deg)) rotateY(var(--login-tilt-y,0deg)) scale(var(--login-motion-scale,1));transform-style:preserve-3d;transition:transform 145ms cubic-bezier(.18,.78,.22,1);will-change:transform}
@@ -470,6 +471,18 @@ th,.library-stock-counts>div,.library-admin-stats>div{
 tr:hover td{background:rgba(91,132,218,.10)!important}
 .foot{border-color:rgba(190,210,245,.18)!important}
 
+
+/* same look on tablet, laptop and large screens */
+@media(min-width:600px) and (max-width:899px){
+  header{padding-inline:max(14px,calc(50% - 346px))}
+  nav{padding-inline:max(9px,calc(50% - 351px))}
+  main{max-width:720px}
+}
+@media(min-width:900px){
+  body{grid-template-columns:232px minmax(0,900px);justify-content:center;align-content:start}
+  main{margin:0}
+  header{border-radius:0 0 18px 18px}
+}
 </style></head><body>
 <header><div class="brand"><div><b>PRKH Member Portal</b><span>Attendance · Timetables · Library</span></div></div> </header>
 <nav id="nav" aria-label="Main"></nav><main id="app" aria-live="polite"></main><div id="printarea" aria-hidden="true"></div>
