@@ -496,10 +496,13 @@ function modal(){
   st.textContent=`
    #tspdc-lg{background:radial-gradient(ellipse at 18% 18%,rgba(59,130,246,.34),transparent 42%),radial-gradient(ellipse at 82% 78%,rgba(14,165,233,.25),transparent 40%),rgba(7,18,39,.78)!important;backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px);animation:tspdcLoginFade .24s ease-out both}
    #tspdc-lg .tspdc-login-card{animation:tspdcLoginPop .42s cubic-bezier(.2,.8,.2,1) both;border:1px solid rgba(255,255,255,.72)}
-   #tspdc-lg .tspdc-login-card{position:relative;isolation:isolate;overflow:hidden;background:rgba(255,255,255,.78)!important;-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
-   #tspdc-lg .tspdc-login-card:before{content:"PRKH";position:absolute;inset:0;display:grid;place-items:center;z-index:0;pointer-events:none;font:900 clamp(64px,16vw,112px)/1 system-ui,sans-serif;letter-spacing:.08em;color:rgba(23,75,145,.10);text-shadow:0 2px 18px rgba(37,99,235,.08)}
+   #tspdc-lg .tspdc-login-card{position:relative;isolation:isolate;overflow:hidden;background:rgba(10,28,52,.66)!important;color:#f8fafc!important;border:1px solid rgba(255,255,255,.32)!important;-webkit-backdrop-filter:blur(22px) saturate(145%);backdrop-filter:blur(22px) saturate(145%);box-shadow:0 24px 70px rgba(2,12,35,.42),inset 0 1px 0 rgba(255,255,255,.16)!important}
+   #tspdc-lg .tspdc-login-card:before{content:"PRKH";position:absolute;inset:0;display:grid;place-items:center;z-index:0;pointer-events:none;font:900 clamp(64px,16vw,112px)/1 system-ui,sans-serif;letter-spacing:.08em;color:rgba(255,255,255,.075);text-shadow:0 2px 18px rgba(147,197,253,.10)}
    #tspdc-lg .tspdc-login-card>*{position:relative;z-index:1}
-   #tspdc-lg h3{font-size:21px;letter-spacing:-.45px;color:#102b50}
+   #tspdc-lg h3{font-size:21px;letter-spacing:-.45px;color:#fff}
+   #tspdc-lg .tspdc-login-card p{color:#dbeafe!important}
+   #tspdc-lg .tspdc-login-card label{color:#f1f5f9!important}
+   #tspdc-lg .tspdc-login-card input{background:rgba(255,255,255,.96);color:#0f172a}
    #tspdc-lg input{transition:border-color .18s ease,box-shadow .18s ease,background .18s ease}
    #tspdc-lg input:focus{outline:none;border-color:#2563eb!important;box-shadow:0 0 0 4px rgba(37,99,235,.13);background:#fbfdff}
    #tspdc-lg button{transition:transform .16s ease,box-shadow .16s ease,background .16s ease,opacity .16s ease}
