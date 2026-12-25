@@ -360,9 +360,9 @@ html.gate #tspdc-pill{visibility:hidden;animation:gSafeVis 0s 4s forwards}
 @media(prefers-reduced-motion:reduce){.si-form,#tspdc-lg .tspdc-login-card{transform:none!important;transition:none!important;will-change:auto}.si-form:after,#tspdc-lg .tspdc-login-card:after{display:none}}
 
 
-/* PRKH BLACK HOLE — spherical shadow, thin accretion disk and lensing halo. */
-html{background:#020308}
-body{background:transparent!important;isolation:isolate}
+/* PRKH BLACK HOLE — full-viewport background layer. */
+html{background:#020308;min-height:100%;background-attachment:fixed}
+body{background:transparent!important;isolation:isolate;min-height:100vh}
 body::before{
  content:"";position:fixed;inset:0;z-index:-2;pointer-events:none;
  background:
@@ -378,28 +378,33 @@ body::before{
 }
 body::after{
  content:"";position:fixed;z-index:-1;pointer-events:none;
- width:min(78vw,900px);height:min(78vw,900px);
- right:-7vw;top:8vh;border-radius:50%;
+ inset:0;width:100vw;height:100vh;border-radius:0;
  background:
-  radial-gradient(circle at 50% 50%,#000 0 19.5%,#010207 20.5%,rgba(2,4,9,.98) 21.5%,transparent 22.2%),
-  radial-gradient(circle at 50% 50%,transparent 19.8%,rgba(213,225,255,.82) 20.5%,rgba(255,245,222,.98) 21.1%,rgba(255,174,103,.92) 21.8%,rgba(255,105,43,.62) 23%,transparent 26%),
-  radial-gradient(ellipse 49% 15% at 50% 50%,transparent 38%,rgba(255,112,48,.20) 43%,rgba(255,192,122,.86) 47%,rgba(255,245,222,.98) 49%,rgba(255,143,66,.90) 51%,rgba(150,48,21,.48) 56%,transparent 70%),
-  radial-gradient(ellipse 46% 25% at 50% 50%,transparent 53%,rgba(255,138,65,.17) 62%,transparent 78%),
-  radial-gradient(circle at 50% 50%,transparent 29%,rgba(255,132,60,.12) 35%,transparent 58%);
+  radial-gradient(circle at 72% 48%,#000 0 12.5%,#010207 13.2%,rgba(2,4,9,.98) 14%,transparent 14.8%),
+  radial-gradient(circle at 72% 48%,transparent 12.8%,rgba(213,225,255,.82) 13.3%,rgba(255,245,222,.98) 13.8%,rgba(255,174,103,.92) 14.4%,rgba(255,105,43,.62) 16%,transparent 18%),
+  radial-gradient(ellipse 34% 10% at 72% 48%,transparent 38%,rgba(255,112,48,.20) 43%,rgba(255,192,122,.86) 47%,rgba(255,245,222,.98) 49%,rgba(255,143,66,.90) 51%,rgba(150,48,21,.48) 56%,transparent 70%),
+  radial-gradient(ellipse 32% 18% at 72% 48%,transparent 53%,rgba(255,138,65,.17) 62%,transparent 78%),
+  radial-gradient(circle at 72% 48%,transparent 20%,rgba(255,132,60,.12) 25%,transparent 42%);
  filter:drop-shadow(0 0 13px rgba(255,165,99,.45)) drop-shadow(0 0 42px rgba(255,91,35,.19));
- opacity:.9;
+ opacity:.92;
  animation:prkhBlackHolePulse 16s ease-in-out infinite alternate;
 }
 @keyframes prkhBlackHolePulse{
- from{transform:scale(.985);filter:drop-shadow(0 0 10px rgba(255,165,99,.38)) drop-shadow(0 0 34px rgba(255,91,35,.16))}
- to{transform:scale(1.018);filter:drop-shadow(0 0 17px rgba(255,190,128,.58)) drop-shadow(0 0 48px rgba(255,91,35,.25))}
+ from{transform:scale(1);filter:drop-shadow(0 0 10px rgba(255,165,99,.38)) drop-shadow(0 0 34px rgba(255,91,35,.16))}
+ to{transform:scale(1.012);filter:drop-shadow(0 0 17px rgba(255,190,128,.58)) drop-shadow(0 0 48px rgba(255,91,35,.25))}
 }
 @media(max-width:899px){
- body::after{width:100vw;height:100vw;right:-34vw;top:15vh;opacity:.72}
+ body::after{
+  background:
+   radial-gradient(circle at 72% 42%,#000 0 11%,#010207 11.8%,rgba(2,4,9,.98) 12.5%,transparent 13.2%),
+   radial-gradient(circle at 72% 42%,transparent 11.2%,rgba(213,225,255,.82) 11.8%,rgba(255,245,222,.98) 12.3%,rgba(255,174,103,.92) 13%,rgba(255,105,43,.62) 14.5%,transparent 16.5%),
+   radial-gradient(ellipse 48% 9% at 72% 42%,transparent 38%,rgba(255,112,48,.20) 43%,rgba(255,192,122,.86) 47%,rgba(255,245,222,.98) 49%,rgba(255,143,66,.90) 51%,rgba(150,48,21,.48) 56%,transparent 70%),
+   radial-gradient(ellipse 44% 16% at 72% 42%,transparent 53%,rgba(255,138,65,.17) 62%,transparent 78%);
+ }
 }
 @media(max-width:520px){
  body::before{background:radial-gradient(ellipse 90% 55% at 80% 35%,rgba(78,39,22,.15),transparent 72%),radial-gradient(ellipse at 50% 50%,#080b13 0%,#020308 84%)}
- body::after{width:112vw;height:112vw;right:-43vw;top:14vh;opacity:.62}
+ body::after{opacity:.72}
 }
 @media(prefers-reduced-motion:reduce){body::after{animation:none}}
  
