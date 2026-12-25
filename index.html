@@ -360,65 +360,25 @@ html.gate #tspdc-pill{visibility:hidden;animation:gSafeVis 0s 4s forwards}
 @media(prefers-reduced-motion:reduce){.si-form,#tspdc-lg .tspdc-login-card{transform:none!important;transition:none!important;will-change:auto}.si-form:after,#tspdc-lg .tspdc-login-card:after{display:none}}
 
 
-/* PRKH BLACK HOLE + COSMIC WAVES — fixed lens, independently moving waves. */
-html{
- min-height:100%;background-color:#02040b;background-attachment:fixed;
- /* Static black-hole silhouette, lens ring and blue-violet disk */
- background-image:
-  radial-gradient(circle at 50% 52%,#000 0 9.3%,#010207 10.1%,rgba(2,5,14,.98) 10.8%,transparent 11.8%),
-  radial-gradient(circle at 50% 52%,transparent 9.5%,rgba(83,157,255,.20) 10.2%,rgba(207,229,255,.92) 10.65%,rgba(118,137,255,.78) 11.15%,rgba(120,78,220,.28) 11.8%,transparent 13.2%),
-  radial-gradient(ellipse 34% 8% at 50% 52%,transparent 35%,rgba(73,139,255,.10) 42%,rgba(117,179,255,.74) 47%,rgba(207,229,255,.88) 49%,rgba(111,104,255,.68) 52%,rgba(118,78,220,.24) 58%,transparent 70%),
-  radial-gradient(ellipse 31% 16% at 50% 52%,transparent 52%,rgba(90,133,255,.16) 62%,rgba(130,92,255,.10) 69%,transparent 79%),
-  radial-gradient(ellipse 70% 60% at 18% 28%,rgba(34,86,190,.20),transparent 72%),
-  radial-gradient(ellipse 72% 68% at 83% 72%,rgba(94,48,190,.18),transparent 74%),
-  radial-gradient(ellipse 85% 75% at 50% 50%,#080d1b 0%,#02040b 82%);
-}
+/* PRKH AURORA background: two soft light layers drifting over navy. Moves transform only. */
+html{min-height:100%;background:#050a18}
 body{background:transparent!important;isolation:isolate;min-height:100vh}
-body::before{
- content:"";position:fixed;inset:0;z-index:-2;pointer-events:none;
- background:
-  radial-gradient(1px 1px at 8% 17%,rgba(235,242,255,.7) 50%,transparent 100%),
-  radial-gradient(1px 1px at 19% 72%,rgba(190,210,255,.55) 50%,transparent 100%),
-  radial-gradient(1.5px 1.5px at 38% 31%,rgba(255,255,255,.65) 50%,transparent 100%),
-  radial-gradient(1px 1px at 61% 83%,rgba(205,220,255,.48) 50%,transparent 100%),
-  radial-gradient(1px 1px at 82% 13%,rgba(255,255,255,.6) 50%,transparent 100%),
-  radial-gradient(1px 1px at 93% 61%,rgba(190,210,255,.48) 50%,transparent 100%);
- animation:prkhNebulaDrift 34s ease-in-out infinite alternate;
-}
-body::after{
- content:"";position:fixed;z-index:-1;pointer-events:none;inset:-60%;
- /* Only the surrounding wave field animates; the black-hole ring is on html and stays still. */
- background:
-  repeating-radial-gradient(ellipse 52% 40% at 50% 52%,transparent 0 5.5%,rgba(84,151,255,.13) 5.9%,rgba(84,151,255,.025) 6.6%,transparent 7.6% 12.4%),
-  repeating-radial-gradient(ellipse 38% 58% at 50% 52%,transparent 0 8%,rgba(157,105,255,.10) 8.4%,rgba(157,105,255,.018) 9.2%,transparent 10.2% 17%),
-  radial-gradient(ellipse 55% 24% at 50% 52%,rgba(38,105,220,.13),transparent 74%),
-  conic-gradient(from 15deg at 50% 52%,transparent 0deg,rgba(66,137,255,.08) 42deg,transparent 94deg,rgba(155,91,255,.09) 166deg,transparent 225deg,rgba(66,137,255,.07) 300deg,transparent 360deg);
- filter:blur(1.2px) saturate(1.14);opacity:.88;transform-origin:50% 52%;
- animation:prkhCosmicFlow 28s linear infinite,prkhWavePulse 9s ease-in-out infinite alternate;
-}
-@keyframes prkhCosmicFlow{
- 0%{transform:rotate(0deg) scale(.94)}
- 50%{transform:rotate(180deg) scale(1.035)}
- 100%{transform:rotate(360deg) scale(.94)}
-}
-@keyframes prkhWavePulse{
- from{opacity:.52;filter:blur(1.8px) saturate(1)}
- to{opacity:.94;filter:blur(.8px) saturate(1.32)}
-}
-@keyframes prkhNebulaDrift{
- from{background-position:0 0,0 0,0 0,0 0,0 0,0 0;filter:hue-rotate(-8deg)}
- to{background-position:18px -12px,-12px 16px,14px 8px,-16px -10px,10px 14px,-8px -12px;filter:hue-rotate(10deg)}
-}
-@media(max-width:899px){
- body::after{inset:-60%;background:
-  repeating-radial-gradient(ellipse 58% 34% at 50% 52%,transparent 0 6%,rgba(84,151,255,.14) 6.5%,transparent 7.8% 13%),
-  repeating-radial-gradient(ellipse 42% 56% at 50% 52%,transparent 0 9%,rgba(157,105,255,.11) 9.5%,transparent 11% 18%),
-  radial-gradient(ellipse 65% 30% at 50% 52%,rgba(38,105,220,.13),transparent 74%),
-  conic-gradient(from 15deg at 50% 52%,transparent 0deg,rgba(66,137,255,.08) 42deg,transparent 94deg,rgba(155,91,255,.09) 166deg,transparent 225deg,rgba(66,137,255,.07) 300deg,transparent 360deg)}
-}
-@media(max-width:520px){
- html{background-position:50% 52%,50% 52%,50% 52%,50% 52%,50% 50%,50% 50%,50% 50%}
-}
+body::before,body::after{content:"";position:fixed;inset:-35%;z-index:-1;pointer-events:none;will-change:transform}
+body::before{background:
+ radial-gradient(ellipse 30% 22% at 28% 34%,rgba(36,120,255,.38),transparent 70%),
+ radial-gradient(ellipse 26% 30% at 72% 62%,rgba(126,74,230,.34),transparent 70%),
+ radial-gradient(ellipse 34% 18% at 58% 26%,rgba(20,190,185,.22),transparent 70%);
+ animation:prkhAuroraA 22s ease-in-out infinite alternate}
+body::after{background:
+ radial-gradient(ellipse 28% 20% at 68% 36%,rgba(52,150,255,.24),transparent 70%),
+ radial-gradient(ellipse 32% 24% at 30% 68%,rgba(90,70,220,.28),transparent 70%);
+ animation:prkhAuroraB 28s ease-in-out infinite alternate}
+body::after{width:auto;height:auto;margin:0;border:0;border-radius:0;animation:prkhAuroraB 28s ease-in-out infinite alternate!important}
+body{--nav-on:#fff}
+nav button.on{color:var(--nav-on)!important;background:rgba(80,140,255,.28)!important}
+@media(prefers-reduced-motion:reduce){body::after{animation:none!important}}
+@keyframes prkhAuroraA{from{transform:translate3d(-7%,-4%,0) rotate(-8deg)}to{transform:translate3d(8%,6%,0) rotate(10deg) scale(1.12)}}
+@keyframes prkhAuroraB{from{transform:translate3d(9%,5%,0) scale(1.1)}to{transform:translate3d(-9%,-6%,0) rotate(-12deg)}}
 @media(prefers-reduced-motion:reduce){body::before,body::after{animation:none!important}}
  
  
@@ -2569,5 +2529,20 @@ function trainingDesk(){
  scan();const app=document.getElementById("app");if(app)new MutationObserver(scan).observe(app,{childList:true,subtree:true});
  new MutationObserver(scan).observe(document.body,{childList:true,subtree:true});
 })();
+</script>
+<style>main .card,.home-links .home-link.card,.hero,nav,header{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}body::before{display:none!important}body::after{display:none!important}#prkh-waves{position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:-1;pointer-events:none}</style>
+<script id="prkh-waves-bg">
+(()=>{const c=document.createElement("canvas");c.id="prkh-waves";c.setAttribute("aria-hidden","true");document.body.appendChild(c);const g=c.getContext("2d");
+const still=matchMedia("(prefers-reduced-motion:reduce)");let W,H,stars,raf,last=0;
+const size=()=>{const d=Math.min(devicePixelRatio||1,2);W=c.clientWidth;H=c.clientHeight;c.width=W*d;c.height=H*d;g.setTransform(d,0,0,d,0,0);stars=Array.from({length:W<600?90:220},()=>[Math.random()*W,Math.random()*H*.6,Math.random(),Math.random()*6.3]);draw(last)};
+function draw(ms){last=ms;const t=ms/1600,n=W<600?30:48,step=W<600?8:12;g.clearRect(0,0,W,H);g.fillStyle="#fff";
+for(const [x,y,z,p] of stars){g.globalAlpha=.3+.6*(.5+.5*Math.sin(t*2+p));const r=z>.8?1.8:1;g.fillRect(x,y,r,r)}
+g.globalCompositeOperation="lighter";g.globalAlpha=.55;g.lineWidth=1.1;
+const gr=g.createLinearGradient(0,0,W,0);gr.addColorStop(0,"#28aaff");gr.addColorStop(.5,"#7864ff");gr.addColorStop(1,"#d250eb");g.strokeStyle=gr;
+for(let i=0;i<n;i++){const k=i/(n-1);g.beginPath();for(let x=0;x<=W+step;x+=step){const u=x/W,y=H*(.68+.12*Math.sin(u*5.2+t+k*2.4)+.07*Math.sin(u*9-t+k*5)+(k-.5)*.22*Math.sin(u*3.1+t));x?g.lineTo(x,y):g.moveTo(x,y)}g.stroke()}
+g.globalAlpha=1;g.globalCompositeOperation="source-over"}
+const loop=ms=>{draw(ms);raf=requestAnimationFrame(loop)};
+const run=()=>{cancelAnimationFrame(raf);if(!document.hidden&&!still.matches)raf=requestAnimationFrame(loop)};
+addEventListener("resize",size);document.addEventListener("visibilitychange",run);still.addEventListener("change",run);size();run()})();
 </script>
 </body></html>
