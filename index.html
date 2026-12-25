@@ -404,6 +404,20 @@ body::after{
  .home-link:hover .ico{background:transparent!important;box-shadow:none!important}
 }
 
+
+/* PRKH HOME ICON TILES — translucent surface so the space background is visible. */
+.home-links .home-link.card{
+ background:rgba(5,8,16,.30)!important;
+ border:1px solid rgba(190,205,235,.20)!important;
+ box-shadow:0 8px 26px rgba(0,0,0,.10)!important;
+ -webkit-backdrop-filter:blur(3px);
+ backdrop-filter:blur(3px);
+}
+.home-links .home-link .ico{
+ background:transparent!important;
+ border-color:rgba(220,230,250,.18)!important;
+}
+
 </style></head><body>
 <header><div class="brand"><div><b>PRKH Member Portal</b><span>Attendance · Timetables · Library</span></div></div> </header>
 <nav id="nav" aria-label="Main"></nav><main id="app" aria-live="polite"></main><div id="printarea" aria-hidden="true"></div>
