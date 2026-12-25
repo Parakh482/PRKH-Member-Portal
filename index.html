@@ -352,6 +352,13 @@ html.gate #tspdc-pill{visibility:hidden;animation:gSafeVis 0s 4s forwards}
 .si-art canvas{display:block;width:100%;height:100%;min-height:220px;touch-action:pan-y;position:relative;z-index:1}
 @media(max-width:599px){.si{gap:14px}.si-art{display:block;order:-1;width:min(100%,360px);height:180px;border-radius:20px;margin:0 auto}.si-art canvas{min-height:0}}\n@media(min-width:600px) and (max-width:999px){.si-art{display:block;order:-1;height:220px;border-radius:24px}}
 @media(min-width:1000px){.si{grid-template-columns:repeat(2,minmax(0,1fr));min-height:560px}.si-art{display:block;border-radius:24px}}
+/* Pointer-responsive glass movement for both login surfaces. */
+.si-form,#tspdc-lg .tspdc-login-card{position:relative;isolation:isolate;transform:perspective(1000px) rotateX(var(--login-tilt-x,0deg)) rotateY(var(--login-tilt-y,0deg));transform-style:preserve-3d;transition:transform 220ms cubic-bezier(.2,.72,.25,1);will-change:transform}
+.si-form:after,#tspdc-lg .tspdc-login-card:after{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;border-radius:inherit;opacity:var(--login-glare-opacity,0);background:radial-gradient(ellipse 58% 52% at var(--login-glare-x,50%) var(--login-glare-y,35%),rgba(191,219,254,.22),transparent 100%);transition:opacity 180ms ease}
+.si-form>*{position:relative;z-index:1}
+@media(hover:none){.si-form,#tspdc-lg .tspdc-login-card{transform:none;will-change:auto}}
+@media(prefers-reduced-motion:reduce){.si-form,#tspdc-lg .tspdc-login-card{transform:none!important;transition:none!important;will-change:auto}.si-form:after,#tspdc-lg .tspdc-login-card:after{display:none}}
+
 </style></head><body>
 <header><div class="brand"><div><b>PRKH Member Portal</b><span>Attendance · Timetables · Library</span></div></div> </header>
 <nav id="nav" aria-label="Main"></nav><main id="app" aria-live="polite"></main><div id="printarea" aria-hidden="true"></div>
@@ -2387,6 +2394,29 @@ function trainingDesk(){
   build();start();
  });
  new MutationObserver(init).observe(document.getElementById("app")||document.body,{childList:true,subtree:true});init();
+})();
+</script>
+<script id="prkh-login-motion">
+(function(){
+ const reduced=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+ const fine=window.matchMedia&&window.matchMedia("(any-hover: hover) and (any-pointer: fine)");
+ if(reduced||!fine)return;
+ function attach(el){
+  if(el.dataset.loginMotion==="1")return;el.dataset.loginMotion="1";
+  let frame=0,last=null;
+  function draw(){frame=0;if(!last)return;const r=el.getBoundingClientRect();if(!r.width||!r.height)return;
+   const x=Math.max(0,Math.min(1,(last.x-r.left)/r.width)),y=Math.max(0,Math.min(1,(last.y-r.top)/r.height));
+   el.style.setProperty("--login-tilt-x",((.5-y)*8).toFixed(2)+"deg");
+   el.style.setProperty("--login-tilt-y",((x-.5)*11).toFixed(2)+"deg");
+   el.style.setProperty("--login-glare-x",(x*100).toFixed(1)+"%");el.style.setProperty("--login-glare-y",(y*100).toFixed(1)+"%");el.style.setProperty("--login-glare-opacity",".85");
+  }
+  function move(e){if(e.pointerType==="touch"||!fine.matches){reset();return}last={x:e.clientX,y:e.clientY};if(!frame)frame=requestAnimationFrame(draw)}
+  function reset(){if(frame)cancelAnimationFrame(frame);frame=0;last=null;el.style.removeProperty("--login-tilt-x");el.style.removeProperty("--login-tilt-y");el.style.removeProperty("--login-glare-x");el.style.removeProperty("--login-glare-y");el.style.removeProperty("--login-glare-opacity")}
+  el.addEventListener("pointermove",move,{passive:true});el.addEventListener("pointerleave",reset);el.addEventListener("pointercancel",reset);
+ }
+ function scan(){document.querySelectorAll(".si-form,#tspdc-lg .tspdc-login-card").forEach(attach)}
+ scan();const app=document.getElementById("app");if(app)new MutationObserver(scan).observe(app,{childList:true,subtree:true});
+ new MutationObserver(scan).observe(document.body,{childList:true});
 })();
 </script>
 </body></html>
