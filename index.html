@@ -2496,33 +2496,46 @@ function trainingDesk(){
 (function(){
  const init=()=>document.querySelectorAll(".prkh-particle-canvas:not([data-ready])").forEach(canvas=>{
   const host=canvas.parentElement,ctx=canvas.getContext("2d");if(!ctx)return;canvas.dataset.ready="1";
-  let w=0,h=0,dpr=1,particles=[],pointer={x:-9999,y:-9999,active:false},raf=0;
+  let w=0,h=0,dpr=1,particles=[],pointer={x:-9999,y:-9999,active:false},raf=0,lastFrame=0,inView=true;
   const reduced=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   function build(){
-   const r=host.getBoundingClientRect();w=Math.max(1,r.width);h=Math.max(1,r.height);dpr=Math.min(window.devicePixelRatio||1,2);
+   const r=host.getBoundingClientRect();w=Math.max(1,r.width);h=Math.max(1,r.height);
+   dpr=Math.min(window.devicePixelRatio||1,1.75);
    canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);
-   const off=document.createElement("canvas"),ox=off.getContext("2d"),font=Math.min(w*.235,h*.49,190);
-   off.width=Math.round(w);off.height=Math.round(h);ox.fillStyle="#fff";ox.textAlign="center";ox.textBaseline="middle";ox.font="900 "+font+"px system-ui,-apple-system,Segoe UI,sans-serif";ox.fillText("PRKH",w/2,h/2+font*.025,w*.86);
-   const data=ox.getImageData(0,0,Math.round(w),Math.round(h)).data,step=Math.max(3,Math.round(Math.min(w,h)/95)),next=[];
-   for(let y=0;y<h;y+=step)for(let x=0;x<w;x+=step)if(data[(Math.floor(y)*Math.round(w)+Math.floor(x))*4+3]>110)next.push({x:x+(Math.random()-.5)*1.8,y:y+(Math.random()-.5)*1.8,tx:x,ty:y,vx:0,vy:0,spring:.018+Math.random()*.034,drag:.79+Math.random()*.13,wait:0,r:Math.random()*1.15+.65,a:Math.random()*.38+.58,hue:Math.random()<.16?275:220});
-   particles=next;
+   const off=document.createElement("canvas");off.width=Math.round(w);off.height=Math.round(h);
+   const ox=off.getContext("2d"),font=Math.min(w*.235,h*.49,190);
+   ox.fillStyle="#fff";ox.textAlign="center";ox.textBaseline="middle";ox.font="900 "+font+"px system-ui,-apple-system,Segoe UI,sans-serif";ox.fillText("PRKH",w/2,h/2+font*.025,w*.86);
+   const data=ox.getImageData(0,0,off.width,off.height).data,step=Math.max(3,Math.round(Math.min(w,h)/100)),next=[];
+   for(let y=0;y<h;y+=step)for(let x=0;x<w;x+=step)if(data[(Math.floor(y)*off.width+Math.floor(x))*4+3]>110)next.push({x:x+(Math.random()-.5)*1.8,y:y+(Math.random()-.5)*1.8,tx:x,ty:y,vx:0,vy:0,spring:.018+Math.random()*.034,drag:.79+Math.random()*.13,wait:0,r:Math.random()*1.15+.65,a:Math.random()*.38+.58,hue:Math.random()<.16?275:220,speed:0});
+   particles=next;lastFrame=0;
   }
   function draw(){
+   raf=0;if(!inView||document.hidden)return;
    ctx.clearRect(0,0,w,h);const radius=Math.min(220,Math.max(135,w*.38));
    for(const p of particles){
     const dx=p.x-pointer.x,dy=p.y-pointer.y,dist=Math.hypot(dx,dy);
     if(pointer.active&&dist<radius){const force=(1-dist/radius)*9.2/(dist||1);p.vx+=dx*force;p.vy+=dy*force;p.wait=0}
-    if(!pointer.active&&p.wait>0)p.wait--;
-    else{p.vx+=(p.tx-p.x)*p.spring;p.vy+=(p.ty-p.y)*p.spring}
-    p.vx*=p.drag;p.vy*=p.drag;p.x+=p.vx;p.y+=p.vy;
-    const speed=Math.min(1,Math.hypot(p.vx,p.vy)/5);ctx.beginPath();ctx.fillStyle="hsla("+p.hue+",100%,"+(72+speed*16)+"%,"+p.a+")";ctx.shadowColor=p.hue===275?"rgba(204,130,255,.9)":"rgba(111,164,255,.9)";ctx.shadowBlur=4+speed*10;ctx.arc(p.x,p.y,p.r+speed*.6,0,Math.PI*2);ctx.fill();
+    if(!pointer.active&&p.wait>0)p.wait--;else{p.vx+=(p.tx-p.x)*p.spring;p.vy+=(p.ty-p.y)*p.spring}
+    p.vx*=p.drag;p.vy*=p.drag;p.x+=p.vx;p.y+=p.vy;p.speed=Math.min(1,Math.hypot(p.vx,p.vy)/5);
    }
-   ctx.shadowBlur=0;if(!reduced||pointer.active)raf=requestAnimationFrame(draw);
+   // Batch the soft glow into two passes instead of applying shadowBlur to every dot.
+   for(const hue of [220,275]){
+    ctx.beginPath();for(let i=0;i<particles.length;i+=3){const p=particles[i];if(p.hue===hue)ctx.moveTo(p.x+p.r+2,p.y),ctx.arc(p.x,p.y,p.r+1.2,0,Math.PI*2)}
+    ctx.globalAlpha=.2;ctx.fillStyle=hue===275?"#cc82ff":"#6fa4ff";ctx.shadowColor=ctx.fillStyle;ctx.shadowBlur=7;ctx.fill();ctx.shadowBlur=0;
+   }
+   ctx.globalAlpha=1;
+   for(const p of particles){ctx.beginPath();ctx.fillStyle="hsla("+p.hue+",100%,"+(72+p.speed*16)+"%,"+p.a+")";ctx.arc(p.x,p.y,p.r+p.speed*.6,0,Math.PI*2);ctx.fill()}
+   if(!reduced||pointer.active)raf=requestAnimationFrame(tick);
   }
-  const start=()=>{if(!raf)raf=requestAnimationFrame(draw)},move=e=>{const r=canvas.getBoundingClientRect();pointer.x=e.clientX-r.left;pointer.y=e.clientY-r.top;pointer.active=true;for(const p of particles)p.wait=0;start()};
-  canvas.addEventListener("pointermove",move,{passive:true});canvas.addEventListener("pointerdown",move,{passive:true});const release=()=>{pointer.active=false;for(const p of particles)p.wait=Math.random()*34;start()};
-  canvas.addEventListener("pointerleave",release);canvas.addEventListener("pointerup",release);
+  function tick(ms){if(ms-lastFrame<32){raf=requestAnimationFrame(tick);return}lastFrame=ms;draw()}
+  const start=()=>{if(!raf&&inView&&!document.hidden&&(!reduced||pointer.active))raf=requestAnimationFrame(tick)};
+  const move=e=>{const r=canvas.getBoundingClientRect();pointer.x=e.clientX-r.left;pointer.y=e.clientY-r.top;pointer.active=true;for(const p of particles)p.wait=0;start()};
+  canvas.addEventListener("pointermove",move,{passive:true});canvas.addEventListener("pointerdown",move,{passive:true});
+  const release=()=>{pointer.active=false;for(const p of particles)p.wait=Math.random()*34;start()};
+  canvas.addEventListener("pointerleave",release);canvas.addEventListener("pointerup",release);canvas.addEventListener("pointercancel",release);
   if("ResizeObserver"in window)new ResizeObserver(()=>{build();start()}).observe(host);else window.addEventListener("resize",()=>{build();start()});
+  if("IntersectionObserver"in window)new IntersectionObserver(entries=>{inView=entries[0].isIntersecting;if(inView)start();else{if(raf)cancelAnimationFrame(raf);raf=0}}).observe(canvas);
+  document.addEventListener("visibilitychange",()=>{if(document.hidden){if(raf)cancelAnimationFrame(raf);raf=0}else start()});
   build();start();
  });
  new MutationObserver(init).observe(document.getElementById("app")||document.body,{childList:true,subtree:true});init();
@@ -2554,16 +2567,18 @@ function trainingDesk(){
 <style>main .card,.home-links .home-link.card,.hero,nav,header{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}body::before{display:none!important}body::after{display:none!important}#prkh-waves{position:fixed;left:0;top:0;width:100vw;height:100vh;z-index:-1;pointer-events:none}</style>
 <script id="prkh-waves-bg">
 (()=>{const c=document.createElement("canvas");c.id="prkh-waves";c.setAttribute("aria-hidden","true");document.body.appendChild(c);const g=c.getContext("2d");
-const still=matchMedia("(prefers-reduced-motion:reduce)");let W,H,stars,raf,last=0;
-const size=()=>{const d=Math.min(devicePixelRatio||1,2);W=c.clientWidth;H=c.clientHeight;c.width=W*d;c.height=H*d;g.setTransform(d,0,0,d,0,0);stars=Array.from({length:W<600?90:220},()=>[Math.random()*W,Math.random()*H*.6,Math.random(),Math.random()*6.3]);draw(last)};
-function draw(ms){last=ms;const t=ms/1600,n=W<600?30:48,step=W<600?8:12;g.clearRect(0,0,W,H);g.fillStyle="#fff";
+const still=matchMedia("(prefers-reduced-motion:reduce)");let W,H,stars,raf=0,lastDraw=0,visible=true;
+const size=()=>{const d=Math.min(devicePixelRatio||1,1.5);W=c.clientWidth;H=c.clientHeight;c.width=Math.round(W*d);c.height=Math.round(H*d);g.setTransform(d,0,0,d,0,0);stars=Array.from({length:W<600?90:220},()=>[Math.random()*W,Math.random()*H*.6,Math.random(),Math.random()*6.3]);draw(performance.now())};
+function draw(ms){const t=ms/1600,n=W<600?30:48,step=W<600?8:12;g.clearRect(0,0,W,H);g.fillStyle="#fff";
 for(const [x,y,z,p] of stars){g.globalAlpha=.3+.6*(.5+.5*Math.sin(t*2+p));const r=z>.8?1.8:1;g.fillRect(x,y,r,r)}
 g.globalCompositeOperation="lighter";g.globalAlpha=.55;g.lineWidth=1.1;
 const gr=g.createLinearGradient(0,0,W,0);gr.addColorStop(0,"#28aaff");gr.addColorStop(.5,"#7864ff");gr.addColorStop(1,"#d250eb");g.strokeStyle=gr;
 for(let i=0;i<n;i++){const k=i/(n-1);g.beginPath();for(let x=0;x<=W+step;x+=step){const u=x/W,y=H*(.68+.12*Math.sin(u*5.2+t+k*2.4)+.07*Math.sin(u*9-t+k*5)+(k-.5)*.22*Math.sin(u*3.1+t));x?g.lineTo(x,y):g.moveTo(x,y)}g.stroke()}
 g.globalAlpha=1;g.globalCompositeOperation="source-over"}
-const loop=ms=>{draw(ms);raf=requestAnimationFrame(loop)};
-const run=()=>{cancelAnimationFrame(raf);if(!document.hidden&&!still.matches)raf=requestAnimationFrame(loop)};
-addEventListener("resize",size);document.addEventListener("visibilitychange",run);still.addEventListener("change",run);size();run()})();
+const loop=ms=>{raf=0;if(!visible||document.hidden||still.matches)return;if(ms-lastDraw>=33){draw(ms);lastDraw=ms}raf=requestAnimationFrame(loop)};
+const run=()=>{if(raf)cancelAnimationFrame(raf);raf=0;if(visible&&!document.hidden&&!still.matches)raf=requestAnimationFrame(loop)};
+addEventListener("resize",size,{passive:true});document.addEventListener("visibilitychange",run);still.addEventListener("change",run);
+if("IntersectionObserver"in window)new IntersectionObserver(e=>{visible=e[0].isIntersecting;run()}).observe(c);
+size();run()})();
 </script>
 </body></html>
