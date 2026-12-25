@@ -2615,7 +2615,7 @@ function trainingDesk(){
    const slow=.5+.5*Math.sin(t*s.rate+s.phase);
    const shimmer=.5+.5*Math.sin(t*(s.rate*3.7+.55)+s.phase*1.73);
    const glint=Math.pow(Math.max(0,Math.sin(t*(s.rate*2.1+.9)+s.phase*2.31)),12);
-   const tw=reduce?s.base:Math.max(.08,Math.min(.88,s.base+s.amp*s.twinkle*((slow-.5)*.72+(shimmer-.5)*.42+glint*.48));
+   const tw=reduce?s.base:Math.max(.08,Math.min(.88,s.base+s.amp*s.twinkle*((slow-.5)*.72+(shimmer-.5)*.42+glint*.48)));
    const a=Math.min(.94,tw*(.20+s.z*.72)*(s.bright?1.22:1));
    ctx.beginPath();ctx.fillStyle="hsla("+s.hue+",72%,"+(s.bright?"88%":"80%")+","+a+")";ctx.arc(s.x,s.y,s.r*s.z*(s.bright?1.12:1),0,Math.PI*2);ctx.fill();
    if(s.bright&&s.z>.72&&tw>.72){ctx.strokeStyle="rgba(190,214,255,"+(a*.38)+")";ctx.lineWidth=.45;ctx.beginPath();ctx.moveTo(s.x-2.5,s.y);ctx.lineTo(s.x+2.5,s.y);ctx.moveTo(s.x,s.y-2.5);ctx.lineTo(s.x,s.y+2.5);ctx.stroke()}
