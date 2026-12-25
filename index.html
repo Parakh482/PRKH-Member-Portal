@@ -386,7 +386,7 @@ body::before{
  animation:prkhNebulaDrift 34s ease-in-out infinite alternate;
 }
 body::after{
- content:"";position:fixed;z-index:-1;pointer-events:none;inset:-18%;
+ content:"";position:fixed;z-index:-1;pointer-events:none;inset:-60%;
  /* Only the surrounding wave field animates; the black-hole ring is on html and stays still. */
  background:
   repeating-radial-gradient(ellipse 52% 40% at 50% 52%,transparent 0 5.5%,rgba(84,151,255,.13) 5.9%,rgba(84,151,255,.025) 6.6%,transparent 7.6% 12.4%),
@@ -410,7 +410,7 @@ body::after{
  to{background-position:18px -12px,-12px 16px,14px 8px,-16px -10px,10px 14px,-8px -12px;filter:hue-rotate(10deg)}
 }
 @media(max-width:899px){
- body::after{inset:-24%;background:
+ body::after{inset:-60%;background:
   repeating-radial-gradient(ellipse 58% 34% at 50% 52%,transparent 0 6%,rgba(84,151,255,.14) 6.5%,transparent 7.8% 13%),
   repeating-radial-gradient(ellipse 42% 56% at 50% 52%,transparent 0 9%,rgba(157,105,255,.11) 9.5%,transparent 11% 18%),
   radial-gradient(ellipse 65% 30% at 50% 52%,rgba(38,105,220,.13),transparent 74%),
