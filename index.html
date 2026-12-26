@@ -395,7 +395,7 @@ html.gate #tspdc-pill{visibility:hidden;animation:gSafeVis 0s 4s forwards}
 @media(max-width:599px){.si{gap:14px}.si-art{display:block;order:-1;width:min(100%,360px);height:180px;border-radius:20px;margin:0 auto}.si-art canvas{min-height:0}}\n@media(min-width:600px) and (max-width:999px){.si-art{display:block;order:-1;height:220px;border-radius:24px}}
 @media(min-width:1000px){.si{grid-template-columns:repeat(2,minmax(0,1fr));min-height:560px}.si-art{display:block;border-radius:24px}}
 /* Pointer-responsive glass movement for both login surfaces. */
-.si-form,#tspdc-lg .tspdc-login-card{position:relative;isolation:isolate;transform:perspective(900px) rotateX(var(--login-tilt-x,0deg)) rotateY(var(--login-tilt-y,0deg)) scale(var(--login-motion-scale,1));transform-style:preserve-3d;transition:transform 145ms cubic-bezier(.18,.78,.22,1);will-change:transform}
+.si-form,#tspdc-lg .tspdc-login-card{position:relative;isolation:isolate;transform-origin:50% 50%;transform:perspective(clamp(560px,110vw,900px)) rotateX(var(--login-tilt-x,0deg)) rotateY(var(--login-tilt-y,0deg)) scale(var(--login-motion-scale,1));transform-style:preserve-3d;backface-visibility:hidden;transition:transform 180ms cubic-bezier(.2,.75,.25,1);will-change:transform}
 .si-form:after,#tspdc-lg .tspdc-login-card:after{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;border-radius:inherit;opacity:var(--login-glare-opacity,0);background:radial-gradient(ellipse 58% 52% at var(--login-glare-x,50%) var(--login-glare-y,35%),rgba(191,219,254,.34),transparent 100%);transition:opacity 130ms ease}
 .si-form>*{position:relative;z-index:1}
 @media(hover:none){.si-form,#tspdc-lg .tspdc-login-card{will-change:transform;touch-action:pan-y}}
@@ -2659,9 +2659,11 @@ function trainingDesk(){
   let frame=0,last=null;
   function draw(){frame=0;if(!last)return;const r=el.getBoundingClientRect();if(!r.width||!r.height)return;
    const x=Math.max(0,Math.min(1,(last.x-r.left)/r.width)),y=Math.max(0,Math.min(1,(last.y-r.top)/r.height));
-   el.style.setProperty("--login-tilt-x",((.5-y)*14).toFixed(2)+"deg");
-   el.style.setProperty("--login-tilt-y",((x-.5)*18).toFixed(2)+"deg");
-   el.style.setProperty("--login-glare-x",(x*100).toFixed(1)+"%");el.style.setProperty("--login-glare-y",(y*100).toFixed(1)+"%");el.style.setProperty("--login-glare-opacity","1");el.style.setProperty("--login-motion-scale","1.018");
+   const coarse=window.matchMedia("(pointer:coarse)").matches;
+   const maxX=coarse?5:8,maxY=coarse?6:10,scale=coarse?"1.008":"1.012";
+   el.style.setProperty("--login-tilt-x",((.5-y)*maxX).toFixed(2)+"deg");
+   el.style.setProperty("--login-tilt-y",((x-.5)*maxY).toFixed(2)+"deg");
+   el.style.setProperty("--login-glare-x",(x*100).toFixed(1)+"%");el.style.setProperty("--login-glare-y",(y*100).toFixed(1)+"%");el.style.setProperty("--login-glare-opacity",coarse?".55":"1");el.style.setProperty("--login-motion-scale",scale);
   }
   function move(e){last={x:e.clientX,y:e.clientY};if(!frame)frame=requestAnimationFrame(draw)}
   function reset(){if(frame)cancelAnimationFrame(frame);frame=0;last=null;el.style.removeProperty("--login-tilt-x");el.style.removeProperty("--login-tilt-y");el.style.removeProperty("--login-glare-x");el.style.removeProperty("--login-glare-y");el.style.removeProperty("--login-glare-opacity");el.style.removeProperty("--login-motion-scale")}
