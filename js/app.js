@@ -122,8 +122,8 @@ async function attLoad(){const A=AT;if(!DBH){A.msg="Records are not reachable ri
 
 const hm=t=>{const[a,b]=t.split(":").map(Number);return a*60+b};
 /* admin */
-function admin(){if(!isAdmin)return gate();const LO=`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px"><span class="mu" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Signed in as ${esc(TSPDC.email())}</span><button class="btn g" style="margin:0;width:auto;flex:none" onclick="TSPDC.signOut()">Log out</button></div>`;const S=[["tt","Timetables"],["st","Students"],["sl","All students"],["at","Attendance"],["jr","Journals"],["lr","Library report"],["rs","Results"],["fe","Fees"],["fl","Fee ledger"],["ex","Hall tickets"],["up","Updates"],["rp","Reports"],["au","Audit"],["si","Website"],["rl","Roles"],["ap","Approvals"],["ins","Insights"],["trn","Training & Bridge"],["ops","Backups & errors"]];
- return `${LO}${AUDIT_WARN?`<div class="hint bad" role="alert">Audit logging has failed at least once in this session. Do not treat the audit trail as complete; check database rules and the audit collection.</div>`:""}<div class="sub" style="overflow-x:auto">${S.map(([k,l])=>`<button class="btn ${asub==k?"":"g"}" style="margin:0;padding:9px 12px;flex:none" onclick="asub='${k}';amsg='';if(asub=='sl'){STL=null;STAUTO=0}render()">${l}</button>`).join("")}</div>${({tt:adminTT,st:adminSt,sl:adminSl,jr:adminJr,up:adminUp,rp:adminRp,au:adminAu,si:adminSi,rs:adminRs,fe:adminFe,ex:adminEx,rl:adminRl,ap:adminAp,ins:adminIns,fl:adminFl,lr:adminLr,at:att,trn:trainingDesk,ops:adminOps})[asub]()}`}
+function admin(){if(!isAdmin)return gate();const LO=`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px"><span class="mu" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Signed in as ${esc(TSPDC.email())}</span><button class="btn g" style="margin:0;width:auto;flex:none" onclick="TSPDC.signOut()">Log out</button></div>`;const S=[["tt","Timetables"],["st","Students"],["sl","All students"],["at","Attendance"],["jr","Journals"],["lr","Library report"],["rs","Results"],["fe","Fees"],["fl","Fee ledger"],["ex","Hall tickets"],["up","Updates"],["rp","Reports"],["au","Audit"],["si","Website"],["rl","Roles"],["ap","Approvals"],["ins","Insights"],["trn","Training & Bridge"],["srq","Student requests"],["ops","Backups & errors"]];
+ return `${LO}${AUDIT_WARN?`<div class="hint bad" role="alert">Audit logging has failed at least once in this session. Do not treat the audit trail as complete; check database rules and the audit collection.</div>`:""}<div class="sub" style="overflow-x:auto">${S.map(([k,l])=>`<button class="btn ${asub==k?"":"g"}" style="margin:0;padding:9px 12px;flex:none" onclick="asub='${k}';amsg='';if(asub=='sl'){STL=null;STAUTO=0}render()">${l}</button>`).join("")}</div>${({tt:adminTT,st:adminSt,sl:adminSl,jr:adminJr,up:adminUp,rp:adminRp,au:adminAu,si:adminSi,rs:adminRs,fe:adminFe,ex:adminEx,rl:adminRl,ap:adminAp,ins:adminIns,fl:adminFl,lr:adminLr,at:att,trn:trainingDesk,srq:adminStudentRequests,ops:adminOps})[asub]()}`}
 const amsgH=()=>`<div role="${amsgOk?"status":"alert"}" class="notification-enter ${amsgOk?"ok":"bad"}">${esc(amsg)}</div>`;
 /* student ID + password login */
 let creds="",fails=0,lockUntil=0;
@@ -272,9 +272,88 @@ function ovBase(){const l=sum(data.lec),pr=sum(data.prac),lp=pct(l.a,l.c),pp=pct
  <h3>Subjects</h3>${rows.map(r=>!r.x.c?`<div class="card"><b>${esc(r.sb)}</b><div class="mu">No lecture held yet for this subject.</div></div>`:`<div class="card"><b>${esc(r.sb)}</b> <span class="chip" style="color:${status(r.p)[1]}">${status(r.p)[0]}</span><div class="bar" style="margin:8px 0"><i style="width:${r.p}%;background:${status(r.p)[1]}"></i></div><div class="mu">${r.x.a} of ${r.x.c} attended. ${advice(r.x.a,r.x.c)}</div></div>`).join("")}
  <h3>Last ${last.length} lectures</h3><div class="card"><div class="dots">${last.map(x=>`<i title="${fd(x.d)} ${esc(x.sub)}" style="background:${x.att?"var(--ok)":"var(--rd)"}"></i>`).join("")||"No lectures yet."}</div><div class="mu" style="margin-top:8px">Green present, red absent. Oldest to newest.</div></div>
  <h3>Weekly trend</h3><div class="card">${bars(weekly(data.lec))}</div>`}
-function dash(){const tabs=[["ov","Overview"],["gr","Graphs"],["acal","Calendar"],["lec","Lectures"],["prac","Practicals"],["jr","Journals"],["lib","Library"],["sp","Sports"],["fe","Fees"],["ht","Hall ticket"],["rs","Results"],["pw","Password"],["trn","Training & Bridge"]];
+
+/* ===== Student complaints and certificate requests ===== */
+let MY_PORTAL_REQUESTS=[], MY_PORTAL_MSG="", MY_PORTAL_BUSY=false;
+let ADMIN_PORTAL_REQUESTS=[], ADMIN_PORTAL_MSG="", ADMIN_PORTAL_FILTER="all";
+function portalBytesHex(bytes){return [...new Uint8Array(bytes)].map(x=>x.toString(16).padStart(2,"0")).join("")}
+async function portalStudentAction(action,payload={}){
+ if(!cur||!studentPriv||!studentSessionRoll)throw new Error("Please sign in with your Student ID first.");
+ const challenge=await TSPDC.portalRequests("challenge",{roll:studentSessionRoll});
+ const plain=await crypto.subtle.decrypt({name:"RSA-OAEP"},studentPriv,ub(challenge.encrypted_nonce));
+ const proof=portalBytesHex(plain);
+ return TSPDC.portalRequests(action,{roll:studentSessionRoll,challenge_id:challenge.challenge_id,proof,...payload});
+}
+async function portalLoadMine(){
+ if(!cur)return;
+ MY_PORTAL_BUSY=true;MY_PORTAL_MSG="Loading your requests…";render();
+ try{const r=await portalStudentAction("student-list");MY_PORTAL_REQUESTS=r.requests||[];MY_PORTAL_MSG="Your requests are up to date."}
+ catch(e){MY_PORTAL_MSG=String(e.message||"Could not load requests.").slice(0,180)}
+ finally{MY_PORTAL_BUSY=false;render()}
+}
+async function portalSubmitComplaint(){
+ if(!cur||MY_PORTAL_BUSY)return;
+ const subject=$v("portal-complaint-subject").trim(),message=$v("portal-complaint-message").trim();
+ if(subject.length<3||message.length<10){MY_PORTAL_MSG="Enter a subject and at least 10 characters describing the complaint.";return render()}
+ MY_PORTAL_BUSY=true;MY_PORTAL_MSG="Submitting complaint…";render();
+ try{await portalStudentAction("student-submit",{request_type:"complaint",subject,message});MY_PORTAL_MSG="Complaint submitted. You can track its status below.";const r=await portalStudentAction("student-list");MY_PORTAL_REQUESTS=r.requests||[]}
+ catch(e){MY_PORTAL_MSG=String(e.message||"Could not submit complaint.").slice(0,180)}
+ finally{MY_PORTAL_BUSY=false;render()}
+}
+async function portalSubmitCertificate(){
+ if(!cur||MY_PORTAL_BUSY)return;
+ const certificate_type=$v("portal-certificate-type"),purpose=$v("portal-certificate-purpose").trim();
+ if(!["bonafide","character"].includes(certificate_type)||purpose.length<3){MY_PORTAL_MSG="Choose a certificate and enter its purpose.";return render()}
+ MY_PORTAL_BUSY=true;MY_PORTAL_MSG="Submitting certificate request…";render();
+ try{await portalStudentAction("student-submit",{request_type:"certificate",certificate_type,purpose});MY_PORTAL_MSG="Certificate request submitted for administrator approval.";const r=await portalStudentAction("student-list");MY_PORTAL_REQUESTS=r.requests||[]}
+ catch(e){MY_PORTAL_MSG=String(e.message||"Could not submit certificate request.").slice(0,180)}
+ finally{MY_PORTAL_BUSY=false;render()}
+}
+const portalStatusTag=st=>'<span class="tag">'+esc(({pending:"Pending",solved:"Solved",approved:"Approved",rejected:"Rejected"}[st]||st))+'</span>';
+function studentComplaints(){
+ const rows=MY_PORTAL_REQUESTS.filter(x=>x.request_type==="complaint");
+ return `<h3>Submit a complaint</h3><div class="card"><label for="portal-complaint-subject">Subject</label><input id="portal-complaint-subject" maxlength="120" placeholder="Brief complaint title"><label for="portal-complaint-message">Complaint details</label><textarea id="portal-complaint-message" rows="4" maxlength="3000" placeholder="Describe your concern clearly (max 3000 characters)"></textarea><button class="btn" onclick="portalSubmitComplaint()" ${MY_PORTAL_BUSY?"disabled":""}>Submit complaint</button></div><h3>My complaints</h3><div class="sub"><button class="btn g" onclick="portalLoadMine()" ${MY_PORTAL_BUSY?"disabled":""}>Refresh status</button></div>${MY_PORTAL_MSG?`<div class="hint" role="status">${esc(MY_PORTAL_MSG)}</div>`:""}${rows.map(x=>`<div class="card"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b>${esc(x.subject)}</b>${portalStatusTag(x.status)}</div><div class="mu">${esc(new Date(x.created_at).toLocaleString("en-IN"))}</div><p>${esc(x.message)}</p>${x.admin_reply?`<div class="hint"><b>College response:</b> ${esc(x.admin_reply)}</div>`:""}</div>`).join("")||'<div class="card mu">No complaints submitted yet.</div>'}`;
+}
+function studentCertificates(){
+ const rows=MY_PORTAL_REQUESTS.filter(x=>x.request_type==="certificate");
+ return `<h3>Request a certificate</h3><div class="card"><label for="portal-certificate-type">Certificate type</label><select id="portal-certificate-type"><option value="bonafide">Bonafide Certificate</option><option value="character">Character Certificate</option></select><label for="portal-certificate-purpose">Purpose</label><textarea id="portal-certificate-purpose" rows="3" maxlength="300" placeholder="For example: scholarship, bank account, admission…"></textarea><button class="btn" onclick="portalSubmitCertificate()" ${MY_PORTAL_BUSY?"disabled":""}>Send for approval</button></div><h3>My certificate requests</h3><button class="btn g" onclick="portalLoadMine()" ${MY_PORTAL_BUSY?"disabled":""}>Refresh status</button>${MY_PORTAL_MSG?`<div class="hint" role="status">${esc(MY_PORTAL_MSG)}</div>`:""}${rows.map(x=>`<div class="card"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b>${x.certificate_type==="bonafide"?"Bonafide":"Character"} Certificate</b>${portalStatusTag(x.status)}</div><div class="mu">${esc(new Date(x.created_at).toLocaleString("en-IN"))}</div><p>Purpose: ${esc(x.purpose)}</p>${x.admin_note?`<div class="hint">${esc(x.admin_note)}</div>`:""}${x.status==="approved"?`<div class="hint">Certificate no.: <b>${esc(x.certificate_no)}</b></div><button class="btn" onclick="printPortalCertificate(${jq(x.id)})">Print certificate</button>`:""}${x.status==="rejected"&&x.admin_reply?`<div class="hint">Reason: ${esc(x.admin_reply)}</div>`:""}</div>`).join("")||'<div class="card mu">No certificate requests submitted yet.</div>'}`;
+}
+function printPortalCertificate(id){
+ const x=(isAdmin?ADMIN_PORTAL_REQUESTS:MY_PORTAL_REQUESTS).find(r=>r.id===id);
+ if(!x||x.request_type!=="certificate"||x.status!=="approved"||(!isAdmin&&(!cur||x.student_id!==cur.roll)))return;
+ const area=$("#printarea"),type=x.certificate_type==="bonafide"?"BONAFIDE CERTIFICATE":"CHARACTER CERTIFICATE";
+ area.innerHTML=`<div style="max-width:820px;margin:35px auto;padding:48px 42px;border:8px double #1c4e9f;text-align:center;color:#172033;min-height:850px;box-sizing:border-box"><div style="font-size:13px;letter-spacing:3px;color:#1c4e9f;font-weight:bold">PRKH</div><h1 style="font:700 28px Georgia,serif;margin:16px 0 5px">College Certificate</h1><div style="font-size:13px;color:#475569">Official student document</div><hr style="margin:25px 0;border:0;border-top:1px solid #9aa9c1"><h2 style="font:700 24px Georgia,serif;letter-spacing:1px">${type}</h2><p style="text-align:right;font-size:13px">Certificate No.: <b>${esc(x.certificate_no)}</b></p><p style="font:18px/1.9 Georgia,serif;text-align:justify;margin-top:50px">This is to certify that <b>${esc(x.student_name)}</b>, Student ID <b>${esc(x.student_id)}</b>, is enrolled in <b>${esc(x.course||"the college")}</b> at PRKH.</p><p style="font:17px/1.8 Georgia,serif;text-align:justify">${x.certificate_type==="bonafide"?"This certificate is issued on the student's request for the purpose stated below.":"This character certificate is issued on the student's request, subject to the college records and verification."}</p><p style="font:16px/1.7 Georgia,serif;text-align:left"><b>Purpose:</b> ${esc(x.purpose)}</p><p style="text-align:left;margin-top:35px;font-size:14px">Date: ${esc(new Date(x.approved_at||x.updated_at).toLocaleDateString("en-IN"))}</p><div style="display:flex;justify-content:space-between;margin-top:100px;text-align:center;font-size:13px"><div>____________________<br>College Seal</div><div>____________________<br>Authorized Signatory</div></div></div>`;
+ let st=document.getElementById("portal-certificate-print-style");if(!st){st=document.createElement("style");st.id="portal-certificate-print-style";st.textContent="@media print{#printarea{display:block!important}#printarea>div{break-inside:avoid}@page{size:A4;margin:12mm}}";document.head.appendChild(st)}
+ window.print();
+}
+async function adminStudentRequests(){
+ if(!isAdmin)return gate();
+ if(!ADMIN_PORTAL_REQUESTS.length&&!ADMIN_PORTAL_MSG)ADMIN_PORTAL_MSG="Press Load requests to view student submissions.";
+ const rows=ADMIN_PORTAL_REQUESTS.filter(x=>ADMIN_PORTAL_FILTER==="all"||x.request_type===ADMIN_PORTAL_FILTER);
+ return `<h2>Student complaints & certificate requests</h2><div class="sub"><select onchange="ADMIN_PORTAL_FILTER=this.value;render()"><option value="all" ${ADMIN_PORTAL_FILTER==="all"?"selected":""}>All requests</option><option value="complaint" ${ADMIN_PORTAL_FILTER==="complaint"?"selected":""}>Complaints</option><option value="certificate" ${ADMIN_PORTAL_FILTER==="certificate"?"selected":""}>Certificates</option></select><button class="btn g" onclick="adminPortalLoad()">Load / refresh</button></div>${ADMIN_PORTAL_MSG?`<div class="hint" role="status">${esc(ADMIN_PORTAL_MSG)}</div>`:""}${rows.map(x=>`<div class="card"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap"><b>${x.request_type==="complaint"?"Complaint":"Certificate · "+(x.certificate_type==="bonafide"?"Bonafide":"Character")}</b>${portalStatusTag(x.status)}</div><div class="mu">${esc(x.student_name)} · ${esc(x.student_id)} · ${esc(x.course)} · ${esc(new Date(x.created_at).toLocaleString("en-IN"))}</div>${x.request_type==="complaint"?`<h3>${esc(x.subject)}</h3><p>${esc(x.message)}</p>`:`<p>Purpose: ${esc(x.purpose)}</p>`}${x.certificate_no?`<div class="hint">Certificate no.: ${esc(x.certificate_no)}</div>`:""}<label for="portal-admin-reply-${x.id}">${x.request_type==="complaint"?"Reply to student":"Admin note / rejection reason"}</label><textarea id="portal-admin-reply-${x.id}" rows="2" maxlength="1000">${esc(x.request_type==="complaint"?x.admin_reply:x.admin_note)}</textarea><div class="sub">${x.request_type==="complaint"?`<button class="btn" onclick="adminPortalUpdate(${jq(x.id)},'solved')">Mark solved</button><button class="btn g" onclick="adminPortalUpdate(${jq(x.id)},'pending')">Keep pending</button>`:`<button class="btn" onclick="adminPortalUpdate(${jq(x.id)},'approved')">Approve certificate</button><button class="btn g" onclick="adminPortalUpdate(${jq(x.id)},'rejected')">Reject</button>${x.status==="approved"?`<button class="btn g" onclick="printPortalCertificate(${jq(x.id)})">Print</button>`:"" }`}</div></div>`).join("")||'<div class="card mu">No requests in this filter.</div>'}`;
+}
+async function adminPortalLoad(){
+ if(!isAdmin)return;
+ ADMIN_PORTAL_MSG="Loading student requests…";render();
+ try{const r=await TSPDC.portalRequests("admin-list",{request_type:"all"},true);ADMIN_PORTAL_REQUESTS=r.requests||[];ADMIN_PORTAL_MSG="Loaded "+ADMIN_PORTAL_REQUESTS.length+" request(s)."}
+ catch(e){ADMIN_PORTAL_MSG=String(e.message||"Could not load requests.").slice(0,180)}
+ render();
+}
+async function adminPortalUpdate(id,status){
+ if(!isAdmin)return;
+ const field=document.getElementById("portal-admin-reply-"+id),note=field?field.value.trim():"";
+ const item=ADMIN_PORTAL_REQUESTS.find(x=>x.id===id);if(!item)return;
+ const body={id,status};
+ if(item.request_type==="complaint")body.admin_reply=note;else body.admin_note=note;
+ ADMIN_PORTAL_MSG="Saving request update…";render();
+ try{await TSPDC.portalRequests("admin-update",body,true);ADMIN_PORTAL_MSG="Request updated.";const r=await TSPDC.portalRequests("admin-list",{request_type:"all"},true);ADMIN_PORTAL_REQUESTS=r.requests||[]}
+ catch(e){ADMIN_PORTAL_MSG=String(e.message||"Could not update request.").slice(0,180)}
+ render();
+}
+
+function dash(){const tabs=[["ov","Overview"],["gr","Graphs"],["acal","Calendar"],["lec","Lectures"],["prac","Practicals"],["jr","Journals"],["lib","Library"],["sp","Sports"],["fe","Fees"],["ht","Hall ticket"],["rs","Results"],["pw","Password"],["trn","Training & Bridge"],["complaints","Complaint box"],["certs","Certificates"]];
  return `${STUDENT_SESSION_WARNING?`<div class="hint bad" role="status">${esc(STUDENT_SESSION_WARNING)}</div>`:""}${STUDENT_DATA_WARNING?`<div class="hint bad" role="status">${esc(STUDENT_DATA_WARNING)}</div>`:""}<div class="card"><b>${esc(cur.name)}</b> <span class="tag">${esc(cur.roll)}</span> <span class="tag">${esc(cur.course)}</span><div class="mu"><a href="#" onclick="logout('user');return false">Log out</a></div></div>
- <div class="sub" style="overflow-x:auto">${tabs.map(([k,l])=>`<button class="btn ${sub==k?"":"g"}" style="margin:0;padding:9px 12px;flex:none" onclick="sub='${k}';render()">${l}</button>`).join("")}</div>${({ov,gr:grTab,acal:acalTab,lec,prac,jr,lib,sp,rs:resTab,fe:feeTab,ht:hallTab,pw:pwTab,trn:trainingStudent})[sub]()}`}
+ <div class="sub" style="overflow-x:auto">${tabs.map(([k,l])=>`<button class="btn ${sub==k?"":"g"}" style="margin:0;padding:9px 12px;flex:none" onclick="sub='${k}';render()">${l}</button>`).join("")}</div>${({ov,gr:grTab,acal:acalTab,lec,prac,jr,lib,sp,rs:resTab,fe:feeTab,ht:hallTab,pw:pwTab,trn:trainingStudent,complaints:studentComplaints,certs:studentCertificates})[sub]()}`}
 
 /* ===== privacy upgrade: each student's record is encrypted to that student ===== */
 const b64=u=>btoa(String.fromCharCode(...new Uint8Array(u))),ub=x=>Uint8Array.from(atob(x),c=>c.charCodeAt(0)),te=new TextEncoder(),td=new TextDecoder();
