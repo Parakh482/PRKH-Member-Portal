@@ -676,8 +676,7 @@ const INP="width:100%;padding:9px;border:1px solid #cbd5e1;border-radius:8px;box
 const ERR='<div id="tspdc-er" role="alert" style="color:#b91c1c;font-size:13px;min-height:18px;margin-top:8px"></div>';
 const BTNS=(ok)=>'<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:6px"><button type="button" id="tspdc-cx" style="'+BTN+'">Cancel</button><button type="submit" id="tspdc-go" style="'+PRI+'">'+ok+'</button></div>';
 const card=h=>'<form id="tspdc-f" class="tspdc-login-card" style="background:#fff;color:#0f172a;border-radius:18px;padding:24px;width:100%;max-width:380px;box-shadow:0 24px 70px rgba(2,12,35,.32);box-sizing:border-box">'+h+'</form>';
-const CODE='<label for="tspdc-cd" style="'+LB+'">6-digit code</label><input id="tspdc-cd" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required style="'+INP+';letter-spacing:4px;font-size:20px;text-align:center">';
-const friendly=m=>/email_not_confirmed|email not confirmed/i.test(m)?"Email verification is pending. Open the confirmation link sent to your email, then sign in again.":/invalid login|invalid_credentials/i.test(m)?"Wrong email or password.":/totp|code/i.test(m)&&/invalid|expired|incorrect/i.test(m)?"That code is wrong or has expired. Enter the newest code from the app.":m;
+const friendly=m=>/email_not_confirmed|email not confirmed/i.test(m)?"Email verification is pending. Open the confirmation link sent to your email, then sign in again.":/invalid login|invalid_credentials/i.test(m)?"Wrong email or password.":/totp|code/i.test(m)&&/invalid|expired|incorrect/i.test(m)?"That code is wrong or has expired. Enter the newest code from your email.":m;
 function modal(){
  const styleId="tspdc-login-motion";
  if(!document.getElementById(styleId)){
@@ -718,12 +717,6 @@ function wire(w,label,onSubmit){
  f.onsubmit=async e=>{e.preventDefault();er.textContent="";go.disabled=true;go.textContent="Please wait…";
   try{await onSubmit()}catch(x){er.textContent=friendly(String(x.message||x));go.disabled=false;go.textContent=label}};
  const first=f.querySelector("input");if(first)first.focus()}
-async function verify(fid,code){
- code=String(code).replace(/\D/g,"");if(code.length!=6)throw new Error("Enter the 6-digit code.");
- const t=await token();if(!t)throw new Error("Session expired. Sign in again.");
- const ch=await gotrue("POST","factors/"+fid+"/challenge",{},t);
- adopt(await gotrue("POST","factors/"+fid+"/verify",{challenge_id:ch.id,code},t));
- if(needs2fa())throw new Error("Verification did not complete. Try again.")}
 function stepLogin(mode){
  const w=modal();
  if(!mode){
@@ -763,7 +756,8 @@ function stepLogin(mode){
   if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email))throw new Error("Please enter a valid email address.");
   if(S&&S.access_token)throw new Error("A staff account is already logged in. Sign out first.");
   if(window.__tspdcHasStudentSession&&await window.__tspdcHasStudentSession())throw new Error("Log out of the student account first, then sign in as faculty.");
-  await authCall("otp",{email, options:{shouldCreateUser:false}});
+  try{await authCall("otp",{email,create_user:false})}
+  catch(e){if(/signups? not allowed|user not found/i.test(String(e.message)))throw new Error("This email is not registered as faculty. Please contact the administrator.");throw e}
   stepFacultyCode(email);
  });
 }
@@ -785,11 +779,11 @@ function stepAdminEmailCode(email){
 }
 function stepFacultyCode(email){
  const w=modal();
- w.innerHTML=card('<h3 style="margin:0 0 4px">Verify faculty email</h3><p style="margin:0;color:#475569;font-size:13px">Enter the 6-digit one-time code sent to <b></b>.</p><label for="tspdc-em" style="'+LB+'">Email address</label><input id="tspdc-em" type="email" readonly style="'+INP+';opacity:.8"><label for="tspdc-cd" style="'+LB+'">Email verification code</label><input id="tspdc-cd" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required style="'+INP+';letter-spacing:4px;font-size:20px;text-align:center">'+ERR+BTNS("Verify and sign in"));
+ w.innerHTML=card('<h3 style="margin:0 0 4px">Verify faculty email</h3><p style="margin:0;color:#475569;font-size:13px">Enter the 8-digit one-time code sent to <b></b>.</p><label for="tspdc-em" style="'+LB+'">Email address</label><input id="tspdc-em" type="email" readonly style="'+INP+';opacity:.8"><label for="tspdc-cd" style="'+LB+'">Email verification code</label><input id="tspdc-cd" inputmode="numeric" pattern="[0-9]{8}" maxlength="8" autocomplete="one-time-code" required style="'+INP+';letter-spacing:4px;font-size:20px;text-align:center">'+ERR+BTNS("Verify and sign in"));
  w.querySelector("p b").textContent=email;w.querySelector("#tspdc-em").value=email;
  wire(w,"Verify and sign in",async()=>{
   const code=String(w.querySelector("#tspdc-cd").value||"").replace(/\D/g,"");
-  if(code.length!==6)throw new Error("Enter the 6-digit code from your email.");
+  if(code.length!==8)throw new Error("Enter the 8-digit code from your email.");
   const session=await authCall("verify",{email,token:code,type:"email"});
   adopt(session);
   const level=await myLevel();
@@ -801,23 +795,6 @@ function stepFacultyCode(email){
   location.reload();
  });
 }
-async function step2(){
- if(!needs2fa()){location.reload();return}
- const t=await token();if(!t)throw new Error("Session expired. Sign in again.");
- const u=await gotrue("GET","user",null,t),fs=(u.factors||[]).filter(f=>f.factor_type=="totp"),ok=fs.find(f=>f.status=="verified");
- if(ok)stepCode(ok.id);else await stepEnroll(fs)}
-function stepCode(fid){
- const w=modal();
- w.innerHTML=card('<h3 style="margin:0 0 4px">2-step verification</h3><p style="margin:0;color:#475569;font-size:13px">Open your authenticator app and enter the 6-digit code shown for PRKH Members.</p>'+CODE+ERR+BTNS("Verify"));
- wire(w,"Verify",async()=>{await verify(fid,w.querySelector("#tspdc-cd").value);location.reload()})}
-async function stepEnroll(old){
- const t=await token();if(!t)throw new Error("Session expired. Sign in again.");
- for(const f of old){try{await gotrue("DELETE","factors/"+f.id,null,t)}catch(e){}}
- const en=await gotrue("POST","factors",{factor_type:"totp",friendly_name:"PRKH Members "+Date.now(),issuer:"PRKH Members"},t);
- const w=modal();
- w.innerHTML=card('<h3 style="margin:0 0 4px">Set up 2-step verification</h3><p style="margin:0;color:#475569;font-size:13px">1. Install Google Authenticator, Microsoft Authenticator or Authy on your phone.<br>2. Scan this code, or type the key below into the app.<br>3. Enter the 6-digit code the app shows.</p><div style="text-align:center;margin:10px 0"><img id="tspdc-qr" alt="QR code for your authenticator app" width="180" height="180" style="background:#fff"></div><div style="font-size:12px;word-break:break-all;text-align:center;color:#475569">Key: <b id="tspdc-key"></b></div>'+CODE+ERR+BTNS("Verify and finish"));
- w.querySelector("#tspdc-qr").src=en.totp.qr_code;w.querySelector("#tspdc-key").textContent=en.totp.secret;
- wire(w,"Verify and finish",async()=>{await verify(en.id,w.querySelector("#tspdc-cd").value);location.reload()})}
 async function openLogin(){if(S){try{const level=await myLevel();if(ADMIN_OTP_REQUIRED){await adminEmailOtp("send");stepAdminEmailCode(S.email);return}if(level>=1)return}catch(e){}}stepLogin()}
 function drawPill(){
  if(!document.body)return;let b=document.getElementById("tspdc-pill");
@@ -883,7 +860,6 @@ let SEAT={total:null,closingTime:"",closingPeriod:"PM",occ:0,day:"",ts:0,ent:nul
 const esc=s=>String(s==null?"":s).replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/'/g,"&#39;").replace(/</g,"&lt;").replace(/>/g,"&gt;"),jq=s=>esc(JSON.stringify(String(s==null?"":s)));
 function applyCfg(c){CFG=c;SLOTS=c.slots;PRAC=c.prac;COURSES={};Object.keys(c.courses).forEach(k=>COURSES[k]=c.courses[k].subs)}
 applyCfg(defCfg());
-function sportsBase(){return `<h2>Sports timetable</h2><div class="card scroll"><table><tr><th>Sport</th><th>Days</th><th>Time</th><th>Venue</th></tr>${CFG.sports.map(r=>`<tr>${r.map(x=>`<td>${esc(x)}</td>`).join("")}</tr>`).join("")}</table></div>`}
 function adminTT(){
  if(!isAdmin)return `<h2>Admin</h2><div class="card">Only the administrator can change timetables. Use the Staff login button at the bottom right.</div>`;
  draft=draft||JSON.parse(JSON.stringify(CFG));const ks=Object.keys(draft.courses);if(!draft.courses[ac])ac=ks[0];const C=draft.courses[ac];draft.slots.forEach((t,i)=>{C.grid[i]=C.grid[i]||[];DAYS.forEach((d,j)=>{if(C.grid[i][j]==null)C.grid[i][j]=""})});
@@ -983,11 +959,9 @@ const hm=t=>{const[a,b]=t.split(":").map(Number);return a*60+b};
 function admin(){if(!isAdmin)return gate();const LO=`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px"><span class="mu" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Signed in as ${esc(TSPDC.email())}</span><button class="btn g" style="margin:0;width:auto;flex:none" onclick="TSPDC.signOut()">Log out</button></div>`;const S=[["tt","Timetables"],["st","Students"],["sl","All students"],["at","Attendance"],["jr","Journals"],["lr","Library report"],["rs","Results"],["fe","Fees"],["fl","Fee ledger"],["ex","Hall tickets"],["up","Updates"],["rp","Reports"],["au","Audit"],["si","Website"],["rl","Roles"],["ap","Approvals"],["ins","Insights"],["trn","Training & Bridge"],["ops","Backups & errors"]];
  return `${LO}${AUDIT_WARN?`<div class="hint bad" role="alert">Audit logging has failed at least once in this session. Do not treat the audit trail as complete; check database rules and the audit collection.</div>`:""}<div class="sub" style="overflow-x:auto">${S.map(([k,l])=>`<button class="btn ${asub==k?"":"g"}" style="margin:0;padding:9px 12px;flex:none" onclick="asub='${k}';amsg='';if(asub=='sl'){STL=null;STAUTO=0}render()">${l}</button>`).join("")}</div>${({tt:adminTT,st:adminSt,sl:adminSl,jr:adminJr,up:adminUp,rp:adminRp,au:adminAu,si:adminSi,rs:adminRs,fe:adminFe,ex:adminEx,rl:adminRl,ap:adminAp,ins:adminIns,fl:adminFl,lr:adminLr,at:att,trn:trainingDesk,ops:adminOps})[asub]()}`}
 const amsgH=()=>`<div role="${amsgOk?"status":"alert"}" class="notification-enter ${amsgOk?"ok":"bad"}">${esc(amsg)}</div>`;
-async function stPut(r,n,c,b){if(!isAdmin)return;r=r.trim().toUpperCase();n=n.trim();c=c.trim();b=b.trim();if(!r||!n||!COURSES[c]||!/^\d{4}-\d{2}-\d{2}$/.test(b))throw new Error("Check the roll number, name, course and date of birth ("+r+").");await DBH.doc("students/"+r).set({roll:r,name:n,course:c,dob:b})}
 /* student ID + password login */
 let creds="",fails=0,lockUntil=0;
 const hex=n=>[...crypto.getRandomValues(new Uint8Array(n))].map(b=>b.toString(16).padStart(2,"0")).join("");
-function genPw(){requireSecureCrypto();const A="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";return [...crypto.getRandomValues(new Uint8Array(16))].map(b=>A[b%A.length]).join("")}
 async function pbk(pw,saltHex){const k=await crypto.subtle.importKey("raw",new TextEncoder().encode(pw),"PBKDF2",false,["deriveBits"]);
  const bits=await crypto.subtle.deriveBits({name:"PBKDF2",hash:"SHA-256",salt:Uint8Array.from(saltHex.match(/../g).map(h=>parseInt(h,16))),iterations:100000},k,256);
  return [...new Uint8Array(bits)].map(b=>b.toString(16).padStart(2,"0")).join("")}
@@ -1722,7 +1696,6 @@ async function libIssue(){
 /* journals: faculty scoped by course, subject, year, semester, division */
 const JST={pending:"Pending",verified:"Verified",certified:"Certified",rejected:"Rejected"};
 function scopeOk(s,sub){if(isAdmin)return true;const c=s.cls||{};return((ROLE&&ROLE.asg)||[]).some(a=>a.c==s.course&&a.s==sub&&(!a.y||a.y==c.y)&&(!a.m||a.m==c.m)&&(!a.d||a.d==c.d))}
-async function jfSave(){if(!can("jr")||!JFX)return;const r=JFX.r,s=JFX.s,sub=JFX.sub;if(!scopeOk(s,sub))return say("Outside your assigned scope.");try{const ref=DBH.doc("journals/"+r),ex=await ref.get(),items=(ex.exists&&ex.data().items)||{},o=items[sub];if(!o)return say("Journal not found.");const st=$v("jf_s");if(!JST[st])return say("Invalid status.");const f=Math.max(0,Math.min(+o.done||0,+$v("jf_f")||0)),n={...o,st,f,rm:$v("jf_r").trim().slice(0,500),by:wnm(),at:today()};items[sub]=n;await ref.set({items});await putVault(r,"j_"+slug(sub),s.pub,{t:"j",sub,total:n.total,done:n.done,f:n.f,st:n.st,rm:n.rm,by:n.by,at:n.at,practicals:Array.isArray(n.practicals)?n.practicals:[]});const g=x=>JSON.stringify({st:x.st||"pending",f:x.f,rm:x.rm||""});await audit("journal "+st,r+" · "+sub,g(o),g(n),"journals");JFX.it=n;say("Saved: "+JST[st]+".",true)}catch(e){say("Could not save. You may not have permission.")}}
 /* sports in-charge */
 const SPT={part:"Participation",event:"Event",att:"Attendance",ach:"Achievement"};
 function spt(){if(!can("sp"))return gate();let f="";
@@ -1745,11 +1718,11 @@ function adminRl(){return `<h2>Staff roles</h2><div class="card"><b>Email verifi
 function rlPre(r){Object.keys(MODS).forEach(k=>{const c=document.getElementById("rl_m_"+k);if(c)c.checked=(PRE[r]||[]).includes(k)});const scope=document.getElementById("faculty-scope-fields");if(scope)scope.style.display=r==="faculty"?"block":"none";if(r!=="faculty"){const a=document.getElementById("rl_a");if(a)a.value=""}}
 async function rlSave(){if(!isAdmin)return;const id=$v("rl_id").trim(),name=$v("rl_n").trim().slice(0,60),role=$v("rl_r"),mods=Object.keys(MODS).filter(k=>document.getElementById("rl_m_"+k).checked),asg=role==="faculty"?$v("rl_a").split("\n").map(l=>l.split("|").map(x=>x.trim())).filter(p=>p[0]&&p[1]).map(p=>({c:p[0],s:p[1],y:p[2]||"",m:p[3]||"",d:p[4]||""})):[];
  if(!id||/[\/\\]/.test(id)||!name||!PRE[role])return say("Enter the staff email, a name and a role.");const em=id.toLowerCase(),pw=$v("rl_pw");if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em))return say("Enter the staff email address (the one they will log in with).");if(pw&&(pw.length<8||pw.length>72))return say("Password must be 8 to 72 characters.");if(role==="faculty"&&mods.includes("jr")&&!asg.length)return say("Journal access needs at least one Course|Subject line.");if(role==="faculty"&&asg.some(a=>!COURSES[a.c]||!COURSES[a.c].includes(a.s)))return say("Check the course and subject spelling in the scope lines.");
- if(pw&&await admPwBlocked(em))return say(ADM_PW_MSG);if(pw){try{await TSPDC.staffAdmin({action:"save",email:em,password:pw});await audit("staff login set",em,"","","roles")}catch(e){return say("Login not created: "+e.message)}}
+ if(pw&&await admPwBlocked(em))return say(ADM_PW_MSG);if(!await admPwBlocked(em)){try{await TSPDC.staffAdmin({action:"save",email:em,password:pw||undefined});await audit("staff login set",em,"","","roles")}catch(e){return say("Login not created: "+e.message)}}
  try{const ref=DBH.doc("staff/"+id),ex=await ref.get(),o=ex.exists?JSON.stringify({role:ex.data().role,mods:ex.data().mods,scope:(ex.data().asg||[]).length}):"";await ref.set({name,role,mods,asg,by:WHO,ts:Date.now()});await audit("role assigned",name,o,JSON.stringify({role,mods,scope:asg.length}),"roles");say("Saved: "+name+" is now "+role+"."+(pw?" Login password set. Share the email and password with them privately.":""),true)}catch(e){say("Could not save the role.")}}
 async function rlReverifyAll(){if(!isAdmin||!confirm("Send verification emails to every existing staff, faculty and administrator account? Confirmed accounts will need to verify again before signing in."))return;try{const r=await TSPDC.staffAdmin({action:"reverify-all"});S=null;LV=null;saveS();const details=(r.sent||[]).length+" email(s) sent; "+(r.skipped||[]).length+" account(s) skipped; "+(r.failed||[]).length+" failed.";say("Verification process finished. "+details+" Check each inbox and spam folder. You are now signed out; verify your own email before signing in again.",true)}catch(e){say("Could not send verification emails: "+e.message)}}
 async function rlLoad(){if(!isAdmin)return;try{STF=(await DBH.collection("staff").get()).docs.map(d=>({id:d.id,...d.data()}))}catch(e){STF=[]}render()}
-async function rlRevoke(id){if(!isAdmin||!confirm("Revoke this staff role?"))return;try{const ex=await DBH.doc("staff/"+id).get();await DBH.doc("staff/"+id).delete();await audit("role revoked",ex.exists?ex.data().name:id,ex.exists?ex.data().role:"","","roles");STF=(STF||[]).filter(s=>s.id!=id);say("Role revoked.",true)}catch(e){say("Could not revoke.")}}
+async function rlRevoke(id){if(!isAdmin||!confirm("Revoke this staff role?"))return;try{const ex=await DBH.doc("staff/"+id).get();if(!await admPwBlocked(String(id).toLowerCase()))await TSPDC.staffAdmin({action:"remove-staff",email:String(id).toLowerCase()});await DBH.doc("staff/"+id).delete();await audit("role revoked",ex.exists?ex.data().name:id,ex.exists?ex.data().role:"","","roles");STF=(STF||[]).filter(s=>s.id!=id);say("Role revoked.",true)}catch(e){say("Could not revoke.")}}
 async function mfaReset(em){if(!isAdmin||!confirm("Remove the authenticator of "+em+"? They will set up 2-step verification again at their next login."))return;try{const r=await TSPDC.staffAdmin({action:"resetmfa",email:String(em).toLowerCase()});await audit("2-step reset",em,"","","roles");say(r.removed?"2-step verification reset for "+em+".":em+" had no authenticator set up.",true)}catch(e){say("Could not reset: "+e.message)}}
 async function admLoad(){if(!isAdmin)return;try{ADMS=(await TSPDC.staffAdmin({action:"admins"})).admins||[]}catch(e){ADMS=null;return say("Could not load administrators: "+e.message)}render()}
 async function admSave(){if(!isAdmin)return;const em=$v("ad_e").trim().toLowerCase(),pw=$v("ad_p");if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em))return say("Enter the administrator's email address.");if(pw&&(pw.length<8||pw.length>72))return say("Password must be 8 to 72 characters.");if(pw&&await admPwBlocked(em))return say(ADM_PW_MSG);try{await TSPDC.staffAdmin({action:"save",email:em,password:pw||undefined,admin:true});await audit("administrator added",em,"","","roles");try{ADMS=(await TSPDC.staffAdmin({action:"admins"})).admins}catch(e){}say("Saved: "+em+" is an administrator"+(pw?" with the new password.":"."),true)}catch(e){say("Could not save: "+e.message)}}
@@ -2439,7 +2412,6 @@ function trainingToggleAttendance(roll,on){
  TRN.present=TRN.present.filter(function(r){return r!==roll});
  if(on&&TRN.roster.some(function(s){return s.roll===roll}))TRN.present.push(roll);render();
 }
-function trainingSetAll(on){TRN.present=on?TRN.roster.map(function(s){return s.roll}):[];render()}
 async function trainingSaveSession(){
  if(!isAdmin||!DBH)return;
  const course=trainingCourse(),date=$v("trn_date"),time=$v("trn_time"),topic=$v("trn_topic").trim().slice(0,120);
