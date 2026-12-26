@@ -61,6 +61,10 @@ textarea{font:inherit;padding:9px 10px;border:1px solid var(--bd);border-radius:
 :root{--bg:#f3f6fc;--sf:#fff;--tx:#0f1b3d;--mu:#5a6788;--bd:#e3e8f3;--pr:#1c4e9f;--pr2:#2f6fd6;--rd:#d62839;--ok:#12915a;--wn:#d98200;--pr-t:#eaf1ff;--sh:0 1px 2px rgba(16,32,80,.06),0 8px 24px rgba(16,32,80,.07)}
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0b1226;--sf:#141d36;--tx:#e9eefb;--mu:#9aa8cc;--bd:#243055;--pr:#7aa7ff;--pr2:#3a73e0;--rd:#ff6b78;--ok:#4cc783;--wn:#f0b040;--pr-t:#1b2a52;--sh:0 1px 2px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.35)}}
 body{font-family:"Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased;background:radial-gradient(900px 480px at 6% -8%,rgba(47,111,214,.20),transparent 60%),radial-gradient(800px 460px at 100% 0%,rgba(214,40,57,.10),transparent 55%),var(--bg);background-attachment:scroll}
+/* Keep the footer/social links pinned to the bottom when a page has little content. */
+body{min-height:100vh;display:flex;flex-direction:column}
+main#app{flex:1;display:flex;flex-direction:column;min-height:0}
+main#app>.foot{margin-top:auto}
 h2,h3,.big,header b{font-family:inherit}h2{font-weight:800;letter-spacing:-.02em;font-size:24px}h3{font-weight:700}
 header{display:flex;align-items:center;justify-content:space-between;gap:12px;background:linear-gradient(135deg,#0f2d6b 0%,#1c4e9f 55%,#2f6fd6 100%);padding:14px 18px;box-shadow:0 4px 18px rgba(15,45,107,.25)}
 header .brand{display:flex;align-items:center;gap:12px}header b{font-size:22px;font-weight:800;letter-spacing:.08em}header span{font-size:12px;opacity:.88}header em{font-style:normal;font-size:11.5px;background:rgba(255,255,255,.16);padding:4px 10px;border-radius:999px;white-space:nowrap}
