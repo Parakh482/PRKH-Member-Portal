@@ -25,7 +25,7 @@ label{display:block;font-size:13px;color:var(--mu);margin:10px 0 3px}
 .sub{display:flex;gap:6px;margin:8px 0}.sub button{flex:1}
 .hint{font-size:12.5px;background:var(--pr-t);padding:10px;border-radius:8px;margin-top:12px}
 .wk{display:flex;align-items:flex-end;gap:6px;height:110px}.wk div{flex:1;text-align:center;font-size:11px}.wk i{display:block;border-radius:4px 4px 0 0;margin-bottom:3px}
-a:focus,button:focus,input:focus,select:focus{outline:2px solid var(--rd);outline-offset:1px}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--rd);outline-offset:1px}
 td input{padding:5px 6px;min-width:90px;margin-bottom:2px}.btn.g{margin-top:8px}.ok2{color:var(--ok)}
 textarea{font:inherit;padding:9px 10px;border:1px solid var(--bd);border-radius:8px;background:var(--sf);color:var(--tx);width:100%}.chk{display:flex;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--bd);color:var(--tx);font-size:15px;margin:0}.chk input{width:auto}
 .chip{display:inline-block;padding:1px 9px;border-radius:10px;font-size:12px;font-weight:700;border:1.5px solid currentColor}.upd{border-left:5px solid var(--pr);padding-left:12px}.dots{display:flex;flex-wrap:wrap;gap:5px}.dots i{width:16px;height:16px;border-radius:4px}.badge{background:var(--rd);color:#fff;border-radius:10px;padding:0 7px;font-size:12px;margin-left:5px}
