@@ -310,6 +310,8 @@ async function portalSubmitCertificate(){
  finally{MY_PORTAL_BUSY=false;render()}
 }
 const portalStatusTag=st=>'<span class="tag">'+esc(({pending:"Pending",solved:"Solved",approved:"Approved",rejected:"Rejected"}[st]||st))+'</span>';
+function portalComplaintTab(){if(!MY_PORTAL_REQUESTS.length&&!MY_PORTAL_BUSY&&!MY_PORTAL_MSG)setTimeout(portalLoadMine,0);return studentComplaints()}
+function portalCertificateTab(){if(!MY_PORTAL_REQUESTS.length&&!MY_PORTAL_BUSY&&!MY_PORTAL_MSG)setTimeout(portalLoadMine,0);return studentCertificates()}
 function studentComplaints(){
  const rows=MY_PORTAL_REQUESTS.filter(x=>x.request_type==="complaint");
  return `<h3>Submit a complaint</h3><div class="card"><label for="portal-complaint-subject">Subject</label><input id="portal-complaint-subject" maxlength="120" placeholder="Brief complaint title"><label for="portal-complaint-message">Complaint details</label><textarea id="portal-complaint-message" rows="4" maxlength="3000" placeholder="Describe your concern clearly (max 3000 characters)"></textarea><button class="btn" onclick="portalSubmitComplaint()" ${MY_PORTAL_BUSY?"disabled":""}>Submit complaint</button></div><h3>My complaints</h3><div class="sub"><button class="btn g" onclick="portalLoadMine()" ${MY_PORTAL_BUSY?"disabled":""}>Refresh status</button></div>${MY_PORTAL_MSG?`<div class="hint" role="status">${esc(MY_PORTAL_MSG)}</div>`:""}${rows.map(x=>`<div class="card"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b>${esc(x.subject)}</b>${portalStatusTag(x.status)}</div><div class="mu">${esc(new Date(x.created_at).toLocaleString("en-IN"))}</div><p>${esc(x.message)}</p>${x.admin_reply?`<div class="hint"><b>College response:</b> ${esc(x.admin_reply)}</div>`:""}</div>`).join("")||'<div class="card mu">No complaints submitted yet.</div>'}`;
@@ -326,7 +328,7 @@ function printPortalCertificate(id){
  let st=document.getElementById("portal-certificate-print-style");if(!st){st=document.createElement("style");st.id="portal-certificate-print-style";st.textContent="@media print{#printarea{display:block!important}#printarea>div{break-inside:avoid}@page{size:A4;margin:12mm}}";document.head.appendChild(st)}
  window.print();
 }
-async function adminStudentRequests(){
+function adminStudentRequests(){
  if(!isAdmin)return gate();
  if(!ADMIN_PORTAL_REQUESTS.length&&!ADMIN_PORTAL_MSG)ADMIN_PORTAL_MSG="Press Load requests to view student submissions.";
  const rows=ADMIN_PORTAL_REQUESTS.filter(x=>ADMIN_PORTAL_FILTER==="all"||x.request_type===ADMIN_PORTAL_FILTER);
@@ -353,7 +355,7 @@ async function adminPortalUpdate(id,status){
 
 function dash(){const tabs=[["ov","Overview"],["gr","Graphs"],["acal","Calendar"],["lec","Lectures"],["prac","Practicals"],["jr","Journals"],["lib","Library"],["sp","Sports"],["fe","Fees"],["ht","Hall ticket"],["rs","Results"],["pw","Password"],["trn","Training & Bridge"],["complaints","Complaint box"],["certs","Certificates"]];
  return `${STUDENT_SESSION_WARNING?`<div class="hint bad" role="status">${esc(STUDENT_SESSION_WARNING)}</div>`:""}${STUDENT_DATA_WARNING?`<div class="hint bad" role="status">${esc(STUDENT_DATA_WARNING)}</div>`:""}<div class="card"><b>${esc(cur.name)}</b> <span class="tag">${esc(cur.roll)}</span> <span class="tag">${esc(cur.course)}</span><div class="mu"><a href="#" onclick="logout('user');return false">Log out</a></div></div>
- <div class="sub" style="overflow-x:auto">${tabs.map(([k,l])=>`<button class="btn ${sub==k?"":"g"}" style="margin:0;padding:9px 12px;flex:none" onclick="sub='${k}';render()">${l}</button>`).join("")}</div>${({ov,gr:grTab,acal:acalTab,lec,prac,jr,lib,sp,rs:resTab,fe:feeTab,ht:hallTab,pw:pwTab,trn:trainingStudent,complaints:studentComplaints,certs:studentCertificates})[sub]()}`}
+ <div class="sub" style="overflow-x:auto">${tabs.map(([k,l])=>`<button class="btn ${sub==k?"":"g"}" style="margin:0;padding:9px 12px;flex:none" onclick="sub='${k}';render()">${l}</button>`).join("")}</div>${({ov,gr:grTab,acal:acalTab,lec,prac,jr,lib,sp,rs:resTab,fe:feeTab,ht:hallTab,pw:pwTab,trn:trainingStudent,complaints:portalComplaintTab,certs:portalCertificateTab})[sub]()}`}
 
 /* ===== privacy upgrade: each student's record is encrypted to that student ===== */
 const b64=u=>btoa(String.fromCharCode(...new Uint8Array(u))),ub=x=>Uint8Array.from(atob(x),c=>c.charCodeAt(0)),te=new TextEncoder(),td=new TextDecoder();
