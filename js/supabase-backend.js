@@ -303,11 +303,20 @@ async function changeMyPassword(oldPw,newPw){
  const t=await token();if(!t)throw new Error("Session expired. Sign in again.");
  try{await gotrue("PUT","user",{password:newPw},t)}
  catch(e){if(/reauthenticat|nonce/i.test(String(e.message)))throw new Error("For safety, sign out, sign in again, then change the password.");throw e}}
+async function portalRequests(action,body={},withAuth=false){
+ const h={apikey:KEY,"Content-Type":"application/json"};
+ if(withAuth){const t=await token();if(!t)throw new Error("Sign in again.");h.Authorization="Bearer "+t}
+ let r;try{r=await fetch(API+"/functions/v1/portal-requests",{method:"POST",headers:h,body:JSON.stringify({action,...body})})}
+ catch(e){throw new Error("No internet connection.")}
+ const j=await r.json().catch(()=>({}));
+ if(!r.ok)throw new Error(j.error||j.message||("Request service failed ("+r.status+")"));
+ return j
+}
 async function studentPw(body){
  let r;try{r=await fetch(API+"/functions/v1/student-pw",{method:"POST",headers:{apikey:KEY,"Content-Type":"application/json"},body:JSON.stringify(body)})}
  catch(e){throw new Error("No internet connection.")}
  const j=await r.json().catch(()=>({}));
  if(r.status==404)throw new Error("Password change is not set up yet. Deploy the student-pw function in Supabase.");
  if(!r.ok)throw new Error(j.error||j.message||("Error "+r.status));return j}
-window.TSPDC={use:async n=>svc[n]||null,email:()=>S?S.email:"",staffAdmin,changeMyPassword,studentPw,needs2fa,levelError:()=>LEVEL_ERR,signOut,media,ui:{open:openLogin}};
+window.TSPDC={use:async n=>svc[n]||null,email:()=>S?S.email:"",staffAdmin,changeMyPassword,studentPw,portalRequests,needs2fa,levelError:()=>LEVEL_ERR,signOut,media,ui:{open:openLogin}};
 })();
