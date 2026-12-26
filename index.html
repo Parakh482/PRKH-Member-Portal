@@ -398,7 +398,7 @@ html.gate #tspdc-pill{visibility:hidden;animation:gSafeVis 0s 4s forwards}
 .si-form,#tspdc-lg .tspdc-login-card{position:relative;isolation:isolate;transform:perspective(900px) rotateX(var(--login-tilt-x,0deg)) rotateY(var(--login-tilt-y,0deg)) scale(var(--login-motion-scale,1));transform-style:preserve-3d;transition:transform 145ms cubic-bezier(.18,.78,.22,1);will-change:transform}
 .si-form:after,#tspdc-lg .tspdc-login-card:after{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;border-radius:inherit;opacity:var(--login-glare-opacity,0);background:radial-gradient(ellipse 58% 52% at var(--login-glare-x,50%) var(--login-glare-y,35%),rgba(191,219,254,.34),transparent 100%);transition:opacity 130ms ease}
 .si-form>*{position:relative;z-index:1}
-@media(hover:none){.si-form,#tspdc-lg .tspdc-login-card{transform:none;will-change:auto}}
+@media(hover:none){.si-form,#tspdc-lg .tspdc-login-card{will-change:transform;touch-action:pan-y}}
 @media(prefers-reduced-motion:reduce){.si-form,#tspdc-lg .tspdc-login-card{transform:none!important;transition:none!important;will-change:auto}.si-form:after,#tspdc-lg .tspdc-login-card:after{display:none}}
 
 
@@ -2653,8 +2653,7 @@ function trainingDesk(){
 <script id="prkh-login-motion">
 (function(){
  const reduced=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
- const fine=window.matchMedia&&window.matchMedia("(any-hover: hover) and (any-pointer: fine)");
- if(reduced||!fine)return;
+ if(reduced)return;
  function attach(el){
   if(el.dataset.loginMotion==="1")return;el.dataset.loginMotion="1";
   let frame=0,last=null;
@@ -2664,9 +2663,9 @@ function trainingDesk(){
    el.style.setProperty("--login-tilt-y",((x-.5)*18).toFixed(2)+"deg");
    el.style.setProperty("--login-glare-x",(x*100).toFixed(1)+"%");el.style.setProperty("--login-glare-y",(y*100).toFixed(1)+"%");el.style.setProperty("--login-glare-opacity","1");el.style.setProperty("--login-motion-scale","1.018");
   }
-  function move(e){if(e.pointerType==="touch"||!fine.matches){reset();return}last={x:e.clientX,y:e.clientY};if(!frame)frame=requestAnimationFrame(draw)}
+  function move(e){last={x:e.clientX,y:e.clientY};if(!frame)frame=requestAnimationFrame(draw)}
   function reset(){if(frame)cancelAnimationFrame(frame);frame=0;last=null;el.style.removeProperty("--login-tilt-x");el.style.removeProperty("--login-tilt-y");el.style.removeProperty("--login-glare-x");el.style.removeProperty("--login-glare-y");el.style.removeProperty("--login-glare-opacity");el.style.removeProperty("--login-motion-scale")}
-  el.addEventListener("pointermove",move,{passive:true});el.addEventListener("pointerleave",reset);el.addEventListener("pointercancel",reset);
+  el.addEventListener("pointerdown",move,{passive:true});el.addEventListener("pointermove",move,{passive:true});el.addEventListener("pointerup",reset);el.addEventListener("pointerleave",reset);el.addEventListener("pointercancel",reset);
  }
  function scan(){document.querySelectorAll(".si-form,#tspdc-lg .tspdc-login-card").forEach(attach)}
  scan();const app=document.getElementById("app");if(app)new MutationObserver(scan).observe(app,{childList:true,subtree:true});
